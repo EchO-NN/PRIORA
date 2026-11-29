@@ -4,6 +4,8 @@ When a generalist model can issue robot actions itself, what does a policy train
 
 [Project page and episode replays](https://echo-nn.github.io/PRIORA/) · [Agent architecture](docs/architecture.md) · [Run a task](docs/reproduction.md#run-a-task) · [Installation](docs/reproduction.md) · [Evaluation panels](docs/evaluation.md)
 
+**Jev progress supervisor.** The [4 Hz progress controller and run guide](https://github.com/EchO-NN/PRIORA/blob/jev-progress/docs/jev-progress.md) are available on the `jev-progress` branch. GPT defines observable milestones, Jev screens WALL proposals, and GPT reviews flagged actions. The table below reports the original WALL + GPT evaluation.
+
 ## RoboDojo results
 
 Final outcomes across the evaluated layouts, with equal weight for each capability in the five-dimension mean.
