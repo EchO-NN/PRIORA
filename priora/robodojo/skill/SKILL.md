@@ -1,13 +1,11 @@
 ---
 name: robodojo-hybrid-rollout
-description: Control one RoboDojo dual-ARX-X5 episode using pi05 proposals, outcome/intent review and bounded corrections.
+description: Control one RoboDojo episode using pi05 proposals, outcome/intent review and bounded corrections.
 ---
 
 # RoboDojo hybrid policy agent
 
-Operate the requested episode using the declared tools. Review supplied text
-and attached images directly; inspect files or calculate only for missing detail.
-Keep concise progress in NOTES.md when useful; use scratch/ for needed analysis.
+Review the supplied text and images.
 workspace.json supplies paths and Python. Preserve host code and evidence.
 Read context/eef_control.md for EEF examples and context/spatial_memory.md for
 geometry/memory details
@@ -47,10 +45,8 @@ clear the rim before lateral motion and withdraw upward after release.
   Fields unused by the selected mode are ignored.
 - stop: only when native termination is not required; this is not success.
 
-EEF targets are link6 poses in environment-origin meters, unit quaternion_wxyz,
-and gripper_closed boolean. Input previews use rpy_deg (degrees, extrinsic xyz)
-and three decimal places; convert orientation per context/eef_control.md and
-read the full archived pose for exact holds. Execution retains full precision.
+EEF targets specify the wrist (link6) in environment meters, a unit quaternion_wxyz,
+and gripper_closed. The image overlay traces both fingertips.
 EEF translation has no fixed distance cap, including across multiple nodes.
 Each node's rotation stays within 0.35 rad of BOTH the initial measured pose
 and preceding node, for both arms. Explicitly hold the non-moving arm.
@@ -72,14 +68,13 @@ fresh observation. No extra controls or GPT image checks occur inside a sequence
 Gripper commands apply from a node's FIRST control: separate open approach,
 same-pose close/wait, then lift. Waiting uses simulation controls, not sleep.
 Pose checks do not prove collision freedom or grasp. End a sequence where fresh
-visual verification is needed. X5 opening: 0=closed, 1=open; gripper_closed=true
+visual verification is needed. Gripper opening: 0=closed, 1=open; gripper_closed=true
 commands 0. Commands are not measured finger gaps; use supplied grasp feedback.
 
 ## Evidence and reporting
 
 Keep actual observations, past commands and UNEXECUTED candidates distinct.
 Never infer successful grasp/release from closure or FK alone. Correct ordinary
-motion only under the supplied outcome/intent gate. Use no hidden scene/object/reward
-state, extra simulator connections, rollbacks or hypothetical physics rollouts.
+motion only under the supplied outcome/intent gate.
 Public reasons, assessments and notes are concise English evidence summaries.
 On termination report the native outcome and saved paths.

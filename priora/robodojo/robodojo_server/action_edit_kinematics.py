@@ -23,8 +23,8 @@ def edited_targets(trajectory, steps, edit):
     Gripper overrides apply explicitly from the first step. Closure after an
     approach must be issued in a later decision using a fresh observation.
     """
-    if type(steps) is not int or not 1 <= steps <= 15:
-        raise ValueError('Execution prefix must be 1..15 steps')
+    if type(steps) is not int or not 1 <= steps <= len(trajectory):
+        raise ValueError(f'Execution prefix must fit the {len(trajectory)} proposed steps')
     if not isinstance(edit, dict) or set(edit) != {'delta_position', 'delta_rotation_vector', 'gripper'}:
         raise ValueError('Edit requires delta_position, delta_rotation_vector, gripper')
     dp, dr = np.asarray(edit['delta_position'], float), np.asarray(edit['delta_rotation_vector'], float)

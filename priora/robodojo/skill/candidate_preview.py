@@ -25,7 +25,7 @@ Projection uses each camera's CURRENT pose; wrist paths can be partial as the
 camera will move. A clipped endpoint does not mean motion stops there. These
 are predicted robot paths, not predicted object motion or completed actions.
 The label binds each image to the request, observation step and candidate prefix.
-Only that prefix is drawn, even when the numerical proposal contains more steps.
+Only that prefix is drawn, even when the numerical proposal contains more steps. Drawn finger spacing snaps to open/closed; numeric tips use the exact proposed opening.
 After inference or goal regeneration use the newly returned images; old candidate
 images in the conversation are no longer the current proposal. Full-resolution
 sources remain at path; uploaded previews use the normal JPEG image settings.
@@ -110,9 +110,9 @@ def _render_without_monitor(rollout):
 
 
 def add_candidate_images(rollout, packet, *, tool):
-    # No duplicate attachments on approval, memory or execution-result calls.
-    # These are never inserted into the actual-observation/history image list.
-    if (tool not in ('pi05_infer', 'onejev_publish_stage')
+    # A combined WALL reply carries both the actual outcome and a new candidate.
+    combined = tool in ('robodojo_execute', 'wall_set_subtask') and packet.get('wall_candidate_status') == 'ready'
+    if ((not combined and tool not in ('pi05_infer', 'onejev_publish_stage'))
             or rollout.phase != 'execute' or packet.get('rollout_finished')):
         return packet
     request = rollout.request

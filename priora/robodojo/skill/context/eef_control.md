@@ -68,8 +68,7 @@ query or future simulation for planning. Native success/timeout is returned.
   supported changes permanently invalidate the old memory; capture a new valid
   patch. consistent is only a historical hint, not current geometry or grasp
   proof. Occlusion/low coverage is unverified, not proof of object motion.
-  Do not carry cloth/object patches with wrist transforms or register them as
-  rigid gripper landmarks. Check another existing view when depth fails;
+  Keep cloth/object patches in their recorded frame. Check another existing view when depth fails;
   corrective motion still requires the outcome/intent gate and limits. See
   context/spatial_memory.md and spatial_status.near_field_memory.
 - `target` for `eef` has `left` and `right`, each containing `position`,

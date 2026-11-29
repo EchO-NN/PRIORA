@@ -107,10 +107,7 @@ class RigidSpatial:
                 raise InputError('Spatial state version mismatch; use a fresh episode directory')
         self.near_field = NearFieldMemory(self.output)
 
-    def _save(self, event=None):
-        if event is not None:
-            self.state['event_count'] += 1
-            write_json(self.directory/f"event_{self.state['event_count']:05d}.json", event)
+    def _save(self):
         write_json(self.path, self.state)
 
     @staticmethod
@@ -390,27 +387,6 @@ class RigidSpatial:
         packet, _ = self._packet(rollout, observation_path)
         self._geometry(packet)
         return self.near_field.recall(packet, memory_id=memory_id)
-
-    def record(self, rollout, *, observation_path, camera, arm, landmark, pixel):
-        key = self._key(camera, arm, landmark)
-        packet, arrays = self._packet(rollout, observation_path)
-        frames, eef = self._geometry(packet)
-        sample = self._surface(arrays, camera, pixel, frames[camera], eef, packet)
-        previous = self.state['landmarks'].get(key)
-        if previous and previous['step_id'] == packet['step_id']:
-            raise InputError('This landmark is already recorded at this observation step')
-        item = dict(camera=camera, arm=arm, landmark=landmark,
-            observation_path=str(Path(observation_path).resolve()), arrays_path=str(arrays),
-            episode_id=packet['episode_id'], step_id=packet['step_id'],
-            local_eef_position_m=sample['eef_positions_m'][arm],
-            gripper_opening_command=eef[arm][1], measured_surface=sample,
-            K=frames[camera]['K'].tolist(), intrinsics_source=frames[camera]['intrinsics_source'],
-            rig_id=self.state['calibration']['rig_id'],
-            registration_assumption='User-selected visible point belongs to a rigid surface attached to this EEF. '
-                                    'This semantic assumption is not verified by depth; do not register cloth or objects as gripper landmarks.')
-        self.state['landmarks'][key] = item
-        self._save(dict(kind='rigid_surface_registration', key=key, sample=item))
-        return dict(self.summary(packet), recorded_landmark=copy.deepcopy(item))
 
     def query(self, rollout, *, observation_path, camera, arm, landmark, pixel):
         if not isinstance(pixel, list) or len(pixel) not in (0, 2):

@@ -66,3 +66,50 @@ def test_new_system_and_manual_replace_legacy_increments():
         text=curobo_instructions((base/name).read_text())
         assert CUROBO_GUIDE.strip() in text
         assert '0.05 rad' not in text and 'No cuRobo planning' not in text
+
+
+@pytest.mark.parametrize('held', ['left', 'right'])
+def test_wall_stationary_substitution_checks_actual_commands(native_fk, monkeypatch, held):
+    monkeypatch.setenv('WALL_MOTION_SMOOTHING','1')
+    kin, manager, _ = adapter(native_fk)
+    moving = 'right' if held == 'left' else 'left'
+    kin.planners[held].solve_ik_to_joint = lambda current, *args, **kw: dict(
+        status='Success', joint_value=current.copy(), motion_guard=dict(
+            blocked=True, reason='no_continuous_collision_clear_ik_solution', feasible_candidates=0))
+    for planner in kin.planners.values():
+        planner.check_joint_path = lambda *args: dict(passed=True, elbow_path_ok=True, native_collision_ok=True)
+    target = target_for(kin)
+    openings = {held: (0.9999, 1.), moving: (0., 1.)}
+    states = kin.measured_joints()
+    kin.last_joint_commands[held] = np.full(6, .1)  # Hold must skip smoothing.
+    # Same origin: overlapping arm bounds forbid a one-sided move.
+    cmd, guard = kin.solve_step(states, target, wall_openings=openings)
+    assert guard['blocked'] and not guard['stationary_substitution']['applied']
+    assert guard['stationary_substitution']['interarm']['min_box_gap_m'] == 0.
+    np.testing.assert_array_equal(cmd[moving], states[moving])
+
+    root = np.eye(4)
+    root[0,3] = 2.
+    kin.root = lambda arm: root if arm == moving else np.eye(4)
+    cmd, guard = kin.solve_step(states, target, wall_openings=openings)
+    sub = guard['stationary_substitution']
+    assert not guard['blocked'] and sub['applied'] and sub['arm'] == held
+    assert sub['interarm']['samples'] == 9 and sub['interarm']['min_box_gap_m'] > 0
+    assert guard['arms'][held]['requested_ik']['blocked']
+    np.testing.assert_array_equal(cmd[held], states[held])
+    np.testing.assert_allclose(cmd[moving], np.full(6,.08))
+    assert not kin.solve_step(states, target)[1].get('stationary_substitution')  # GPT stays atomic.
+
+    for gap, grip in [(0.003, 1.), (0., 0.)]:
+        incompatible = deepcopy(target)
+        incompatible[held]['position'][0] += gap
+        cmd, guard = kin.solve_step(states, incompatible, wall_openings={**openings,held:(1.,grip)})
+        assert guard['blocked'] and 'stationary_substitution' not in guard
+        np.testing.assert_array_equal(cmd[moving], states[moving])
+    kin.planners[held].check_joint_path = lambda *args: dict(passed=False)
+    assert kin.solve_step(states,target,wall_openings=openings)[1]['blocked']
+    kin.planners[held].check_joint_path = lambda *args: dict(passed=True)
+    kin.planners[moving].check_joint_path = lambda *args: dict(passed=False)
+    cmd, guard = kin.solve_step(states,target,wall_openings=openings)
+    assert guard['blocked'] and not guard['stationary_substitution']['applied']
+    np.testing.assert_array_equal(cmd[moving],states[moving])

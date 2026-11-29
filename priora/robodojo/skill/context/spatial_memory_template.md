@@ -7,8 +7,8 @@ camera_geometry; configured rigid transforms need no episode-specific affine fit
 Dense numeric observations: the current dense_geometry map points to per-camera
 NPZ files with xyz_environment [H,W,3] float32 and valid [H,W] bool.
 Historical local patches: workspace.json near_field_memory_path, version
-near_field_memory_v1; current range diagnostics and recent entries appear in
-spatial_status.near_field_memory. This is separate from rigid gripper landmarks.
+near_field_memory_v1. Read the index for depth diagnostics and observation paths.
+Action replies show recent saved patches when present.
 
 ## Near-field warning and saved local observations
 

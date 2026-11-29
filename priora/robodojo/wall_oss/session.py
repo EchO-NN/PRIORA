@@ -157,7 +157,9 @@ class WallSession(RoboDojoSession):
                     targets={arm:dict(position=action[offset:offset+3].tolist(),
                         quaternion_wxyz=action[offset+3:offset+7].tolist())
                         for arm,offset in (('left',0),('right',8))}
-                    joint_commands,guard=self.kinematics.solve_step(states,targets)
+                    openings = {arm: (float(self.obs['states'][state_idx]), float(action[cmd_idx]))
+                                for arm, state_idx, cmd_idx in (('left',6,7), ('right',13,15))}
+                    joint_commands,guard=self.kinematics.solve_step(states,targets,wall_openings=openings)
                 else:
                     solutions = {arm: self.env.robot_manager.solve_ik(
                         target_pose=command[f'{arm}_ee_pose'], env_idx=0, robot=self.kinematics.robots[arm])
@@ -168,10 +170,12 @@ class WallSession(RoboDojoSession):
                     joint_commands={arm:value['joint_value'] for arm,value in solutions.items()}
                 command = {}
                 action = action.copy()
+                substitute = guard.get('stationary_substitution', {})
                 for arm, offset, state_offset in (('left', 0, 0), ('right', 8, 7)):
                     q = (self.env.robot_manager.get_joint(self.kinematics.robots[arm])[0]
                          if guard['blocked'] else joint_commands[arm])
-                    opening = self.obs['states'][state_offset+6] if guard['blocked'] else action[offset+7]
+                    hold_opening = guard['blocked'] or (substitute.get('applied') and substitute['arm']==arm)
+                    opening = self.obs['states'][state_offset+6] if hold_opening else action[offset+7]
                     command[f'{arm}_arm_joint_state'] = np.asarray(q, np.float32)
                     command[f'{arm}_ee_joint_state'] = np.asarray([opening], np.float32)
                     # Audit the actual commanded FK target, separately from the
@@ -224,9 +228,11 @@ class WallSession(RoboDojoSession):
         if self.guarded_ik:
             result['motion_guard'] = dict(version=VERSION,
                 blocked=any(r['motion_guard']['blocked'] for r in rows),
+                stationary_hold_controls=sum(bool(r['motion_guard'].get('stationary_substitution', {}).get('applied'))
+                                             for r in rows),
                 rate_limited_controls=sum(any(v.get('rate_limited', False)
                     for v in r['motion_guard']['arms'].values()) for r in rows),
                 last=rows[-1]['motion_guard'],
-                note='Unsafe IK holds both arms and grippers for one real control, then returns. '
-                     'Use a different reachable correction; no earlier actions were rolled back.')
+                note='A verified stationary-arm hold can accompany the other WALL arm. '
+                     'A blocked control holds both arms and grippers and ends the prefix.')
         return result

@@ -124,11 +124,7 @@ def tool_specs(method='wall_plus_gpt'):
              observation_path=string, output_dir=string),
         spec('robodojo_execute', 'Validate and execute the current student/edit/EEF decision; return acknowledged motion and fresh observation. Follow the action contract for waypoint timing and reachability. Rejected input executes nothing; partial execution must not be replayed.',
              proposal_path=string, response=response_schema(), output_dir=string),
-        spec('spatial_record', 'Register a visible rigid gripper surface landmark at original RGB pixel [u,v]; not camera calibration or an object landmark. No motion.',
-             observation_path=string, camera={'type': 'string', 'enum': list(SpatialCameras)},
-             arm={'type': 'string', 'enum': ['left', 'right']}, landmark=string,
-             pixel={'type': 'array', 'items': {'type': 'number'}, 'minItems': 2, 'maxItems': 2}),
-        spec('spatial_query', 'Query a visible surface at original pixel [u,v] using current raw depth/geometry; no prior record required. pixel=[] projects the chosen EEF origin/registered landmark. Not a grasp target. No motion.',
+        spec('spatial_query', 'Query a visible surface at original pixel [u,v] using current raw depth/geometry. pixel=[] projects the chosen EEF origin. Not a grasp target. No motion.',
              observation_path=string, camera={'type': 'string', 'enum': list(SpatialCameras)},
              arm={'type': 'string', 'enum': ['left', 'right']}, landmark=string,
              pixel={'type': 'array', 'items': {'type': 'number'}, 'maxItems': 2}),
@@ -197,6 +193,8 @@ def content_items(packet, *, images, max_image_edge=DEFAULT_CODEX_IMAGE_MAX_EDGE
 
 
 class CodexPolicy:
+    eef_manual = None
+
     funding_keepalive = None
 
     def customize_prompt(self, prompt):
@@ -231,7 +229,7 @@ class CodexPolicy:
                  provider_error_required=False, new_turn_started=False, physical_actions_replayed=0),
             normal_turn_continuation=dict(progress='acknowledged_physical_steps',
                 max_consecutive_no_progress_turns=3, total_continuation_limit=None)))
-        self.agent_workspace = prepare_workspace(self.workspace, skill_root, method=self.method)
+        self.agent_workspace = prepare_workspace(self.workspace, skill_root, method=self.method, eef_manual=self.eef_manual)
         self.environment_memory = EnvironmentMemory(self.agent_workspace, method=self.method)
         environment_guidance = self.environment_memory.initialize()
         self.spatial = None if direct else RigidSpatial(self.workspace.parent)
@@ -322,7 +320,7 @@ class CodexPolicy:
             self.close()
             raise
 
-    def _turn(self, text):
+    def _turn(self, text, *, image_url=None, output_schema=None):
         self.quota.wait(self.funding_keepalive)
         if getattr(self, 'dialogue_path', None):
             append_dialogue(self.dialogue_path, dict(role='user', text=text,
@@ -331,6 +329,10 @@ class CodexPolicy:
             model=MODEL, effort=EFFORT, approvalPolicy='never', approvalsReviewer='auto_review',
             permissions='rollout_agent', cwd=str(self.agent_workspace),
             runtimeWorkspaceRoots=[str(self.agent_workspace)], input=[dict(type='text', text=text)])
+        if image_url is not None:
+            params['input'].append(dict(type='image', url=image_url))
+        if output_schema is not None:
+            params['outputSchema'] = output_schema
         return self._start_rpc('turn/start', params)['turn']['id']
 
     def _start_rpc(self, method, params):
@@ -386,18 +388,19 @@ class CodexPolicy:
                     'receipt remains authoritative. Do not replay completed actions or '
                     'use an older runtime_state.json as current state.')
 
-    def run(self, rollout):
+    def deliver_tool_result(self, identifier, *, turn_id, name, items, success, result_path):
+        self.transport.reply(identifier, dict(success=success, contentItems=items))
+        return True
+
+    def run(self, rollout, *, initial_instruction=None):
         environment_state = self._environment_state(rollout)
-        turn_id = self._turn('Act as the autonomous policy agent for this single simulation rollout. '
-            'Use your normal file, image, shell/code and planning tools as useful, alongside '
-            'the rollout service tools. Read workspace.json for paths and interpreter; '
-            'keep working notes and analysis in your agent workspace. Use English for every '
-            'public explanation, assessment, progress update, note, and final report. '
+        turn_id = self._turn(initial_instruction or ('Act as the autonomous policy agent for this single simulation rollout. '
+            'workspace.json lists paths and the interpreter. Write public reports in English. '
             'The user authorizes sending this episode\'s three RGB images, proprio, robot-only FK, '
             'task text and same-episode history to the configured teacher service for online decisions. '
             'First call: ' + json.dumps(rollout.next_call())
             + ('\nHost-maintained environment_state: ' + json.dumps(environment_state)
-               if environment_state is not None else ''))
+               if environment_state is not None else '')))
         call_index = 0
         errors = 0
         continuations = 0
@@ -495,8 +498,7 @@ class CodexPolicy:
                 handlers.update(getattr(rollout, 'service_handlers', {}))
                 spatial = getattr(self, 'spatial', None)
                 if spatial is not None:
-                    handlers.update(spatial_record=lambda **kw: spatial.record(rollout, **kw),
-                                    spatial_query=lambda **kw: spatial.query(rollout, **kw),
+                    handlers.update(spatial_query=lambda **kw: spatial.query(rollout, **kw),
                                     spatial_remember=lambda **kw: spatial.remember(rollout, **kw),
                                     spatial_recall=lambda **kw: spatial.recall(rollout, **kw))
                 try:
@@ -545,19 +547,21 @@ class CodexPolicy:
                     packet, history_cursor = history.prepare(rollout, packet)
                     if getattr(rollout, 'obs', None) is not None:
                         packet = dict(packet, grasp_feedback=grasp_teacher_packet(rollout.obs))
-                write_json(self.workspace/f'call_{call_index:04d}_result.json', packet)
+                result_path = self.workspace/f'call_{call_index:04d}_result.json'
+                write_json(result_path, packet)
                 if getattr(self, 'dialogue_path', None):
                     append_dialogue(self.dialogue_path, dict(role='assistant_tool_call',
                         step_id=rollout.tick, **audit))
                     append_dialogue(self.dialogue_path, dict(role='tool_result', tool=name,
                         step_id=rollout.tick, success=success, content=packet))
-                self.transport.reply(event['id'], dict(success=success,
-                    contentItems=content_items(packet, images=success and
-                        (name != 'pi05_infer' or bool(getattr(rollout, 'service_handlers', {}))
-                         or bool(packet.get('candidate_trajectory_images'))
-                         or bool(packet.get('gpt_episode_history', {}).get('new_frames'))),
-                                               max_image_edge=self.image_max_edge)))
-                if history_cursor is not None:
+                items = content_items(packet, images=success and
+                    (name != 'pi05_infer' or bool(getattr(rollout, 'service_handlers', {}))
+                     or bool(packet.get('candidate_trajectory_images'))
+                     or bool(packet.get('gpt_episode_history', {}).get('new_frames'))),
+                    max_image_edge=self.image_max_edge)
+                delivered = self.deliver_tool_result(event['id'], turn_id=turn_id, name=name,
+                    items=items, success=success, result_path=result_path)
+                if delivered and history_cursor is not None:
                     history.commit(history_cursor)
                 call_index += 1
                 print(json.dumps(dict(event='tool_done', tool=name, step_id=rollout.tick,

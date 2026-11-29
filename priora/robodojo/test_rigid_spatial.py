@@ -75,12 +75,6 @@ class Episode:
         args.update(extra)
         return self.spatial.query(self.rollout, **args)
 
-    def record(self, camera='cam_high', arm='right', pixel=None, **extra):
-        args = dict(observation_path=str(self.rollout.observation_path), camera=camera,
-                    arm=arm, landmark='gripper_housing', pixel=[64, 64] if pixel is None else pixel)
-        args.update(extra)
-        return self.spatial.record(self.rollout, **args)
-
     def change_arrays(self, callback):
         with np.load(self.arrays, allow_pickle=False) as data:
             arrays = {k: data[k] for k in data.files}
@@ -161,15 +155,18 @@ def test_empty_pixel_projects_origin_even_without_correspondences(tmp_path):
     assert result['environment_position_m'] == env.packet['current_eef']['right']['position']
 
 
-def test_registered_rigid_surface_is_eef_local_and_opening_guarded(tmp_path):
-    env = Episode(tmp_path); env.observation()
-    recorded = env.record()
-    item = recorded['recorded_landmark']
-    assert item['K'] == env.k.tolist()
-    assert item['intrinsics_source']
-    np.testing.assert_allclose(item['local_eef_position_m'], [.1, -.1, .2])
-    with pytest.raises(InputError, match='already recorded'):
-        env.record()
+def test_existing_rigid_landmark_can_still_be_projected_after_reload(tmp_path):
+    env = Episode(tmp_path)
+    env.spatial.summary(env.observation())
+    state_file = tmp_path/'spatial/state.json'
+    state = json.loads(state_file.read_text())
+    item = dict(step_id=0, local_eef_position_m=[.1, -.1, .2],
+                gripper_opening_command=env.packet['current_eef']['right']['gripper_opening_command'],
+                registration_assumption='Visible rigid housing',
+                observation_path=str(env.rollout.observation_path))
+    state['landmarks']['cam_high/right/gripper_housing'] = item
+    state_file.write_text(json.dumps(state))
+    env.spatial = RigidSpatial(tmp_path)
     env.observation(30, right_angle=.7)
     result = env.query()
     projection = result['registered_landmark_projection']
@@ -178,8 +175,7 @@ def test_registered_rigid_surface_is_eef_local_and_opening_guarded(tmp_path):
     assert projection['recorded_at_step'] == 0
     env.observation(60, right_angle=.7, opening=.6)
     assert not env.query()['registered_landmark_projection']['usable']
-    events = list((tmp_path/'spatial').glob('event_*.json'))
-    assert len(events) == 1 and json.loads(events[0].read_text())['kind'] == 'rigid_surface_registration'
+    assert not list((tmp_path/'spatial').glob('event_*.json'))
 
 
 @pytest.mark.parametrize('change,message', [

@@ -36,7 +36,7 @@ from .active_view import reject_active_view
 ARMS = ('left', 'right')
 
 
-def validate_dual_response(response, request):
+def validate_dual_response(response, request, *, step_limits=HYBRID_STEP_LIMITS):
     reject_active_view(response)
     validated_waypoints(response, request)
     if response.get('mode') == 'eef':
@@ -49,16 +49,20 @@ def validate_dual_response(response, request):
             local = dict(response, **{field: response[field][arm]})
             local_request = dict(request, current_eef=request['current_eef'][arm],
                 student_eef_trajectory=[p[arm] for p in request['student_eef_trajectory']])
-            validate_response(local, local_request)
+            validate_response(local, local_request, step_limits=step_limits)
     else:
-        validate_response(response, request)
+        validate_response(response, request, step_limits=step_limits)
 
 
 class RoboDojoTools:
     profile = 'robodojo'
     camera_keys = ('cam_high', 'cam_left_wrist', 'cam_right_wrist')
     observation_keys = (*camera_keys, 'states', 'eef_positions', 'eef_quaternions_wxyz')
-    validate = staticmethod(validate_dual_response)
+    step_limits = HYBRID_STEP_LIMITS
+
+    @classmethod
+    def validate(cls, response, request):
+        validate_dual_response(response, request, step_limits=cls.step_limits)
 
     def current_eef(self):
         return {arm: angles(dict(position=self.obs['eef_positions'][i].tolist(),
@@ -264,7 +268,7 @@ class RoboDojoTools:
             evaluation_case=reset.get('metadata', {}).get('evaluation_case'),
             config=config, robot_profile=self.profile, checkpoint=self.student.metadata['checkpoint'],
             action_horizon=self.student.metadata.get('action_horizon', 50),
-            execution_step_limits=dict(HYBRID_STEP_LIMITS),
+            execution_step_limits=dict(self.step_limits),
             eef_waypoint_protocol='eef_waypoints_v1',
             eef_reachability_protocol='eef_reachability_v1',
             camera_geometry_version=self.meta.get('camera_geometry_version'),
@@ -314,7 +318,7 @@ class RoboDojoTools:
         self.fk = self.preview_student_trajectory()
         self.request = dict(request_id=uuid.uuid4().hex, episode_id=self.episode,
             step_id=self.tick, decision=decision, gate_policy='failure-or-intent',
-            execution_step_limits=dict(HYBRID_STEP_LIMITS),
+            execution_step_limits=dict(self.step_limits),
             eef_waypoint_protocol='eef_waypoints_v1',
             eef_reachability_protocol='eef_reachability_v1',
             gate_instruction=GATE_INSTRUCTION, task=self.task, instruction=self.obs['instruction'],

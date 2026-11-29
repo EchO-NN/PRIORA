@@ -9,7 +9,7 @@ description = "Integrating Learned Action Priors into Generalist Robot Agents"
 readme = "README.md"
 license-files = ["licenses/*.txt", "THIRD_PARTY_NOTICES.md", "priora/robodojo/justrua_sensors/LICENSE"]
 requires-python = ">=3.10"
-dependencies = ["numpy", "scipy", "Pillow", "imageio", "imageio-ffmpeg", "msgpack", "PyYAML", "requests", "beautifulsoup4"]
+dependencies = ["numpy", "scipy", "trimesh", "Pillow", "imageio", "imageio-ffmpeg", "msgpack", "PyYAML", "requests", "beautifulsoup4"]
 [project.optional-dependencies]
 test = ["pytest", "fonttools", "matplotlib"]
 [project.scripts]

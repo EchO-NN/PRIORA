@@ -8,6 +8,7 @@ import pytest
 from ..io import InputError
 from ..test_rigid_spatial import CAMERAS, Episode
 from .near_field_memory import MAX_SNAPSHOTS, NearFieldMemory
+from .run import content_items
 
 
 def test_summary_counts_79mm_without_claiming_rgb_invisible(tmp_path):
@@ -29,6 +30,34 @@ def test_summary_counts_79mm_without_claiming_rgb_invisible(tmp_path):
     with pytest.raises(InputError, match='configured 0.1..10'):
         memory.remember(packet, camera='cam_right_wrist', label='cloth_corner', pixel=[11, 11])
     assert not list(memory.patches.iterdir())
+
+
+def test_tool_reply_shows_only_saved_patches_and_keeps_full_index(tmp_path):
+    env = Episode(tmp_path)
+    packet = env.observation()
+    memory = NearFieldMemory(tmp_path)
+    empty = {'spatial_status': {'near_field_memory': memory.summary(packet)}}
+    empty_reply = json.loads(content_items(empty, images=False)[0]['text'])
+    assert 'near_field_memory' not in empty_reply['spatial_status']
+
+    saved = memory.remember(packet, camera='cam_high', label='slot', pixel=[64, 64])
+    full = memory.summary(packet)
+    action = {'spatial_status': {'near_field_memory': full}, 'previous_observation': empty}
+    reply = json.loads(content_items(action, images=False)[0]['text'])
+    assert 'near_field_memory' not in reply['previous_observation']['spatial_status']
+    assert reply['spatial_status']['near_field_memory'] == {
+        'memory_count': 1, 'memories': [{
+            'memory_id': saved['memory_id'], 'label': 'slot', 'camera': 'cam_high',
+            'step_id': 0, 'visual_status': 'same_observation'}]}
+    assert full['snapshots'][0]['observation_path'] == packet['observation_path']
+    assert full['warning'] and full['depth_counts']
+
+    listing = memory.recall(packet, memory_id='')
+    details = json.loads(content_items(listing, images=False)[0]['text'])
+    assert details['depth_counts'] == full['depth_counts']
+    assert details['snapshots'][0]['observation_path'] == packet['observation_path']
+    assert full['warning'] not in json.dumps(details)
+    assert details['memories'][0]['archive_path'] == saved['archive_path']
 
 
 def test_snapshot_references_are_bounded_and_same_step_is_idempotent(tmp_path):

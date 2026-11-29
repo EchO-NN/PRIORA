@@ -4,9 +4,13 @@ When a generalist model can issue robot actions itself, what does a policy train
 
 [Project page and episode replays](https://echo-nn.github.io/PRIORA/) · [Agent architecture](docs/architecture.md) · [Run a task](docs/reproduction.md#run-a-task) · [Installation](docs/reproduction.md) · [Evaluation panels](docs/evaluation.md)
 
+## Jev progress supervisor
+
+This branch includes the official TypeSafe Jev controller. GPT defines observable milestones, Jev screens each WALL proposal against the active milestone with 4 Hz visual history, and GPT reviews conflicts and corrections. [Run and inspect the progress controller](docs/jev-progress.md).
+
 ## RoboDojo results
 
-Final outcomes across the evaluated layouts, with equal weight for each capability in the five-dimension mean.
+The earlier WALL + GPT experiments produced the following final outcomes across the evaluated layouts, with equal weight for each capability in the five-dimension mean.
 
 | Capability | Success | Mean score (0–100) |
 | --- | ---: | ---: |
@@ -44,7 +48,7 @@ flowchart LR
 | GPT decision | What the controller executes |
 | --- | --- |
 | Release | The first 1–16 steps of the current WALL proposal |
-| Edit | A local correction to 1–5 steps of the proposal |
+| Edit | A local correction to 1–16 steps of the proposal |
 | Supply waypoints | GPT's dual-arm end-effector plan over 1–30 steps, checked with shared cuRobo kinematics |
 
 The teacher compares what the previous motion accomplished with what the next proposal appears to do. It can preserve the current subtask through a failed grasp, or change the instruction when WALL pursues a different goal. The [architecture guide](docs/architecture.md) describes that handoff, camera geometry and episode memory.

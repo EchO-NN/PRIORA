@@ -31,7 +31,8 @@ are in full_camera_metadata_path (or the recorded observation/request JSON).
 When depth is supplied, it is optical-axis Z, not world height or Euclidean
 range. Depth images use fixed linear 0.1..10 m: near is white, far is black,
 invalid is magenta; visualization_range_m records the actual limits. Raw depth
-arrays are not clipped. JPEG grayscale is not an exact measurement. Read the
+arrays are not clipped. RGB can still show surfaces outside the valid depth range;
+invalid depth is unknown space. JPEG grayscale is not an exact measurement. Read the
 image's raw_depth_path or observation NPZ for exact values. dense_geometry[camera]
 gives the original-resolution NPZ path, shape, validity counts and depth_range_m.
 Use np.load(path, allow_pickle=False): xyz_environment[v,u,:] is a visible surface
@@ -84,8 +85,26 @@ def compact_camera_packet(value):
         return value
     if value.get('memory_tool') == 'get_images':
         return value  # Memory retrieval has its own per-image provenance contract.
+    # The archive keeps the full index. On ordinary observations, surface only
+    # saved patches that the agent can identify, assess and explicitly recall.
+    memory = value.get('near_field_memory')
+    if (isinstance(memory, dict) and memory.get('version') == 'near_field_memory_v1'
+            and isinstance(memory.get('memories'), list)):
+        value = value.copy()
+        del value['near_field_memory']
+        if memory['memories']:
+            value['near_field_memory'] = dict(
+                memory_count=memory['memory_count'],
+                memories=[_select(patch, ('memory_id', 'label', 'camera', 'step_id', 'visual_status'))
+                          for patch in memory['memories']])
     result = {key: item if key == 'images' else compact_camera_packet(item)
               for key, item in value.items()}
+    # Explicit memory reads retain their measurements and visual checks. The
+    # fixed historical-use warning is already in the startup instructions.
+    if result.get('version') == 'near_field_memory_v1' and result.get('historical_only') is True:
+        result.pop('warning', None)
+        for snapshot in result.get('snapshots', ()):
+            snapshot.pop('warning', None)
     if 'images' not in value:
         return result
     result['images'] = value['images']

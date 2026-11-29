@@ -36,7 +36,7 @@ def launch_sim(args, panel, case, run, stack):
     python = args.sim_python or sys.executable
     env = os.environ.copy()
     for key in list(env):
-        if 'API_KEY' in key or key.startswith(('CODEX_', 'ROLLOUT_', 'WALL_')):
+        if 'API_KEY' in key or key.startswith(('CODEX_', 'ROLLOUT_', 'WALL_', 'PRIORA_JEV_')):
             del env[key]
     env.update(PYTHONPATH=os.pathsep.join(map(str, [PACKAGE.parent,native,native/'XPolicyLab',native/'third_party/curobo'])),
                WALL_NATIVE_IK_ONLY='1', WALL_SHARED_CUROBO='1', WALL_MOTION_SMOOTHING='1',
@@ -80,6 +80,16 @@ def launch_sim(args, panel, case, run, stack):
 
 def run_episode(args, panel, case):
     from .robodojo.wall_oss.client import WallTools, WallCodexPolicy, WallPolicyClient
+    progress = args.reviewer == 'jev-progress'
+    policy_class, tools_class = WallCodexPolicy, WallTools
+    if progress:
+        from .robodojo.wall_oss.jev_controller import GatedPolicy, GatedWallTools
+        from .robodojo.wall_oss.jev_gate import key_file
+        from .robodojo.wall_oss import jev_progress
+        if not key_file().is_file() or not key_file().read_text().strip():
+            raise ValueError('Set PRIORA_JEV_KEY_FILE to a readable file containing the official Jev key')
+        policy_class, tools_class = GatedPolicy, GatedWallTools
+        os.environ.setdefault('PRIORA_QUOTA_FLOOR', '15')
     if args.sim_port == args.policy_port:
         raise ValueError('Give the simulator and policy separate ports')
     codex = shutil.which(args.codex)
@@ -102,16 +112,16 @@ def run_episode(args, panel, case):
         os.environ.update(PRIORA_TASK_CARD=str(card.resolve()), PRIORA_TASK=case['task'],
                           WALL_PRIVATE_CONTROLLER=str(controller), ROLLOUT_MAIN_CAMERA_INPUT='rgbd_all',
                           ROLLOUT_PI05_GRIPPER_MODE='hold_closed',
-                          WALL_REQUIRE_WHOLE_TASK_TRIAL='1' if args.whole_task_first else '0')
+                          WALL_REQUIRE_WHOLE_TASK_TRIAL='1' if progress or args.whole_task_first else '0')
         with ExitStack() as resources:
             state = resources.enter_context(tempfile.TemporaryDirectory(prefix='priora-codex-'))
             os.environ['ROLLOUT_CODEX_STATE_DIR'] = state
             student = WallPolicyClient(args.policy_port)
             resources.callback(student.close)
             launch_sim(args, panel, case, run, resources)
-            policy = WallCodexPolicy(controller/'codex_workspace', codex)
+            policy = policy_class(controller/'codex_workspace', codex)
             resources.callback(policy.close)
-            tools = WallTools(controller, case['runtime_task'], student, sim_port=args.sim_port,
+            tools = tools_class(controller, case['runtime_task'], student, sim_port=args.sim_port,
                               seed=case['layout_id'], max_decisions=0, prompt_sha256=policy.prompt_sha256)
             resources.callback(tools.close)
 
@@ -120,7 +130,20 @@ def run_episode(args, panel, case):
                 if tools.sim is not None:
                     tools.sim.request('metadata')
             policy.funding_keepalive = keepalive
-            policy.run(tools)
+            if progress:
+                from .robodojo.settings import MODEL, EFFORT, PROVIDER
+                write_json(controller/'reviewer.json', dict(version=jev_progress.VERSION,
+                           model=tools.jev.model, endpoint=tools.jev.endpoint, history_hz=4,
+                           gpt_model=MODEL, reasoning_effort=EFFORT, gpt_provider=PROVIDER,
+                           review_routing='gpt_until_wall_approved', thread_id=policy.thread_id))
+                pending = tools.begin(policy.describe_initial_stage)
+                if not pending.get('rollout_finished'):
+                    policy.run(tools, initial_instruction=(
+                        'The simulator is already running. Jev requests review. First call '
+                        'wall_review_candidate to see the current proposal, scores and actual '
+                        'observations. ' + policy.review_rule))
+            else:
+                policy.run(tools)
             result = json.loads((controller/'result.json').read_text())
             if not result.get('complete') or result.get('evaluation_case') != case_identity(panel, case):
                 raise RuntimeError('Missing terminal result for the requested layout')
@@ -143,6 +166,8 @@ def main():
             p.add_argument('--card', type=Path, help='Local pinned official card, otherwise fetch from RoboDojo')
             p.add_argument('--sim-python', help='Isaac Sim 5.1 interpreter (default: current Python)')
             p.add_argument('--output', required=True, type=Path, help='Fresh episode directory')
+            p.add_argument('--reviewer', choices=('gpt', 'jev-progress'), default='gpt',
+                           help='Review every proposal with GPT or screen each progress item with official Jev at 4 Hz')
             p.add_argument('--codex', default='codex')
             p.add_argument('--sim-port', type=int, default=19113)
             p.add_argument('--policy-port', type=int, default=19660)

@@ -12,7 +12,9 @@ import numpy as np
 
 from ...cards import load_card
 from ..io import InputError, write_json
-from ..robodojo_server.client import RoboDojoTools, ARMS, validate_dual_response
+from ..grasp_feedback import measured_finger_joints
+from ..robodojo_server.fingertips import fingertips_from_joints, predict_fingertips
+from ..robodojo_server.client import RoboDojoTools, ARMS
 from ..robodojo_server.protocol import RPCClient
 from ..pi05_server.gripper_hold import GripperHold
 from ..skill.run import CodexPolicy
@@ -31,10 +33,14 @@ class WallPolicyClient:
         self.metadata = self.rpc.request('metadata')
         if self.metadata.get('backend') != 'WALL-OSS/native-EEF':
             raise RuntimeError('Wrong student service')
+        self.port = port
         self.session_id=None;self.index=0;self.last_frame=-1
 
     def infer(self, observation, output):
         r=self.rollout
+        if self.rpc.sock is None:
+            # Inference can be retried at the same tick. Keep the server's episode memory.
+            self.rpc = RPCClient('127.0.0.1', self.port, timeout=600)
         if self.session_id is None:
             self.session_id=r.episode
             self.rpc.request('reset',session_id=self.session_id)
@@ -44,6 +50,9 @@ class WallPolicyClient:
             state[arm+'_ee_joint_state']=observation['states'][7*i+6:7*i+7]
             state[arm+'_ee_pose']=np.r_[observation['eef_positions'][i],observation['eef_quaternions_wxyz'][i]]
         frames=r._rpc('wall_history',after=self.last_frame)['frames']
+        observe_frames = getattr(r, 'observe_wall_frames', None)
+        if observe_frames is not None:
+            observe_frames(frames)
         obs=dict(vision={key:dict(color=observation[key]) for key in r.camera_keys},
                  state=state,instruction=observation['instruction'])
         result=self.rpc.request('infer',session_id=self.session_id,tick=r.tick,task=r.task,
@@ -74,7 +83,8 @@ class WallPolicyClient:
 
 
 class WallTools(RoboDojoTools):
-    student_max_steps=16
+    student_max_steps = 16
+    step_limits = dict(RoboDojoTools.step_limits, student=student_max_steps, edit=student_max_steps)
 
     def verify_eef_report(self, report, **kwargs):
         from .curobo_kinematics import VERSION, limits
@@ -117,9 +127,13 @@ class WallTools(RoboDojoTools):
         self.gripper_hold=WallGripperHold(previous.mode,previous.close_threshold,previous.release_threshold)
         self.student.rollout=self
         self.subtask=None;self.subtask_history=[]
+        self.finger_geometry = None
         self.require_whole_task_trial=os.environ.get('WALL_REQUIRE_WHOLE_TASK_TRIAL')=='1'
         self.whole_task_trial_completed=False
-        self.service_handlers={'wall_set_subtask':self.set_subtask}
+        self._combined_decision = None
+        self._proposal_revision = 0
+        self.service_handlers = {'wall_set_subtask': self.set_subtask,
+                                 'robodojo_execute': self.execute_and_propose}
 
     def _rpc(self,op,**kwargs):
         if op in ('wall_eef_step','chunk_step'):
@@ -137,27 +151,85 @@ class WallTools(RoboDojoTools):
                 write_json(self.output/'storage_wait.json',dict(state='resumed',step_id=self.tick))
         return super()._rpc(op,**kwargs)
 
-    def _infer_proposal(self,directory):
-        packet=super()._infer_proposal(directory)
-        if self.subtask is None or self.subtask==self.obs['instruction']:
-            self.whole_task_trial_completed=True
-        self.request['execution_step_limits']=dict(self.request['execution_step_limits'],student=16)
-        self.request['student_backend']='WALL-OSS/native-EEF'
-        packet.update(execution_step_limits=self.request['execution_step_limits'],
-            student_backend=self.request['student_backend'])
-        write_json(self.output/f'request_{len(self.history):03d}.json',self.request)
-        write_json(directory/'proposal.json',packet)
+    def current_eef(self):
+        poses = super().current_eef()
+        if self.finger_geometry is None:
+            self.finger_geometry = self._rpc('wall_robot_geometry').get('fingertip_geometry', {})
+        measured = measured_finger_joints(self.obs, self.episode, self.tick)
+        for arm, pose in poses.items():
+            pose['fingertips_m'] = None
+            if self.finger_geometry.get(arm) and arm in measured:
+                tips = fingertips_from_joints(pose, self.finger_geometry[arm], measured[arm])
+                pose['fingertips_m'] = tips
+                pose['tip_center_m'] = np.mean(list(tips.values()), axis=0).tolist()
+        return poses
+
+    def trajectory(self):
+        rows = super().trajectory()
+        geometry = self.fk.get('fingertip_geometry') or {}
+        for row in rows:
+            for arm in ARMS:
+                pose = row[arm]
+                pose['fingertips_m'] = (predict_fingertips(pose, geometry[arm])
+                                        if arm in geometry else None)
+        return rows
+
+    def next_call(self):
+        call = super().next_call()
+        if self.phase == 'infer' and self._proposal_revision:
+            directory = Path(call['output_dir'])
+            call['output_dir'] = str(directory.with_name(f'{directory.name}_r{self._proposal_revision}'))
+        return call
+
+    def _retire_candidate(self, directory):
+        # Keep every version's arrays and request in its own directory. The two
+        # decision-number aliases are reserved for the candidate actually reviewed.
+        self.phase = 'infer'
+        self._proposal_revision += 1
+        decision = len(self.history)
+        request = self.output / f'request_{decision:03d}.json'
+        if request.exists():
+            request.rename(directory / 'request.json')
+        (self.output / f'proposal_{decision:03d}.npz').unlink(missing_ok=True)
+
+    def _infer_proposal(self, directory):
+        try:
+            packet = super()._infer_proposal(directory)
+            self.request['student_backend'] = 'WALL-OSS/native-EEF'
+            packet['student_backend'] = self.request['student_backend']
+            write_json(self.output/f'request_{len(self.history):03d}.json', self.request)
+            write_json(directory/'proposal.json', packet)
+        except Exception as error:
+            # Also releases a partially published candidate for an inference-only retry.
+            self._retire_candidate(directory)
+            raise InputError(f'WALL proposal unavailable: {error}. Retry inference from the current observation.') from error
+        if self.subtask is None or self.subtask == self.obs['instruction']:
+            self.whole_task_trial_completed = True
         return packet
 
-    @staticmethod
-    def validate(response,request):
-        validate_dual_response(response,request)
-        if response['mode']=='student' and response['steps']>16:
-            raise ValueError('WALL student prefix must be 1..16 steps; GPT EEF still supports 1..30')
+    def _with_next_candidate(self, packet):
+        call = self.next_call()
+        try:
+            proposal = self.infer(observation_path=call['observation_path'], output_dir=call['output_dir'])
+        except InputError as error:
+            # Only proposal generation failed. The preceding action or goal change stands.
+            return dict(packet, wall_candidate_status='unavailable', candidate_error=str(error),
+                        next_call=self.next_call())
+        return {**packet, **proposal, 'wall_candidate_status': 'ready'}
 
-    def set_subtask(self,goal):
-        if self.phase != 'infer':
-            raise InputError('Set a subtask after start/execute and BEFORE pi05_infer; follow next_call')
+    def execute_and_propose(self, **arguments):
+        # Let ordinary validation reject the action before attempting any inference.
+        observation = self.execute(**arguments)
+        if self.phase != 'infer' or observation.get('rollout_finished'):
+            return observation
+        self._combined_decision = len(self.history)
+        self._proposal_revision = 0
+        return self._with_next_candidate(dict(observation, executed_request_id=arguments['response']['request_id']))
+
+    def set_subtask(self, goal):
+        pending = self.phase == 'execute' and self._combined_decision == len(self.history)
+        if self.phase != 'infer' and not pending:
+            raise InputError('Set a subtask before first inference or when reviewing a post-action candidate')
         if not isinstance(goal,str) or not 1<=len(goal.strip())<=800:
             raise InputError('Provide one concise achievable subtask, 1..800 characters')
         goal=goal.strip()
@@ -166,14 +238,22 @@ class WallTools(RoboDojoTools):
             raise InputError('This experiment first tests the complete native task. '
                 'Call pi05_infer without changing the goal; review the full-task proposal '
                 'and prefer action correction. Decompose only after clear semantic intent errors.')
+        changed = goal != (self.subtask or self.obs['instruction'])
+        if pending and changed:
+            self._retire_candidate(self.proposal_path.parent)
         if goal != self.subtask:
             self.subtask=goal
             self.subtask_history.append(dict(step_id=self.tick,goal=goal))
             write_json(self.output/'subtasks.json',self.subtask_history)
-        return dict(step_id=self.tick,policy_instruction=self.subtask,
+        packet = dict(step_id=self.tick,policy_instruction=self.subtask,
             native_task_instruction=self.obs['instruction'],physical_steps=0,
             next_call=self.next_call(),history_preserved=True,
             policy_instruction_context=self._policy_observation()['policy_instruction_context'])
+        if pending:
+            if changed:
+                return self._with_next_candidate(packet)
+            packet.update(request_id=self.request['request_id'], proposal_path=str(self.proposal_path))
+        return packet
 
     def _policy_observation(self):
         native=self.obs['instruction']
@@ -220,16 +300,24 @@ WALL backend and task decomposition:
 The student is WALL-OSS 1.0 Lite RoboDojo, not pi0.5. The legacy tool name
 pi05_infer calls WALL and returns its native H32 absolute dual-arm EEF proposal,
 not joint angles. Each arm is xyz meters, unit quaternion wxyz, then opening.
-The student mode executes 1..16 controls with RoboDojo native EEF IK. GPT edit
-and EEF corrections use the same native cuRobo solver and 5/30 control budgets.
+Use a full 16-step WALL chunk for student or edit, or select a shorter prefix.
+GPT-authored EEF motion allows 1..30 steps.
+current_eef and student_eef_trajectory give the two fingertips in fingertips_m (link7 and link8, environment meters) and gripper orientation. Current fingertips use measured finger travel; tip_center_m is their midpoint. Candidate fingertips use the proposed opening. Null means unavailable. EEF output position still targets the wrist (link6); observation.json retains the exact wrist pose.
 No Jev or other automatic reviewer is running. You review each proposal.
+After start, request the first candidate. A nonterminal robodojo_execute returns
+the execution outcome, fresh observation and the next unexecuted WALL candidate
+together. Review it directly using the new request_id and proposal_path. To
+change its goal, call wall_set_subtask; review the replacement it returns at the
+same physical step. Never execute a superseded candidate. If candidate generation
+fails after motion, follow next_call to retry inference only; never replay motion.
 When a separate demonstration or opponent arm is performing its move, keep both
 controlled arms still in their waiting poses. Resume only after the other arm
 has completed its move, including any return motion, and come to rest. A brief
 pause to grasp or release is part of its move. This also applies to reaching
 for or picking up the next object away from the shared work area.
 When the observation reports an enabled IK motion_guard, it keeps continuous
-joint solutions and screens upper-arm/forearm interference. A blocked action
+joint solutions and screens upper-arm/forearm interference. WALL can keep an
+already-positioned arm still while the other proceeds after path checks. A blocked action
 holds both arms and grippers, stops the remaining prefix and returns fresh
 feedback; use that feedback to choose a reachable correction. Rate-limited
 EEF targets may not be reached in one control. This is not a full collision
@@ -268,7 +356,7 @@ the subtask to match the recovery needed. Do not automatically rewrite every
 failure, and do not force an obsolete instruction to stay unchanged. Call
 wall_set_subtask for such a state-grounded retry, after completion to select
 the next goal, or when the intended semantic goal truly changes;
-call it BEFORE the next inference. The exact goal string
+call it before executing a candidate for an obsolete goal. The exact goal string
 is passed to WALL and echoed as policy_instruction. Native success criteria
 and task budgets are unchanged. Stage changes preserve GPT whole-episode
 dialogue and 2 Hz image history. WALL maintains independent per-episode memory.
@@ -311,12 +399,21 @@ def curobo_instructions(text):
                   CUROBO_GUIDE.strip(), text, flags=re.S)
     text = re.sub(r'- EEF corrections use local damped least-squares IK,.*?inspect after-execution RGB and measured pose\.',
                   '- '+CUROBO_GUIDE.strip(), text, flags=re.S)
+    text = text.replace('pi05_infer produces a fresh H50 proposal plus robot-only FK',
+                        'pi05_infer produces a fresh WALL H32 absolute EEF proposal')
+    text = text.replace('Inspect the\nreturned observation before the next inference.',
+                        'Inspect the returned outcome and next candidate before approving more motion.')
+    text = text.replace('- student: execute 1..30 original controls of the current proposal.',
+                        '- student: execute 1..16 original WALL controls.')
+    text = text.replace('- edit: execute 1..5,', '- edit: adjust 1..16 WALL controls,')
     return text.replace('bounded robot-only IK checks every node',
                         'shared cuRobo IK checks every node').replace(
                         'Actual motion uses bounded local IK.', 'Actual motion uses shared cuRobo IK.')
 
 
 class WallCodexPolicy(CodexPolicy):
+    eef_manual = Path(__file__).with_name('eef_control.md')
+
     def __init__(self,*args,**kwargs):
         super().__init__(*args,**kwargs)
         path=self.workspace/'SKILL.md'
@@ -325,13 +422,11 @@ class WallCodexPolicy(CodexPolicy):
 
     def customize_prompt(self,prompt):
         prompt=curobo_instructions(prompt)
-        # Update the per-episode manuals as well, before the GPT thread starts.
-        # Generic pi0.5/DLS workspaces and running episodes remain untouched.
-        for name in ('SKILL.md','eef_control.md'):
-            for path in self.agent_workspace.rglob(name):
-                text=curobo_instructions(path.read_text())
-                if name=='SKILL.md' and WALL_GUIDE not in text:text+='\n'+WALL_GUIDE
-                path.write_text(text)
+        for path in self.agent_workspace.rglob('SKILL.md'):
+            text = curobo_instructions(path.read_text())
+            if WALL_GUIDE not in text:
+                text += '\n' + WALL_GUIDE
+            path.write_text(text)
         import sys
         card_path = Path(os.environ['PRIORA_TASK_CARD'])
         card = load_card(card_path, os.environ['PRIORA_TASK'])
@@ -354,8 +449,10 @@ class WallCodexPolicy(CodexPolicy):
             'No initial wall_set_subtask call is required. '
             'The tool retains its legacy name. No simulation step is executed.')
         execute=next(s for s in specs if s['name']=='robodojo_execute')
+        execute['description'] += (' After nonterminal execution, also returns the next unexecuted WALL '
+                                   'candidate for review; follow next_call.')
         execute['inputSchema']['properties']['response']['properties']['steps']['description']=(
-            'WALL student 1..16, GPT eef 1..30, GPT edit 1..5. Native termination may stop earlier.')
-        specs.append(dict(type='function',name='wall_set_subtask',description='Optionally select a concise WALL subtask. Single-object tasks start with the complete native task via pi05_infer; prefer action correction and decompose only after clear semantic intent errors. Multiple-object tasks may use coherent object/category goals when needed. Keep the current goal by default; once decomposed, change for the next completed-stage goal or state-grounded recovery. Do not rewrite on ordinary execution failure alone. Use after start/execute, before inference. No motion.',
+            'WALL student/edit 1..16 steps (full chunk: 16); GPT eef 1..30.')
+        specs.append(dict(type='function',name='wall_set_subtask',description='Optionally select a concise WALL subtask. Single-object tasks start with the complete native task via pi05_infer; prefer action correction and decompose only after clear semantic intent errors. Multiple-object tasks may use coherent object/category goals when needed. Keep the current goal by default; once decomposed, change for the next completed-stage goal or state-grounded recovery. Do not rewrite on ordinary execution failure alone. Use before initial inference or on a post-action candidate. A goal change replaces that pending candidate at the same step. No motion.',
             inputSchema=dict(type='object',properties=dict(goal=dict(type='string')),required=['goal'],additionalProperties=False)))
         return specs

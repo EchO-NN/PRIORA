@@ -1,4 +1,4 @@
-"""X5 distal finger landmarks from robot assets, for prediction overlays only."""
+"""X5 distal finger landmarks from robot assets, in the environment frame."""
 import hashlib
 from pathlib import Path
 import struct
@@ -84,12 +84,21 @@ def predict_fingertips(eef, geometry):
     value = low + opening*(high-low) if geometry['gripper_sign'] == 1 else high-opening*(high-low)
     mimic, multiplier, offset = geometry['mimic']
     joints = {geometry['base_joint']: value, mimic: value*multiplier+offset}
+    joints = {finger['joint']: np.clip(joints[finger['joint']], *finger['joint_limits_m'])
+              for finger in geometry['fingers'].values()}
+    return fingertips_from_joints(eef, geometry, joints)
+
+
+def fingertips_from_joints(eef, geometry, joints):
+    """Use actual finger travel as measured; only proposed commands are clamped."""
     t = transform(eef['position'], eef['quaternion_wxyz'])
     if not np.isfinite(t).all():
         raise ValueError('Nonfinite EEF pose')
     result = {}
     for name, finger in geometry['fingers'].items():
-        q = np.clip(joints[finger['joint']], *finger['joint_limits_m'])
+        q = joints[finger['joint']]
+        if not np.isfinite(q):
+            raise ValueError('Invalid finger joint displacement')
         point = np.asarray(finger['tip_at_zero_eef']) + q*np.asarray(finger['axis_eef'])
         result[name] = (t @ np.r_[point, 1.])[:3].tolist()
     return result

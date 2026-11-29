@@ -29,10 +29,10 @@ This is observation memory, not a dedicated calibration move or a new reason
 to take over. The host automatically indexes the last 32 acknowledged archived
 three-camera observations with their RGB/depth/XYZ pointers and source step.
 It does not infer or track object identity for you. On each start/execute,
-spatial_status.near_field_memory contains current per-camera depth-range
-statistics, recent observation pointers and remembered local-patch entries.
-The compact summary shows the latest three observations and eight patches;
-the full index retains up to 64 patch entries. workspace.json supplies
+spatial_status.near_field_memory appears when saved patches exist. It lists the
+latest eight patch IDs, labels, cameras, source steps and current visual status.
+Read the full index on demand for per-camera depth counts, observation paths
+and up to 64 saved patches. workspace.json supplies
 near_field_memory_version=near_field_memory_v1 and near_field_memory_path,
 which points to controller/spatial/near_field/index.json. Patch files live
 under the same near_field directory. Preserve these host-owned records.
@@ -100,9 +100,6 @@ feature in current observations and reassess whether its geometry changed.
 After cloth folding, dragging, grasping or release, old cloth coordinates may
 already be wrong. Wrist motion updates camera geometry; it does NOT carry an
 old cloth/object surface along with the wrist, even if a grasp was intended.
-Keep scene patches distinct from spatial_record's confirmed rigid gripper
-landmarks, whose reuse is guarded by opening state. A cloth corner or held
-object must never be registered as a rigid robot surface.
 
 If the current lookup fails, first inspect the other current views and original
 RGB, checking depth validity and identity. An existing valid alternative view
@@ -231,25 +228,10 @@ ambiguous.
 spatial_query(..., pixel=[]) always projects the selected arm's measured link6
 origin as a kinematic reference. It does NOT claim that the physical origin is
 visible, lies on the rendered gripper surface or has matching surface depth.
-If the named landmark was previously registered, its separate rigid-surface
-projection may also be returned, but only at the same gripper opening. Read the
-reference labels: the link6 origin and registered surface point are different
-quantities. Projection alone does not prove visibility or absence of occlusion.
+Projection alone does not prove visibility or absence of occlusion.
 
-Call spatial_record(observation_path, camera, arm, landmark, pixel=[u,v]) only
-when the named surface point is confidently identifiable. Registration is
-optional and is not required for pixel/depth queries. It records raw-depth
-geometry and can bind an observed rigid robot landmark to the selected arm's
-local link6 frame; it does not learn or refit camera extrinsics. Use a stable
-short landmark name and state which physical point it names. Do not bind a cloth
-point, held object, shadow or silhouette as a rigid robot landmark. A finger
-surface can move relative to link6 as the opening changes; do not assume its
-old offset remains valid across such changes. Never invent correspondence or
-visibility to agree with a projected reference.
-
-All four spatial tools do not move, reset, infer pi05, consume simulation steps or advance
-the start -> infer -> execute contract. They do not change the takeover gate or
-authorize a grasp, correction or calibration motion.
+Spatial tools are read-only with respect to robot motion and the simulation clock.
+Continue the start -> infer -> execute contract after a spatial call.
 
 ## Program-managed geometry and evidence
 

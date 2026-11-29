@@ -12,6 +12,10 @@ def robot_numeric_preview(value, *, robot_field=False):
     other numeric data. Full-precision packets/NPZ remain the control authority.
     """
     if isinstance(value, dict):
+        if robot_field and 'fingertips_m' in value:
+            # The on-disk observation keeps link6 for IK and exact holds.
+            # On the teacher wire, only the fingertips represent Cartesian position.
+            value = {key: item for key, item in value.items() if key not in ('position', 'link')}
         if robot_field and 'quaternion_wxyz' in value:
             # Current packets already supply Euler angles. For older replies,
             # derive them from full precision using the controller's convention

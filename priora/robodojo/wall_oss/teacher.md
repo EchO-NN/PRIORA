@@ -7,14 +7,12 @@ workspace.json in the agent cwd contains exact artifact paths; ../ENVIRONMENT_ME
 
 ---
 name: robodojo-hybrid-rollout
-description: Control one RoboDojo dual-ARX-X5 episode using WALL proposals, outcome/intent review and bounded corrections.
+description: Control one RoboDojo episode using WALL proposals, outcome/intent review and bounded corrections.
 ---
 
 # RoboDojo hybrid policy agent
 
-Operate the requested episode using the declared tools. Review supplied text
-and attached images directly; inspect files or calculate only for missing detail.
-Keep concise progress in NOTES.md when useful; use scratch/ for needed analysis.
+Review the supplied text and images.
 workspace.json supplies paths and Python. Preserve host code and evidence.
 Read context/eef_control.md for EEF examples and context/spatial_memory.md for
 geometry/memory details
@@ -25,8 +23,7 @@ ONLY when the relevant operation needs details beyond these instructions.
 Start once with robodojo_start; follow the returned next_call and exact paths.
 pi05_infer produces a fresh WALL H32 absolute EEF proposal, not future object
 motion or grasp success. Review execution outcome and candidate intent, then
-robodojo_execute with the current request_id and proposal_path. Inspect the
-returned observation before the next inference. Spatial reads do not change
+robodojo_execute with the current request_id and proposal_path. Inspect the returned outcome and next candidate before approving more motion. Spatial reads do not change
 the phase. Correct rejected arguments against the current request; never reset
 or replay an acknowledged action. 
 
@@ -43,7 +40,7 @@ clear the rim before lateral motion and withdraw upward after release.
 ## Action contract
 
 - student: execute 1..16 original WALL EEF controls of the current proposal.
-- edit: execute 1..5, finite per-arm position offsets with no fixed distance cap;
+- edit: adjust 1..16 WALL controls, finite per-arm position offsets with no fixed distance cap;
   rotation-vector magnitude <=0.35 rad; gripper keep/open/closed.
   Zero/keep preserves student motion. Actual movement remains bounded by local IK.
 - eef: 1..30 TOTAL controls, optionally ordered waypoints with label, steps and
@@ -52,10 +49,8 @@ clear the rim before lateral motion and withdraw upward after release.
   Fields unused by the selected mode are ignored.
 - stop: only when native termination is not required; this is not success.
 
-EEF targets are link6 poses in environment-origin meters, unit quaternion_wxyz,
-and gripper_closed boolean. Input previews use rpy_deg (degrees, extrinsic xyz)
-and three decimal places; convert orientation per context/eef_control.md and
-read the full archived pose for exact holds. Execution retains full precision.
+EEF targets specify the wrist (link6) in environment meters, a unit quaternion_wxyz,
+and gripper_closed. The image overlay traces both fingertips.
 EEF translation has no fixed distance cap, including across multiple nodes.
 Each node's rotation stays within 0.35 rad of BOTH the initial measured pose
 and preceding node, for both arms. Explicitly hold the non-moving arm.
@@ -97,15 +92,14 @@ fresh observation. No extra controls or GPT image checks occur inside a sequence
 Gripper commands apply from a node's FIRST control: separate open approach,
 same-pose close/wait, then lift. Waiting uses simulation controls, not sleep.
 Pose checks do not prove collision freedom or grasp. End a sequence where fresh
-visual verification is needed. X5 opening: 0=closed, 1=open; gripper_closed=true
+visual verification is needed. Gripper opening: 0=closed, 1=open; gripper_closed=true
 commands 0. Commands are not measured finger gaps; use supplied grasp feedback.
 
 ## Evidence and reporting
 
 Keep actual observations, past commands and UNEXECUTED candidates distinct.
 Never infer successful grasp/release from closure or FK alone. Correct ordinary
-motion only under the supplied outcome/intent gate. Use no hidden scene/object/reward
-state, extra simulator connections, rollbacks or hypothetical physics rollouts.
+motion only under the supplied outcome/intent gate.
 Public reasons, assessments and notes are concise English evidence summaries.
 On termination report the native outcome and saved paths.
 
@@ -174,17 +168,16 @@ Spatial memory (rigid_spatial_v3):
 The host supplies current camera_geometry from fixed mounts and measured EEF
 poses; no fitting or calibration moves are needed. spatial_query converts an
 original RGB pixel using raw depth into visible-surface coordinates; an empty
-pixel list projects a link6 origin/registered landmark. Neither is automatically
-a pinch point or reachable EEF target. spatial_record only registers a visible
-RIGID gripper landmark; never register cloth/held objects as part of the robot.
+pixel list projects the selected arm's link6 origin. Check the physical fingertip
+and target in the current observation before planning contact.
 Before close approach/occlusion, spatial_remember can save a labeled local
 RGB/depth/XYZ patch; spatial_recall reads it or lists entries with memory_id="".
-These are dated observations, not current geometry. Check source step and
-spatial_status.near_field_memory: invalidated_rgb_change and unverified cannot
-guide motion; same_observation/consistent are only hints. Reacquire the feature
-before contact; object/cloth motion can invalidate old XYZ, and camera motion
-does not carry scene points with the wrist. Read context/spatial_memory.md for
-file formats, conversion examples and detailed validity rules when needed.
+Action replies list saved patches by ID, label, camera, source step and visual
+status only when patches exist. Use workspace.json near_field_memory_path for
+snapshot paths and depth diagnostics on demand. A same_observation or consistent
+patch is a historical hint; discard invalidated_rgb_change and treat unverified
+as unknown. Reobserve before contact or confirming a grasp: cloth can deform
+and wrist motion does not move the saved scene point.
 Maintain SPATIAL_MEMORY.md and SPATIAL_PROMPT.md only when useful evidence or
 guidance changes; use host geometry rather than inventing transforms/offsets.
 
@@ -217,7 +210,8 @@ are in full_camera_metadata_path (or the recorded observation/request JSON).
 When depth is supplied, it is optical-axis Z, not world height or Euclidean
 range. Depth images use fixed linear 0.1..10 m: near is white, far is black,
 invalid is magenta; visualization_range_m records the actual limits. Raw depth
-arrays are not clipped. JPEG grayscale is not an exact measurement. Read the
+arrays are not clipped. RGB can still show surfaces outside the valid depth range;
+invalid depth is unknown space. JPEG grayscale is not an exact measurement. Read the
 image's raw_depth_path or observation NPZ for exact values. dense_geometry[camera]
 gives the original-resolution NPZ path, shape, validity counts and depth_range_m.
 Use np.load(path, allow_pickle=False): xyz_environment[v,u,:] is a visible surface
@@ -241,7 +235,7 @@ Projection uses each camera's CURRENT pose; wrist paths can be partial as the
 camera will move. A clipped endpoint does not mean motion stops there. These
 are predicted robot paths, not predicted object motion or completed actions.
 The label binds each image to the request, observation step and candidate prefix.
-Only that prefix is drawn, even when the numerical proposal contains more steps.
+Only that prefix is drawn, even when the numerical proposal contains more steps. Drawn finger spacing snaps to open/closed; numeric tips use the exact proposed opening.
 After inference or goal regeneration use the newly returned images; old candidate
 images in the conversation are no longer the current proposal. Full-resolution
 sources remain at path; uploaded previews use the normal JPEG image settings.
@@ -275,16 +269,24 @@ WALL backend and task decomposition:
 The student is WALL-OSS 1.0 Lite RoboDojo, not pi0.5. The legacy tool name
 pi05_infer calls WALL and returns its native H32 absolute dual-arm EEF proposal,
 not joint angles. Each arm is xyz meters, unit quaternion wxyz, then opening.
-The student mode executes 1..16 controls with RoboDojo native EEF IK. GPT edit
-and EEF corrections use the same native cuRobo solver and 5/30 control budgets.
+Use a full 16-step WALL chunk for student or edit, or select a shorter prefix.
+GPT-authored EEF motion allows 1..30 steps.
+current_eef and student_eef_trajectory give the two fingertips in fingertips_m (link7 and link8, environment meters) and gripper orientation. Current fingertips use measured finger travel; tip_center_m is their midpoint. Candidate fingertips use the proposed opening. Null means unavailable. EEF output position still targets the wrist (link6); observation.json retains the exact wrist pose.
 No Jev or other automatic reviewer is running. You review each proposal.
+After start, request the first candidate. A nonterminal robodojo_execute returns
+the execution outcome, fresh observation and the next unexecuted WALL candidate
+together. Review it directly using the new request_id and proposal_path. To
+change its goal, call wall_set_subtask; review the replacement it returns at the
+same physical step. Never execute a superseded candidate. If candidate generation
+fails after motion, follow next_call to retry inference only; never replay motion.
 When a separate demonstration or opponent arm is performing its move, keep both
 controlled arms still in their waiting poses. Resume only after the other arm
 has completed its move, including any return motion, and come to rest. A brief
 pause to grasp or release is part of its move. This also applies to reaching
 for or picking up the next object away from the shared work area.
 When the observation reports an enabled IK motion_guard, it keeps continuous
-joint solutions and screens upper-arm/forearm interference. A blocked action
+joint solutions and screens upper-arm/forearm interference. WALL can keep an
+already-positioned arm still while the other proceeds after path checks. A blocked action
 holds both arms and grippers, stops the remaining prefix and returns fresh
 feedback; use that feedback to choose a reachable correction. Rate-limited
 EEF targets may not be reached in one control. This is not a full collision
@@ -323,7 +325,7 @@ the subtask to match the recovery needed. Do not automatically rewrite every
 failure, and do not force an obsolete instruction to stay unchanged. Call
 wall_set_subtask for such a state-grounded retry, after completion to select
 the next goal, or when the intended semantic goal truly changes;
-call it BEFORE the next inference. The exact goal string
+call it before executing a candidate for an obsolete goal. The exact goal string
 is passed to WALL and echoed as policy_instruction. Native success criteria
 and task budgets are unchanged. Stage changes preserve GPT whole-episode
 dialogue and 2 Hz image history. WALL maintains independent per-episode memory.

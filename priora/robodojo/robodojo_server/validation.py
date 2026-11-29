@@ -32,7 +32,7 @@ def validate_public_language(response):
         raise ValueError('Public decision and assessment text must be written in English')
 
 
-def validate_response(response, request, *, eef_step_limit=EEF_MAX_STEPS):
+def validate_response(response, request, *, eef_step_limit=EEF_MAX_STEPS, step_limits=HYBRID_STEP_LIMITS):
     reject_active_view(response)
     if response.get('request_id') != request['request_id']:
         raise ValueError('Response is stale or belongs to another observation')
@@ -52,7 +52,7 @@ def validate_response(response, request, *, eef_step_limit=EEF_MAX_STEPS):
     if mode == 'stop':
         return
     n = response.get('steps')
-    cap = eef_step_limit if mode == 'eef' else HYBRID_STEP_LIMITS[mode]
+    cap = eef_step_limit if mode == 'eef' else step_limits[mode]
     if type(n) is not int or not 1 <= n <= cap:
         raise ValueError(f'Expected 1..{cap} execution steps')
     if mode == 'edit':

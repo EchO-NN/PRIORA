@@ -7,7 +7,7 @@ from ..robodojo_server.kinematics import DualKinematics
 from ..robodojo_server.action_edit_kinematics import pose
 from ..robodojo_server import reachability
 from ..execution_limits import EEF_MAX_STEPS
-from . import motion_smoothing
+from . import interarm, motion_smoothing
 
 VERSION = 'wall_shared_curobo_v1'
 
@@ -41,7 +41,29 @@ class CuroboKinematics(DualKinematics):
         self.last_joint_commands = {arm: np.asarray(commands[arm], float).copy()
                                     for arm in ('left', 'right')}
 
-    def solve_step(self, states, targets, *, filter_state=None):
+    def _stationary_wall_hold(self, states, targets, results, openings):
+        rejected = [arm for arm, result in results.items() if result['guard']['blocked']]
+        if len(rejected) != 1:
+            return None
+        arm = rejected[0]
+        guard = results[arm]['guard']
+        if guard.get('reason') != 'no_continuous_collision_clear_ik_solution':
+            return None
+        measured, requested = openings[arm]
+        if abs(measured - requested) > 0.001:  # normalized opening, sensor roundoff only
+            return None
+        current = pose(self.root(arm) @ self.fk[arm].matrix(states[arm]))
+        errors = reachability.pose_errors(current['position'], current['quaternion_wxyz'], targets[arm])
+        if not errors['within_tolerance']:
+            return None
+        path = self.planners[arm].check_joint_path(states[arm], states[arm])
+        if not path['passed']:
+            return None
+        results[arm] = dict(joints=states[arm].copy(), guard=dict(blocked=False,
+            reason='hold_measured_pose', requested_ik=guard, pose_errors=errors, collision_path=path))
+        return arm
+
+    def solve_step(self, states, targets, *, filter_state=None, wall_openings=None):
         """No simulated step: same world/base transform and solver as WALL."""
         results = {}
         for arm,robot in self.robots.items():
@@ -55,10 +77,15 @@ class CuroboKinematics(DualKinematics):
             if joints.shape!=states[arm].shape or not np.isfinite(joints).all():
                 raise RuntimeError('Shared cuRobo produced invalid joints')
             results[arm]=dict(joints=joints, guard=result['motion_guard'])
+        held = None
+        if wall_openings is not None:
+            held = self._stationary_wall_hold(states, targets, results, wall_openings)
         blocked=any(r['guard']['blocked'] for r in results.values())
         if self.smoothing_enabled and not blocked:
             previous = self.last_joint_commands if filter_state is None else filter_state
             for arm, result in results.items():
+                if arm == held:
+                    continue  # A previous filter command must never move the held arm.
                 planner = self.planners[arm]
                 result['joints'], smoothing = motion_smoothing.filter_joint_command(
                     states[arm], result['joints'], previous.get(arm),
@@ -71,10 +98,21 @@ class CuroboKinematics(DualKinematics):
                 if not collision['passed']:
                     result['guard']['reason'] = 'smoothed_joint_path_rejected'
             blocked = any(r['guard']['blocked'] for r in results.values())
-        commands={arm:states[arm].copy() if blocked else r['joints']
-                  for arm,r in results.items()}
+        separation = None
+        commands = {arm: r['joints'] for arm, r in results.items()}
+        if held is not None and not blocked:
+            try:
+                separation = interarm.check_separation(self.robots,
+                    {arm: self.root(arm) for arm in results}, states, commands, held)
+            except (ValueError, OSError, ImportError, KeyError) as error:
+                separation = dict(passed=False, reason='interarm_geometry_unavailable', detail=str(error))
+            blocked = not separation['passed']
+        if blocked:
+            commands = {arm: q.copy() for arm, q in states.items()}
         guard=dict(version=VERSION, blocked=blocked,
                    arms={arm:r['guard'] for arm,r in results.items()})
+        if held is not None:
+            guard['stationary_substitution'] = dict(arm=held, applied=not blocked, interarm=separation)
         return commands,guard
 
     def target(self, targets):
