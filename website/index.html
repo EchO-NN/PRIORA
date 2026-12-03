@@ -10,7 +10,7 @@
     />
     <link rel="icon" href="data:," />
     <title>PRIORA · RoboDojo experiments</title>
-    <link rel="stylesheet" href="styles.css?v=research-layout-v1" />
+    <link rel="stylesheet" href="styles.css?v=compact-title" />
     <link rel="preload" href="assets/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin />
     <script defer src="app.js?v=full-rollouts-nov25"></script>
   </head>
@@ -20,7 +20,7 @@
       <nav class="wrap nav" aria-label="Main navigation">
         <a class="brand" href="#overview">PRIORA</a>
         <div class="navlinks">
-          <a href="#pipeline">Pipeline</a><a href="#gallery">Episodes</a><a href="#results">Comparison</a
+          <a href="#gallery">Episodes</a><a href="#results">Comparison</a
           ><a href="#heatmap">Heatmap</a
           ><a class="repo" href="https://github.com/EchO-NN/PRIORA">GitHub&nbsp; ↗</a>
         </div>
@@ -31,7 +31,8 @@
         <div class="wrap hero-grid">
           <div class="intro">
             <p class="kicker">RoboDojo experiments</p>
-            <h1>Integrating Learned <em>Action Priors</em> into Generalist Robot Agents</h1>
+            <h1>PRIORA</h1>
+            <p class="subtitle">Integrating Learned Action Priors into Generalist Robot Agents</p>
             <p class="lead">
               WALL proposes a bimanual trajectory. GPT inspects it before execution and can release
               the proposal, edit it, or take over with its own waypoints.
@@ -42,41 +43,30 @@
             </div>
           </div>
           <figure class="hero-frame">
-            <div class="camera-grid">
-              <div class="camera-main">
-                <img src="assets/tower-main.png" width="640" height="480" fetchpriority="high"
-                  alt="Two robot grippers face blocks and boards on the table." />
-                <span>Main camera</span>
-              </div>
-              <div>
-                <img src="assets/tower-left.webp" width="384" height="288"
-                  alt="The same scene from the left gripper." />
-                <span>Left wrist</span>
-              </div>
-              <div>
-                <img src="assets/tower-right.webp" width="384" height="288"
-                  alt="The same scene from the right gripper." />
-                <span>Right wrist</span>
-              </div>
-            </div>
-            <figcaption><span>Build tower</span><span>RoboDojo · Step 0</span></figcaption>
+            <img
+              src="assets/tower-main.png"
+              width="640"
+              height="480"
+              alt="RoboDojo tower-building scene with two robot grippers facing a table of blocks and boards"
+            />
+            <figcaption><span>Build tower</span><span>Main camera · RoboDojo</span></figcaption>
           </figure>
         </div>
       </section>
-      <section class="wrap pipeline" id="pipeline" aria-labelledby="pipeline-title">
+      <div class="wrap pipeline" id="pipeline">
         <div>
-          <div><p class="kicker">Method</p><h2 id="pipeline-title">Agent pipeline</h2></div>
+          <p class="kicker">Method</p>
+          <h2>Agent pipeline</h2>
           <a href="https://github.com/EchO-NN/PRIORA/blob/main/docs/architecture.md"
-            >Architecture <span aria-hidden="true">↗</span></a
+            >Read the architecture</a
           >
         </div>
         <figure id="pipeline-figure">
           <a href="assets/priora-pipeline.svg" aria-label="Open the full-size PRIORA pipeline">
             <img src="assets/priora-pipeline.png" width="900" height="356" alt="PRIORA pipeline showing action proposal, evidence preparation, and monitoring and execution." />
           </a>
-          <figcaption><a href="assets/priora-pipeline.svg">Open full-size figure <span aria-hidden="true">↗</span></a></figcaption>
         </figure>
-      </section>
+      </div>
       <section class="band" id="gallery">
         <div class="wrap section">
           <p class="kicker">Rollouts</p>
