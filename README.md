@@ -10,7 +10,7 @@ git worktree add --detach ../PRIORA-pages origin/gh-pages
 python -m http.server 8000 --directory ../PRIORA-pages
 ```
 
-Replace the figure with ID `pipeline-figure` in `index.html` when the pipeline illustration is ready.
+The [pipeline figure](assets/priora-pipeline.svg) appears in the Agent pipeline section.
 
 ## Results and media
 
