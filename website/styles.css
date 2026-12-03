@@ -231,42 +231,30 @@ h1 {
 }
 .pipeline {
   padding-block: 32px;
-  display: grid;
-  grid-template-columns: 1fr 2fr;
-  gap: 35px;
-  align-items: center;
+}
+.pipeline > div {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 12px;
 }
 .pipeline h2 {
   font-size: 1.6rem;
 }
 .pipeline .kicker {
-  margin-bottom: 1px;
+  margin: 0;
 }
-.pipeline a {
+.pipeline > div a {
+  margin-left: auto;
   font-size: 0.83rem;
 }
-.figure-slot {
-  display: grid;
-  place-content: center;
-  text-align: center;
-  min-height: 108px;
-  border: 1.5px dashed #b5c1dc;
-  border-radius: 10px;
-  background-color: #f8faff;
-  background-image: radial-gradient(#d7dff1 0.8px, transparent 0.8px);
-  background-size: 12px 12px;
-  color: #3c4d72;
-}
-.figure-slot figcaption {
-  background: #f8faff;
-  padding: 4px 16px;
-  font-weight: 650;
-}
-.figure-slot span {
+#pipeline-figure a,
+#pipeline-figure img {
   display: block;
-  color: var(--subtle);
-  font-size: 0.8rem;
-  font-weight: 450;
+}
+#pipeline-figure img {
+  width: 100%;
+  height: auto;
 }
 .band {
   background: #f6f8fc;
@@ -965,23 +953,10 @@ body:has(dialog[open]) {
     font-size: 0.95rem;
   }
   .pipeline {
-    grid-template-columns: 1fr;
-    gap: 12px;
     padding-block: 21px;
-  }
-  .pipeline > div {
-    display: flex;
-    gap: 12px;
-    align-items: center;
   }
   .pipeline .kicker {
     display: none;
-  }
-  .pipeline a {
-    margin-left: auto;
-  }
-  .figure-slot {
-    min-height: 76px;
   }
   .gallery-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
