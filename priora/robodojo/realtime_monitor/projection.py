@@ -22,6 +22,32 @@ GRIPPER_COLOR_ENCODING = dict(
 # Opt-in ablation: keep the archived thin lines and opening disks unchanged.
 THIN_ARROW_ENCODING_VERSION = 'thin_directional_fingertips_v1'
 
+def draw_tip_reticle(draw, pixel, size):
+    """Open center leaves the object pixels visible; never clamp an offscreen mark."""
+    if pixel is None:
+        return
+    u, v = pixel
+    if not (0 <= u < size[0] and 0 <= v < size[1]):
+        return
+    x, y = int(u + .5), int(v + .5)
+    rays = [(x-11,y,x-5,y), (x+5,y,x+11,y), (x,y-11,x,y-5), (x,y+5,x,y+11)]
+    for width,color in ((3,'#1c1920'), (1,'#fff24a')):
+        for ray in rays:
+            draw.line(ray, fill=color, width=width)
+
+
+def optical_pixel(point, k):
+    if not np.isfinite(point).all() or point[2] <= 0:
+        return None
+    uvw = k @ point[:3]
+    return (uvw[:2]/uvw[2]).tolist()
+
+
+def measured_midpoint_pixels(current_eef, optical_from_environment, k):
+    """Use only fingertip centers reconstructed from this observation's joint feedback."""
+    return {arm: optical_pixel(optical_from_environment @ np.r_[pose['tip_center_m'], 1.], k)
+            for arm, pose in (current_eef or {}).items() if pose.get('tip_center_m') is not None}
+
 
 def _gripper_state(opening):
     value = float(opening)
@@ -63,10 +89,11 @@ def with_gripper_commands(projection, openings):
             node.pop('display_arms', None)
         view['gripper_color_encoding'] = deepcopy(GRIPPER_COLOR_ENCODING)
         view['gripper_color_encoding']['display_geometry'] = 'archived pixels retained; no binary geometry available'
+        view.pop('endpoint_midpoint_pixels', None)
     return result
 
 
-def project_candidate(observation, trajectory, fingertip_geometry, camera='cam_high'):
+def project_candidate(observation, trajectory, fingertip_geometry, camera='cam_high', *, current_eef=None):
     if camera not in CAMERAS:
         raise ValueError('Unknown projection camera')
     k = np.asarray(observation[camera+'_intrinsics_K'], dtype=float)
@@ -87,12 +114,10 @@ def project_candidate(observation, trajectory, fingertip_geometry, camera='cam_h
                 0. if row['grippers'][arm]['state']=='closed' else 1.))
             for field, eef in (('arms', state[arm]), ('display_arms', display_eef)):
                 fingers = {}
-                for name, point in predict_fingertips(eef, fingertip_geometry[arm]).items():
+                tips = predict_fingertips(eef, fingertip_geometry[arm])
+                for name, point in tips.items():
                     xyz = optical_from_environment @ np.r_[point, 1.]
-                    pixel = None
-                    if np.isfinite(xyz).all() and xyz[2] > 0:
-                        uvw = k @ xyz[:3]
-                        pixel = (uvw[:2]/uvw[2]).tolist()
+                    pixel = optical_pixel(xyz, k)
                     fingers[name] = dict(pixel=pixel,
                         in_frame=bool(pixel is not None and 0<=pixel[0]<w and 0<=pixel[1]<h))
                 row[field][arm] = fingers
@@ -104,6 +129,7 @@ def project_candidate(observation, trajectory, fingertip_geometry, camera='cam_h
         source_type='predicted_kinematics', landmark='two_distal_collision_mesh_face_centers_per_gripper',
         gripper_source='effective_command_with_native_scale_mimic_and_urdf_limits',
         gripper_color_encoding=GRIPPER_COLOR_ENCODING,
+        measured_midpoint_pixels=measured_midpoint_pixels(current_eef,optical_from_environment,k),
         current_camera_frame_frozen=True,
         camera_motion_compensated=False, occlusion_checked=False,
         warning='Predicted targets in the CURRENT camera pose; wrist camera will move during execution. '
@@ -113,9 +139,9 @@ def project_candidate(observation, trajectory, fingertip_geometry, camera='cam_h
                 'Not a future image, measured motion, visibility proof or guaranteed contact.')
 
 
-def project_candidate_views(observation, trajectory, fingertip_geometry):
+def project_candidate_views(observation, trajectory, fingertip_geometry, *, current_eef=None):
     return dict(schema='predicted_fingertip_multiview_v1',
-        views={camera: project_candidate(observation, trajectory, fingertip_geometry, camera)
+        views={camera: project_candidate(observation, trajectory, fingertip_geometry, camera,current_eef=current_eef)
                for camera in CAMERAS})
 
 
@@ -130,7 +156,7 @@ def compact_projection_views(projection):
                for camera, view in projection['views'].items()})
 
 
-def annotated_views(observation, projection):
+def annotated_views(observation, projection, *, observer_wrist=None):
     views = {camera: np.array(observation[camera], copy=True)
         for camera in CAMERAS}
     if not projection:
@@ -141,6 +167,11 @@ def annotated_views(observation, projection):
         for camera, view in projection['views'].items():
             if view.get('camera_id') != camera:
                 raise ValueError('Projection camera identity mismatch')
+            if observer_wrist and camera == observer_wrist['camera']:
+                if observer_wrist['keep']:
+                    views[camera] = _draw_contrast_gripper_view(
+                        views[camera], view, arms=(observer_wrist['projected_arm'],), events=observer_wrist['events'])
+                continue
             views[camera] = _draw_view(views[camera], view)
     else:
         # Explicit compatibility for the preceding main-camera-only revision.
@@ -319,17 +350,17 @@ def thin_direction_markers(projection):
     return markers
 
 
-def _draw_contrast_gripper_view(frame, projection):
+def _draw_contrast_gripper_view(frame, projection, *, arms=('left', 'right'), events=None):
     image = Image.fromarray(frame)
     draw = ImageDraw.Draw(image)
     runs, arrows, openings = [], [], []
-    for arm in ('left', 'right'):
+    for arm in arms:
         names = sorted(projection['paths'][0]['arms'][arm])
         if len(names) != 2:
             raise ValueError('Expected two projected fingers per gripper')
         for name in names:
-            finger_runs, events = _visible_command_runs(projection['paths'], arm, name)
-            openings.extend(events)
+            finger_runs, finger_openings = _visible_command_runs(projection['paths'], arm, name)
+            openings.extend(finger_openings)
             runs.extend((state, points, arm == 'right') for state,points in finger_runs)
             # Sparse cues: do not add an arrow at every sampled node or every phase.
             candidates = sorted(finger_runs, key=lambda r: sum(
@@ -351,8 +382,12 @@ def _draw_contrast_gripper_view(frame, projection):
     for state, arrow in arrows:
         for width, color in ((7,'#ffffff'),(5,'#101c2d'),(3,GRIPPER_COLORS[state])):
             draw.line(arrow, fill=color, width=width, joint='curve')
-    for x,y in openings:
+    markers = ([(point, 'open') for point in openings] if events is None else
+               [(e['pixel'], 'closed' if e['command'] == 'close' else 'open') for e in events])
+    for (x,y), state in markers:
         draw.ellipse((x-6,y-6,x+6,y+6), fill='#ffffff')
         draw.ellipse((x-5,y-5,x+5,y+5), fill='#101c2d')
-        draw.ellipse((x-4,y-4,x+4,y+4), fill=GRIPPER_COLORS['open'])
+        draw.ellipse((x-4,y-4,x+4,y+4), fill=GRIPPER_COLORS[state])
+    for arm in arms:
+        draw_tip_reticle(draw, projection.get('measured_midpoint_pixels', {}).get(arm), image.size)
     return np.asarray(image)

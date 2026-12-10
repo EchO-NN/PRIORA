@@ -145,24 +145,31 @@ class DecisionTimeline:
             if start < previous_end or end - start != n:
                 raise ValueError('Overlapping history or control count mismatch')
             decision = record['decision']
-            if direct:
-                proposed = raw = np.empty((0, 14), dtype=np.float32)
+            request = read_json(self.controller/f'request_{decision:03d}.json', {})
+            horizon, dim = self.run.get('action_horizon', 50), self.run.get('action_dim', 14)
+            without_candidate = direct or (request.get('wall_candidate_status') == 'grasp_recovery'
+                and request.get('grasp_alarm') and request.get('prediction_id') is None
+                and record['response']['mode'] == 'eef')
+            if without_candidate:
+                proposed = raw = np.empty((0, dim), dtype=np.float32)
                 if (self.controller/f'proposal_{decision:03d}.npz').exists():
-                    raise ValueError('GPT-only recording unexpectedly contains a student proposal')
+                    raise ValueError('Direct-action recording unexpectedly contains a student proposal')
             else:
                 with np.load(self.controller/f'proposal_{decision:03d}.npz', allow_pickle=False) as data:
                     proposed = data['actions'].copy()
                     raw = data['raw_actions'].copy()
             with np.load(self.controller/f'execution_{decision:03d}.npz', allow_pickle=False) as data:
                 executed, states = data['actions'].copy(), data['states'].copy()
-            horizon, dim = self.run.get('action_horizon', 50), self.run.get('action_dim', 14)
-            if (not direct and proposed.shape != (horizon, dim)) or executed.shape != (n, dim) or states.shape != (n, 14):
+            mode = record['response']['mode']
+            # WALL proposes dual 8D Cartesian controls. Its EEF recovery executes
+            # dual 7D joint controls, which cannot be subtracted from that proposal.
+            executed_dim = 14 if dim == 16 and mode in ('edit', 'eef') else dim
+            if (not without_candidate and proposed.shape != (horizon, dim)) or executed.shape != (n, executed_dim) or states.shape != (n, 14):
                 raise ValueError('Unexpected proposal/execution array shape')
             if not all(np.isfinite(a).all() for a in (proposed, raw, executed, states)):
                 raise ValueError('Nonfinite action or state in debug recording')
-            mode = record['response']['mode']
-            delta = np.empty((0, dim)) if direct else executed - proposed[:n]
-            request = read_json(self.controller/f'request_{decision:03d}.json', {})
+            comparable = not without_candidate and executed_dim == dim
+            delta = executed - proposed[:n] if comparable else np.empty((0, dim))
             segment = dict(record, request=request, evaluation_method='gpt_only' if direct else 'wall_plus_gpt',
                 raw_pi05_actions=raw.tolist(),
                 pi05_actions=proposed.tolist(), executed_actions=executed.tolist(),
@@ -171,7 +178,7 @@ class DecisionTimeline:
                 codex_override=not direct and mode in ('edit', 'eef'),
                 prefix_only=mode == 'student' and record['response']['steps'] < horizon,
                 robot_profile='robodojo',
-                numeric_action_changed=None if direct else bool(np.any(np.abs(delta) > 1e-6)))
+                numeric_action_changed=bool(np.any(np.abs(delta) > 1e-6)) if comparable else None)
             self.segments.append(segment)
             previous_end = end
         self.starts = [s['start_tick'] for s in self.segments]

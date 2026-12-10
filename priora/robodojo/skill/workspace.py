@@ -7,13 +7,15 @@ import sys
 from ..io import write_json
 
 
-def prepare_workspace(audit, skill_root, *, method='wall_plus_gpt'):
+def prepare_workspace(audit, skill_root, *, method='wall_plus_gpt', eef_manual=None):
     audit, skill_root = Path(audit).resolve(), Path(skill_root).resolve()
     agent = audit/'agent'
     agent.mkdir()
     (agent/'scratch').mkdir()
     context = agent/'context'
     shutil.copytree(skill_root/'context', context)
+    if eef_manual is not None:
+        shutil.copyfile(eef_manual, context/'eef_control.md')
     # A discoverable local skill, in addition to the host's explicit injection.
     direct = method == 'gpt_only'
     skill = agent/'.agents/skills'/('robodojo-gpt-only-rollout' if direct else 'robodojo-hybrid-rollout')
@@ -51,19 +53,17 @@ def prepare_workspace(audit, skill_root, *, method='wall_plus_gpt'):
         workspace['near_field_memory_path'] = str(controller/'spatial/near_field/index.json')
         (agent/'SPATIAL_PROMPT.md').write_text(
             '# Episode spatial operating guidance\n\n'
-            'Before the first execution, inspect the declared rigid camera calibration '
-            'in camera_geometry/spatial_status and initialize SPATIAL_MEMORY.md for this episode. '
+            'Episode calibration and the SPATIAL_MEMORY.md template are already provided. '
             'The host composes fixed mount transforms with current measured EEF poses each observation. '
-            'Use spatial_query on original pixels for visible surface coordinates; no landmark '
-            'training is required. spatial_record optionally registers a visible rigid gripper '
-            'surface in its measured link6 frame; it does not calibrate cameras. '
+            'Use spatial_query on original pixels. Set step_id for a pre-occlusion frame; '
+            'omit pixel with step_id to view its RGB and obtain raw RGB-D/XYZ files for the selected camera. '
             'Keep unknown fingertip offsets and grasp geometry distinct. '
             'Configured valid depth is optical-axis Z in [0.1, 10] meters: below 0.1 m, '
             'numeric depth/XYZ lookups are invalid even if RGB still shows the feature '
             'or a raw depth value exists. This is not evidence of a physical camera blind zone. '
-            'Before approaching or occluding a useful target, use spatial_remember to '
-            'retain a labeled local RGB/depth/XYZ patch. Inspect spatial_status.near_field_memory '
-            'for current validity, recent observation pointers and saved patches. '
+            'When a later decision needs a target that will become occluded, spatial_remember can '
+            'retain a labeled local RGB/depth/XYZ patch. The optional spatial_status.near_field_memory '
+            'lists saved patches and visual status. Read workspace.json near_field_memory_path for diagnostics. '
             'spatial_recall returns historical evidence with source step and age, never '
             'a current grasp target. Check its aligned-RGB visual status: same_observation '
             'or consistent may support a historical planning hint; invalidated_rgb_change '
@@ -82,39 +82,27 @@ def prepare_workspace(audit, skill_root, *, method='wall_plus_gpt'):
     write_json(agent/'workspace.json', workspace)
     instructions = (
         '# RoboDojo policy agent workspace\n\n'
-        'You are the autonomous policy agent, not a JSON-only reviewer. Use your normal '
-        'Codex tools to inspect files and images, write/run code, calculate poses, and '
-        'maintain notes when needed. Declared tools connect you to RoboDojo/pi05. '
-        'Use supplied tool results/images first; native tools are optional when '
-        'specific evidence or calculations are missing.\n\n'
+        'Use the supplied observations and declared robot tools.\n\n'
         'Use the injected operating rules. Read context/teacher_context.md only for '
         'background and context/eef_control.md when EEF details/examples are needed. '
         'Other context/ manuals are available on demand; do not read them all at startup. '
-        'workspace.json supplies the Python interpreter and '
-        'exact artifact/source paths. Keep working memory in NOTES.md and code, crops, '
-        'plots, and comparisons in scratch/. Both are yours to edit.\n\n'
+        'workspace.json lists the interpreter and file paths.\n\n'
         'Host-maintained environment facts are injected at startup and archived in '
         '../ENVIRONMENT_MEMORY.md. The current tool reply environment_state and '
         '../runtime_state.json supply the exact phase, observation file and next_call. '
         'Copy current paths literally; do not reconstruct them from run names or old steps. '
-        'These host files are read-only; keep your own notes separately.\n\n'
+        'These host files are read-only.\n\n'
         'Use the injected rollout skill and declared gate for simulation control. '
         'Write every public explanation, assessment, progress update, note, and final '
         'report in English. Never expose private chain-of-thought. '
-        'Preserve host-owned evidence and executing source; do not use shell scripts '
-        'to open a second simulator connection, reset, or bypass the recorded control '
-        'tools. Inspect recorded RGB/proprio/actions freely; private simulator scene '
-        'snapshots/object truth are not planning inputs.\n')
+        'Use the recorded tools for robot actions. Preserve the source and episode files.\n')
     if direct:
-        instructions = instructions.replace('Declared tools connect you to RoboDojo/pi05',
-            'Declared tools connect you to RoboDojo (no pi05)')
         instructions = instructions.replace('injected rollout skill and declared gate', 'injected GPT-only rollout skill')
     else:
         instructions += (
             '\nDetailed geometry manuals are available under context/; '
             'read relevant sections only when needed. '
-            'Before first execution initialize SPATIAL_MEMORY.md from supplied '
-            'calibration/observations. Geometry and projections update in host '
+            'Review the pending action using the supplied observations. Geometry and projections update in host '
             'spatial_status; no calibration moves are needed. Keep episode notes '
             'current only when evidence changes; they cannot override host rules.\n')
     (agent/'AGENTS.md').write_text(instructions)

@@ -58,15 +58,16 @@ def gripper_change(segment, action_index=0):
     """Compare aligned proposal/executed commands, not measured gripper state."""
     proposed = segment.get('pi05_actions', [])
     executed = segment.get('executed_actions', [])
-    if segment.get('evaluation_method') == 'gpt_only' and 0 <= action_index < len(executed):
+    if (segment.get('evaluation_method') == 'gpt_only' or not proposed) and 0 <= action_index < len(executed):
         return 'GPT opening ' + '  '.join(f'{arm} {executed[action_index][i]:.2f}'
                                          for arm, i in (('L', 6), ('R', 13)))
     if action_index < 0 or action_index >= min(len(proposed), len(executed)):
         return 'Gripper: missing proposal/execution record'
-    channels = (('L', 7), ('R', 15)) if len(executed[action_index]) == 16 else (('L', 6), ('R', 13))
+    src = (7, 15) if len(proposed[action_index]) == 16 else (6, 13)
+    dst = (7, 15) if len(executed[action_index]) == 16 else (6, 13)
     return 'Gripper opening ' + '  '.join(
-        f'{arm} {proposed[action_index][i]:.2f}→{executed[action_index][i]:.2f}'
-        for arm, i in channels)
+        f'{arm} {proposed[action_index][i]:.2f}→{executed[action_index][j]:.2f}'
+        for arm, i, j in zip(('L', 'R'), src, dst))
 
 
 def correction_lines(segment, action_index=0):

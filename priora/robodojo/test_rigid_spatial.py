@@ -1,6 +1,7 @@
 """Rigid geometry contracts; numerical fixtures without simulator or private poses."""
 import copy
 import json
+from pathlib import Path
 from types import SimpleNamespace
 
 import numpy as np
@@ -74,12 +75,6 @@ class Episode:
                     arm=arm, landmark='gripper_housing', pixel=[] if pixel is None else pixel)
         args.update(extra)
         return self.spatial.query(self.rollout, **args)
-
-    def record(self, camera='cam_high', arm='right', pixel=None, **extra):
-        args = dict(observation_path=str(self.rollout.observation_path), camera=camera,
-                    arm=arm, landmark='gripper_housing', pixel=[64, 64] if pixel is None else pixel)
-        args.update(extra)
-        return self.spatial.record(self.rollout, **args)
 
     def change_arrays(self, callback):
         with np.load(self.arrays, allow_pickle=False) as data:
@@ -161,15 +156,18 @@ def test_empty_pixel_projects_origin_even_without_correspondences(tmp_path):
     assert result['environment_position_m'] == env.packet['current_eef']['right']['position']
 
 
-def test_registered_rigid_surface_is_eef_local_and_opening_guarded(tmp_path):
-    env = Episode(tmp_path); env.observation()
-    recorded = env.record()
-    item = recorded['recorded_landmark']
-    assert item['K'] == env.k.tolist()
-    assert item['intrinsics_source']
-    np.testing.assert_allclose(item['local_eef_position_m'], [.1, -.1, .2])
-    with pytest.raises(InputError, match='already recorded'):
-        env.record()
+def test_existing_rigid_landmark_can_still_be_projected_after_reload(tmp_path):
+    env = Episode(tmp_path)
+    env.spatial.summary(env.observation())
+    state_file = tmp_path/'spatial/state.json'
+    state = json.loads(state_file.read_text())
+    item = dict(step_id=0, local_eef_position_m=[.1, -.1, .2],
+                gripper_opening_command=env.packet['current_eef']['right']['gripper_opening_command'],
+                registration_assumption='Visible rigid housing',
+                observation_path=str(env.rollout.observation_path))
+    state['landmarks']['cam_high/right/gripper_housing'] = item
+    state_file.write_text(json.dumps(state))
+    env.spatial = RigidSpatial(tmp_path)
     env.observation(30, right_angle=.7)
     result = env.query()
     projection = result['registered_landmark_projection']
@@ -178,8 +176,7 @@ def test_registered_rigid_surface_is_eef_local_and_opening_guarded(tmp_path):
     assert projection['recorded_at_step'] == 0
     env.observation(60, right_angle=.7, opening=.6)
     assert not env.query()['registered_landmark_projection']['usable']
-    events = list((tmp_path/'spatial').glob('event_*.json'))
-    assert len(events) == 1 and json.loads(events[0].read_text())['kind'] == 'rigid_surface_registration'
+    assert not list((tmp_path/'spatial').glob('event_*.json'))
 
 
 @pytest.mark.parametrize('change,message', [
@@ -387,3 +384,98 @@ def test_real_dense_writer_and_rigid_query_share_archive_contract(tmp_path):
         assert result['geometry_source']['kind'] == 'cached_dense_xyz'
         assert result['geometry_source']['sample_checked_against_raw_depth']
     assert len(env.spatial.summary(env.packet)['dense_geometry']) == 3
+
+
+def test_depth_hint_applies_only_to_current_camera_and_frame(tmp_path):
+    from .skill.rigid_spatial import SurfaceDepthError
+
+    env = Episode(tmp_path)
+    env.observation()
+    env.change_arrays(lambda a: a['cam_left_wrist_depth_m'].__setitem__((slice(65, None), slice(None)), .04))
+    first = env.query(camera='cam_left_wrist', pixel=[60,60])
+    boxes = first['no_depth_boxes_xyxy']
+    assert any(x0 <= 89 <= x1 and y0 <= 90 <= y1 for x0,y0,x1,y1 in boxes)
+    for pixel in ([60,65], [89,90]):
+        with pytest.raises(SurfaceDepthError) as caught:
+            env.query(camera='cam_left_wrist', pixel=pixel)
+        hint = caught.value.depth_hint
+        assert hint['recent_surface_samples'][0]['pixel'] == [60,60]
+        assert hint['no_depth_boxes_xyxy'] == boxes
+        for uv in hint['nearby_depth_valid_pixels']:
+            assert env.query(camera='cam_left_wrist', pixel=uv)['usable']
+    assert not hint['nearby_depth_valid_pixels']
+    assert env.query(camera='cam_right_wrist', pixel=[89,90])['usable']
+    env.observation(step=1)
+    measured = env.query(camera='cam_left_wrist', pixel=[89,90])
+    assert measured['usable'] and 'no_depth_boxes_xyxy' not in measured
+
+
+def test_transient_surface_lookup_accepts_optional_or_descriptive_label(tmp_path):
+    env = Episode(tmp_path)
+    env.observation()
+    args = dict(observation_path=str(env.rollout.observation_path), camera='cam_high',
+                arm='left', pixel=[64,64])
+    unnamed = env.spatial.query(env.rollout, **args)
+    named = env.spatial.query(env.rollout, **args, landmark='middle socket face')
+    assert unnamed['usable'] and unnamed['environment_position_m'] == named['environment_position_m']
+    assert named['key'] == 'cam_high/left/middle_socket_face'
+
+
+@pytest.mark.parametrize('use_rpc', [True, False])
+def test_exact_historical_rgbd_including_wrist_between_decisions(tmp_path, use_rpc):
+    from .camera_geometry import capture, from_observation
+    from .robodojo_server.session import RoboDojoSession
+    from .skill.run import content_items
+    from .test_camera_geometry import calibration
+
+    controller = tmp_path/'controller'
+    controller.mkdir()
+    env = Episode(controller)
+    env.observation(step=30, left_angle=.6)
+    rr = env.rollout
+    rig = calibration(tmp_path)
+    rr.meta = dict(camera_calibration=rig, provides_recorded_rgbd=use_rpc)
+    session = object.__new__(RoboDojoSession)
+    session.poisoned, session.step_id, session.episode_id = False, rr.tick, rr.episode
+    session.episode_dir = tmp_path/'sim'/rr.episode
+    records = session.episode_dir/'observations'
+    records.mkdir(parents=True)
+    requests = []
+
+    def rpc(op, **params):
+        requests.append(params)
+        return session.dispatch(op, dict(episode_id=rr.episode, step_id=rr.tick, **params))
+
+    rr._rpc = rpc
+    poses = env.packet['current_eef']
+    obs = dict(eef_positions=np.array([poses[a]['position'] for a in ARMS]),
+               eef_quaternions_wxyz=np.array([poses[a]['quaternion_wxyz'] for a in ARMS]), states=np.zeros(14))
+    obs.update(capture(rig, obs['eef_positions'], obs['eef_quaternions_wxyz'])[0])
+    env.packet['camera_geometry'] = from_observation(obs, rig, rr.episode, rr.tick)
+    env.save()
+    env.query()  # establish the current calibration and fingerprint
+    live_state = copy.deepcopy(env.spatial.state)
+    obs['eef_positions'][0, 0] -= .2
+    obs.update(capture(rig, obs['eef_positions'], obs['eef_quaternions_wxyz'])[0])
+    camera = 'cam_left_wrist'
+    depth = np.full((128, 128), .45, np.float32)
+    depth[10:13, 10:13] = .099
+    obs.update({camera: np.zeros((128, 128, 3), np.uint8), camera+'_depth_m': depth,
+                intrinsics_key(camera): env.k})
+    np.savez(records/'000013.npz', **obs)
+    args = dict(camera=camera, arm='left', observation_path=rr.observation_path, step_id=13)
+    view = env.spatial.query(rr, **args)
+    items = content_items(view, images=True)
+    assert items[1]['text'].startswith('RECORDED RGB') and items[2]['type'] == 'inputImage'
+    assert Path(view['rgbd_path']).is_file() and Path(view['dense_xyz_path']).is_file()
+    result = env.spatial.query(rr, **args, pixel=[64,64])
+    expected = point(obs[camera+'_T_environment_camera'], [0, 0, depth[64,64]])
+    assert np.allclose(result['environment_position_m'], expected)
+    assert (result['step_id'], result['current_step_id']) == (13, 30)
+    assert len(requests) == int(use_rpc)  # viewing and clicking share the exact snapshot
+    with pytest.raises(InputError, match='range'):
+        env.spatial.query(rr, **args, pixel=[11,11])
+    for invalid in [-1, 31, True, 2.5, 12]:
+        with pytest.raises(InputError):
+            env.spatial.query(rr, **dict(args, step_id=invalid), pixel=[64,64])
+    assert env.spatial.state == live_state and rr.tick == 30 and not session.poisoned

@@ -6,8 +6,30 @@ import numpy as np
 import pytest
 from .client import WallTools, WallCodexPolicy
 from ..io import InputError
-from ..test_support import Sim, response, invoke
+from ..test_support import Sim, response as base_response, invoke
 from ..skill import run
+
+
+def response(request, mode='student'):
+    return dict(base_response(request,mode),fine_operation=False)
+
+
+def calibrate_review_fixture(rollout):
+    # Synthetic camera looking at the mock robot origin from z=-1.
+    for cam in rollout.camera_keys:
+        rollout.obs[cam+'_intrinsics_K'] = np.array([[4.,0.,3.5],[0.,4.,3.5],[0.,0.,1.]])
+        camera = np.eye(4)
+        camera[2,3] = -1
+        rollout.obs[cam+'_T_environment_camera'] = camera
+    geometry = dict(gripper_scale=[0.,.04],gripper_sign=1,base_joint='j7',mimic=['j8',1.,0.],
+        fingers={name:dict(joint=joint,axis_eef=[0,sign,0],tip_at_zero_eef=[.1,sign*.01,0],
+                           joint_limits_m=[0,.04]) for name,joint,sign in [('link7','j7',1),('link8','j8',-1)]})
+    rollout.finger_geometry = {a:geometry for a in ('left','right')}
+
+
+def approve_fixture(rollout, packet):
+    assert packet['physical_steps'] == 0 and packet['step_id'] == rollout.tick
+    return rollout.review_projection(packet['projection_id'],'execute','cam_high','The projected endpoints are visible in the fixture.')
 
 
 class Student:
@@ -38,16 +60,178 @@ def test_native16_ack_and_goal_scope(tmp_path,monkeypatch):
     assert r.set_subtask('Move the left digit into position.')['physical_steps']==0
     packet=invoke(r)
     assert student.prompt=='Move the left digit into position.'
-    assert r.obs['instruction']==original and packet['execution_step_limits']['student']==16
+    assert r.obs['instruction']==original and packet['execution_step_limits']['student']==32
     assert packet['student_eef_trajectory'][0]['left']['quaternion_wxyz']==[1,0,0,0]
     with pytest.raises(InputError):r.set_subtask('Change goal after inference')
-    d=response(r.request);d['steps']=17
+    d=response(r.request);d['steps']=33
     with pytest.raises(InputError):invoke(r,response=d)
     assert r.tick==0
     result=invoke(r,response=response(r.request))
     assert result['rollout_finished'] and r.tick==2
     assert np.load(tmp_path/'execution_000.npz')['actions'].shape==(2,16)
     assert r.history[0]['executed_gripper_closed']==[dict(left=True,right=True)]*2
+
+
+def test_teacher_reads_measured_and_candidate_fingertips(tmp_path, monkeypatch):
+    from ..skill.run import content_items
+
+    geometry = dict(gripper_scale=[0., .04], gripper_sign=1, base_joint='joint7',
+        mimic=['joint8', 1., 0.], fingers={
+            'link7': dict(joint='joint7', tip_at_zero_eef=[.1, .01, 0.],
+                          axis_eef=[0., 1., 0.], joint_limits_m=[0., .04]),
+            'link8': dict(joint='joint8', tip_at_zero_eef=[.1, -.01, 0.],
+                          axis_eef=[0., -1., 0.], joint_limits_m=[0., .04])})
+
+    class FingertipSim(WallSim):
+        def request(self, op, **args):
+            if op == 'wall_robot_geometry':
+                return dict(fingertip_geometry={arm: geometry for arm in ('left', 'right')},
+                            measured_fk_check=dict(passed=True))
+            result = super().request(op, **args)
+            if op == 'teacher_observation':
+                result['eef_positions'] = np.array([[1., 2., 3.], [-1., 2., 3.]])
+                result['eef_quaternions_wxyz'][:] = [np.sqrt(.5), 0., 0., np.sqrt(.5)]
+                result['grasp_feedback_json'] = json.dumps(dict(
+                    schema='justrua-gripper-v1', version='fixture', status='available', text='',
+                    episode_id='episode', step_id=self.tick if self.tick == 0 else self.tick-1,
+                    simulation_time_s=self.tick*.04,
+                    robots=[dict(arm_name='left_arm', gripper_joint_names=['joint8','joint7'],
+                        measured_joint_position=dict(status='available', units=['m','m'],
+                                                     value=[.011, .022]))]))
+            return result
+
+    def wire(packet):
+        return json.loads(content_items(packet, images=False)[0]['text'])
+
+    monkeypatch.setenv('ROLLOUT_MAIN_CAMERA_INPUT', 'rgb')
+    monkeypatch.setenv('WALL_MIN_FREE_BYTES', '0')
+    tools = WallTools(tmp_path, 'arrange_largest_number', Student(), rpc_factory=FingertipSim)
+    start = invoke(tools)
+    measured = wire(start)['current_eef']
+    assert 'position' not in measured['left'] and 'position' not in measured['right']
+    assert measured['left']['fingertips_m'] == {'link7': [.968, 2.1, 3.], 'link8': [1.021, 2.1, 3.]}
+    assert measured['right']['fingertips_m'] is None
+    # The observed wrist remains available at full precision to the control/IK code.
+    np.testing.assert_allclose(start['current_eef']['left']['position'], [1., 2., 3.])
+    packet = invoke(tools)
+    visible = wire(packet)
+    assert visible['current_eef'] == measured
+    assert len(visible['student_eef_trajectory']) == 32
+    for row in visible['student_eef_trajectory']:
+        for arm in ('left', 'right'):
+            pose = row[arm]
+            dy = .01 + .04 * pose['gripper_opening']
+            assert 'position' not in pose and pose['fingertips_m'] == {
+                'link7': [.1, round(dy, 3), 0.], 'link8': [.1, -round(dy, 3), 0.]}
+    assert wire({'previous_observation': start})['previous_observation']['current_eef'] == measured
+    acknowledgement = wire(invoke(tools, response=response(tools.request)))
+    assert acknowledgement['current_eef']['left']['fingertips_m'] is None  # stale sensor sample
+
+
+def test_full_chunk_edit(tmp_path, monkeypatch):
+    class FullChunkSim(WallSim):
+        def request(self, op, **args):
+            result = super().request(op, **args)
+            if op == 'metadata':
+                result['max_episode_steps'] = 32
+            elif op == 'teacher_observation':
+                result['remaining_steps'] = 32 - self.tick
+            elif op == 'chunk_step':
+                for row in result['steps']:
+                    row['truncated'] = self.tick >= 32
+            return result
+
+    monkeypatch.setenv('ROLLOUT_MAIN_CAMERA_INPUT', 'rgb')
+    monkeypatch.setenv('WALL_MIN_FREE_BYTES', '0')
+    rollout = WallTools(tmp_path, 'arrange_largest_number', Student(), rpc_factory=FullChunkSim)
+    invoke(rollout)
+    packet = invoke(rollout)
+    limits = {'student': 32, 'edit': 32, 'eef': 32}
+    assert packet['execution_step_limits'] == rollout.run['execution_step_limits'] == limits
+    action = response(rollout.request, 'edit')
+    action['edit']['left']['delta_position'] = [.032, 0., 0.]
+    action['steps'] = 33
+    with pytest.raises(InputError, match='1..32'):
+        invoke(rollout, response=action)
+    assert rollout.tick == 0
+    action['steps'] = 32
+    calibrate_review_fixture(rollout)
+    result = approve_fixture(rollout,invoke(rollout, response=action))
+    assert result['previous_result']['executed_steps'] == rollout.counters['edited_steps'] == 32
+    rows = json.loads((tmp_path/'edit_000.json').read_text())
+    np.testing.assert_allclose([row['target']['left']['position'][0] for row in rows],
+                               np.arange(1, 33) / 1000)
+    assert all(row['target']['right']['position'][0] == 0. for row in rows)
+
+
+def test_edit_uses_replacement_candidate_and_echoed_subtask(tmp_path, monkeypatch):
+    from . import client
+
+    goal = 'Move the right digit.'
+
+    class PolicyRPC:
+        sock = True
+
+        def request(self, op, **args):
+            if op == 'metadata':
+                return Student.metadata
+            if op == 'reset':
+                return {}
+            assert op == 'infer'
+            prompt = args['observation']['instruction']
+            actions = np.zeros((32, 16), np.float32)
+            actions[:, [3, 11]] = 1
+            actions[:, 0] = .08 if prompt == goal else .02
+            return dict(received_prompt=prompt, actions=actions, seconds=0, memory={})
+
+    class EditSim(WallSim):
+        def request(self, op, **args):
+            if op == 'wall_history':
+                return dict(frames=[])
+            result = super().request(op, **args)
+            if op == 'metadata':
+                result['max_episode_steps'] = 17
+            elif op == 'teacher_observation':
+                result['remaining_steps'] = 17 - self.tick
+            elif op == 'chunk_step':
+                for row in result['steps']:
+                    row['truncated'] = self.tick >= 17
+            return result
+
+    monkeypatch.setenv('ROLLOUT_MAIN_CAMERA_INPUT', 'rgb')
+    monkeypatch.setenv('WALL_MIN_FREE_BYTES', '0')
+    monkeypatch.setattr(client, 'RPCClient', lambda *a, **kw: PolicyRPC())
+    rollout = WallTools(tmp_path, 'arrange_largest_number', client.WallPolicyClient(), rpc_factory=EditSim)
+    execute = rollout.service_handlers['robodojo_execute']
+    invoke(rollout)
+    first = invoke(rollout)
+    advance = dict(response(rollout.request), steps=1)
+    pending = execute(proposal_path=first['proposal_path'], output_dir=rollout.next_call()['output_dir'], response=advance)
+    stale = response(rollout.request, 'edit')
+    replacement = rollout.service_handlers['wall_set_subtask'](goal)
+    assert replacement['step_id'] == pending['step_id'] == 1
+    call = rollout.next_call()
+    with pytest.raises(InputError, match='stale'):
+        execute(proposal_path=replacement['proposal_path'], output_dir=call['output_dir'], response=stale)
+    assert rollout.tick == 1
+    decision = dict(response(rollout.request, 'edit'), steps=16)
+    decision['assessment']['execution_status'] = 'progressing'
+    decision['edit']['left']['delta_position'] = [.016, 0, 0]
+    calibrate_review_fixture(rollout)
+    preview = execute(proposal_path=replacement['proposal_path'], output_dir=call['output_dir'], response=decision)
+    done = approve_fixture(rollout,preview)
+    assert done['rollout_finished'] and rollout.counters['edited_steps'] == 16
+    rows = json.loads((tmp_path / 'edit_001.json').read_text())
+    np.testing.assert_allclose([row['target']['left']['position'][0] for row in rows],
+                               .08 + np.arange(1, 17) / 1000)
+    receipts = [json.loads(line) for line in (tmp_path / 'wall_instructions.jsonl').read_text().splitlines()]
+    native = rollout.obs['instruction']
+    assert [(r['step'], r['issued'], r['received']) for r in receipts] == [
+        (0, native, native), (1, native, native), (1, goal, goal)]
+    assert all(r['native'] == native for r in receipts)
+    assert [r['source'] for r in receipts] == ['native_whole_task', 'native_whole_task', 'gpt_subtask']
+    assert len({r['prediction_id'] for r in receipts}) == 3
+    assert receipts[-1]['prediction_id'] == replacement['prediction_id'] == rollout.history[-1]['prediction_id']
 
 
 def test_whole_task_is_actual_default_without_initial_subtask_call(tmp_path,monkeypatch):
@@ -129,16 +313,206 @@ def test_no_jev_and_account_thread_contract(tmp_path,monkeypatch):
         assert all(t.get('type')=='function' for t in payload['dynamicTools'])
         assert 'wall_set_subtask' in names and not any('onejev' in n or 'moss' in n for n in names)
         assert payload['allowProviderModelFallback'] is False
-        assert 'WALL H32' in payload['developerInstructions'] and '1..16' in payload['developerInstructions']
+        assert 'WALL H32' in payload['developerInstructions'] and '1..32' in payload['developerInstructions']
         assert 'H50' not in payload['developerInstructions']
         instructions=payload['developerInstructions']
+        assert instructions.endswith('Official task detail and scoring.\n')
+        policy_material = '\n'.join([instructions, json.dumps(payload['dynamicTools']),
+                                     *(p.read_text() for p in policy.agent_workspace.rglob('*.md'))]).lower()
+        for hint in ('prong and slot','plug tip','peg tip','socket opening','for a hole',
+                     'opening_center','hole rim','opening lines up with a protrusion'):
+            assert hint not in policy_material
         assert 'For a single-object task, prioritize this whole-task input' in instructions
         assert 'Your internal task_progress/subgoals need not replace' in instructions
         assert 'not by itself evidence that WALL cannot follow the complete task' in instructions
         assert 'SEMANTIC' in instructions and 'uncertainty alone' in instructions
         assert 'After robodojo_start, use wall_set_subtask' not in instructions
+        assert 'adjust 1..32 WALL controls' in instructions and 'edit: execute 1..5' not in instructions
+        manual = policy.eef_manual.read_text()
+        installed = list(policy.agent_workspace.rglob('eef_control.md'))
+        assert len(installed) == 2 and all(p.read_text() == manual for p in installed)
+        for installed_skill in [policy.workspace/'SKILL.md', *policy.agent_workspace.rglob('SKILL.md')]:
+            text = installed_skill.read_text()
+            assert 'H50' not in text and 'edit: execute 1..5' not in text
+        for text in (manual, instructions, *(p.read_text() for p in installed)):
+            assert 'delta_position_m' in text and 'delta_rpy_deg' in text and 'fingertip_delta_m' in text
+        assert 'WALL predicts 32 steps' in manual
+        execute = next(t for t in payload['dynamicTools'] if t['name'] == 'robodojo_execute')
+        assert 'student/edit 1..32' in execute['inputSchema']['properties']['response']['properties']['steps']['description']
         infer=next(t for t in payload['dynamicTools'] if t['name']=='pi05_infer')
         assert 'No initial wall_set_subtask call is required' in infer['description']
         assert 'For a single-object task' in (policy.workspace/'SKILL.md').read_text()
         assert json.loads((policy.workspace/'launch.json').read_text())['config']['forced_login_method']=='chatgpt'
     finally:policy.close()
+
+
+@pytest.mark.parametrize('change_goal', [False, True])
+def test_execute_returns_next_candidate_for_review(tmp_path, monkeypatch, change_goal):
+    from ..skill.candidate_preview import add_candidate_images
+
+    monkeypatch.setenv('ROLLOUT_MAIN_CAMERA_INPUT', 'rgb')
+    monkeypatch.setenv('WALL_MIN_FREE_BYTES', '0')
+    student = Student()
+    rollout = WallTools(tmp_path, 'arrange_largest_number', student, rpc_factory=WallSim)
+    execute = rollout.service_handlers['robodojo_execute']
+    set_goal = rollout.service_handlers['wall_set_subtask']
+    invoke(rollout)
+    first = invoke(rollout)
+    original_call = rollout.next_call()
+    decision = response(rollout.request)
+    arguments = dict(proposal_path=first['proposal_path'], output_dir=original_call['output_dir'])
+    with pytest.raises(InputError):
+        execute(**arguments, response=dict(decision, steps=33))
+    assert rollout.tick == 0 and rollout.counters['predictions'] == 1
+
+    combined = execute(**arguments, response=dict(decision, steps=1))
+    assert rollout.tick == combined['step_id'] == 1
+    assert rollout.counters['predictions'] == 2
+    assert len(rollout.history) == 1 and rollout.sim.calls.count('chunk_step') == 1
+    assert combined['previous_result']['executed_steps'] == 1
+    assert combined['executed_request_id'] == combined['previous_result']['response']['request_id'] == first['request_id']
+    assert combined['request_id'] != first['request_id']
+    assert combined['images'] == rollout.observation_packet['images']
+    assert combined['next_call'] == rollout.next_call()
+    assert combined['next_call']['tool'] == 'robodojo_execute'
+    rendered = add_candidate_images(rollout, combined, tool='robodojo_execute')
+    assert rendered['candidate_trajectory']['request_id'] == combined['request_id']
+    assert rendered['candidate_trajectory']['step_id'] == 1
+    with pytest.raises(InputError):
+        execute(**arguments, response=dict(decision, steps=1))
+    assert rollout.tick == 1
+
+    same = set_goal(rollout.obs['instruction'])
+    assert same['request_id'] == combined['request_id'] and rollout.counters['predictions'] == 2
+    if change_goal:
+        old = rollout.next_call()
+        replaced = set_goal('Put the right digit down.')
+        assert student.prompt == 'Put the right digit down.'
+        assert replaced['request_id'] != combined['request_id']
+        assert replaced['proposal_path'] != combined['proposal_path']
+        assert replaced['physical_steps'] == 0 and replaced['step_id'] == 1
+        assert add_candidate_images(rollout, replaced, tool='wall_set_subtask')['candidate_trajectory']['request_id'] == replaced['request_id']
+        assert json.loads((tmp_path/'proposals/001/request.json').read_text())['request_id'] == combined['request_id']
+        assert (tmp_path/'proposals/001/actions.npz').is_file()
+        assert (tmp_path/'proposal_001.npz').samefile(replaced['proposal_path'])
+        with pytest.raises(InputError):
+            execute(proposal_path=old['proposal_path'], output_dir=old['output_dir'], response=response(rollout.request))
+        with pytest.raises(InputError):
+            execute(proposal_path=replaced['proposal_path'], output_dir=old['output_dir'],
+                    response=dict(response(rollout.request), request_id=combined['request_id']))
+        assert rollout.tick == 1
+    before = rollout.counters['predictions']
+    last = response(rollout.request)
+    last['steps'] = 1
+    last['assessment']['execution_status'] = 'progressing'
+    call = rollout.next_call()
+    done = execute(proposal_path=call['proposal_path'], output_dir=call['output_dir'], response=last)
+    assert done['rollout_finished'] and done['next_call'] is None and 'wall_candidate_status' not in done
+    assert rollout.tick == 2 and rollout.counters['predictions'] == before
+
+
+def test_new_candidate_failure_retries_only_inference(tmp_path, monkeypatch):
+    monkeypatch.setenv('ROLLOUT_MAIN_CAMERA_INPUT', 'rgb')
+    monkeypatch.setenv('WALL_MIN_FREE_BYTES', '0')
+    rollout = WallTools(tmp_path, 'arrange_largest_number', Student(), rpc_factory=WallSim)
+    invoke(rollout)
+    invoke(rollout)
+    call = rollout.next_call()
+    decision = dict(response(rollout.request), steps=1)
+    execute = rollout.service_handlers['robodojo_execute']
+    # A late failure, after the root proposal link has already been published.
+    with monkeypatch.context() as patch:
+        def fail():
+            raise RuntimeError('temporary FK failure')
+        patch.setattr(rollout, 'preview_student_trajectory', fail)
+        packet = execute(proposal_path=call['proposal_path'], output_dir=call['output_dir'], response=decision)
+    assert packet['wall_candidate_status'] == 'unavailable' and 'temporary FK failure' in packet['candidate_error']
+    assert packet['previous_result']['executed_steps'] == rollout.tick == 1
+    assert packet['next_call']['tool'] == 'pi05_infer' and packet['next_call'] == rollout.next_call()
+    assert not (tmp_path/'proposal_001.npz').exists()
+    with pytest.raises(InputError):
+        execute(proposal_path=call['proposal_path'], output_dir=call['output_dir'], response=decision)
+    recovered = invoke(rollout)
+    assert recovered['request_id'] != decision['request_id']
+    assert (tmp_path/'proposal_001.npz').samefile(recovered['proposal_path'])
+    assert rollout.tick == 1 and len(rollout.history) == 1
+
+
+def test_start_service_returns_reviewable_candidate_without_controls(tmp_path, monkeypatch):
+    from ..skill.candidate_preview import add_candidate_images
+
+    monkeypatch.setenv('ROLLOUT_MAIN_CAMERA_INPUT', 'rgb')
+    monkeypatch.setenv('WALL_MIN_FREE_BYTES', '0')
+    class CalibratedTools(WallTools):
+        def start(self, **arguments):
+            packet = super().start(**arguments)
+            calibrate_review_fixture(self)
+            return packet
+
+    robot = CalibratedTools(tmp_path, 'arrange_largest_number', Student(), rpc_factory=WallSim)
+    args = robot.next_call().copy()
+    start = robot.service_handlers[args.pop('tool')](**args)
+    assert start['wall_candidate_status'] == 'ready'
+    assert robot.tick == 0 and not robot.history and robot.counters['predictions'] == 1
+    assert start['next_call']['tool'] == 'robodojo_execute'
+    shown = add_candidate_images(robot, start, tool='robodojo_start')
+    assert shown['candidate_trajectory']['request_id'] == start['request_id']
+    assert shown['candidate_trajectory_images']
+    new = robot.set_subtask('Move the left digit into position.')
+    assert new['request_id'] != start['request_id'] and robot.tick == 0
+    assert robot.counters['predictions'] == 2
+
+
+def test_persistent_robot_geometry_is_asset_scoped(tmp_path, monkeypatch):
+    import hashlib
+    from .robot_geometry_store import save_robot_geometry
+
+    monkeypatch.setenv('XDG_DATA_HOME', str(tmp_path))
+    xml = b'<robot name="test"/>'
+    sha = hashlib.sha256(xml).hexdigest()
+    arms = ('left', 'right')
+    source = dict(urdf_sha256=sha)
+    cams = {f'cam_{a}_wrist': dict(source=source, T_eef_camera=np.eye(4).tolist()) for a in arms}
+    cams['cam_high'] = dict(T_environment_camera=np.eye(4).tolist())
+    optics = {c:dict(K=np.eye(3).tolist(), original_size_wh=[32,24]) for c in cams}
+    obs = dict(episode_id='one', camera_geometry=dict(cameras=cams), camera_intrinsics=optics)
+    tips = {a:dict(urdf_sha256=sha, fingers={}) for a in arms}
+    r = save_robot_geometry(obs, tips, lambda:dict.fromkeys(arms, xml))
+    initial_mtime = r.stat().st_mtime_ns
+    obs['episode_id'] = 'two'
+    cams['cam_high']['T_environment_camera'][1][3] = 99.
+    cached = save_robot_geometry(obs, tips, lambda:pytest.fail('Unexpected URDF transfer'))
+    assert cached == r and cached.stat().st_mtime_ns == initial_mtime
+    j = json.loads(r.read_text())
+    assert (r.parent/j['arms']['left']['urdf']).read_bytes() == xml
+    assert 'episode_id' not in j and 'T_environment_camera' not in j['optics']['cam_high']
+    cams['cam_left_wrist']['T_eef_camera'][0][3] = .1
+    assert save_robot_geometry(obs, tips, lambda:pytest.fail()) != r
+    tips['left']['urdf_sha256'] = '0'*64
+    with pytest.raises(ValueError, match='identities disagree'):
+        save_robot_geometry(obs, tips, lambda:pytest.fail())
+
+
+def test_start_inference_retry_preserves_reset_and_goal_choice(tmp_path, monkeypatch):
+    monkeypatch.setenv('ROLLOUT_MAIN_CAMERA_INPUT', 'rgb')
+    monkeypatch.setenv('WALL_MIN_FREE_BYTES', '0')
+
+    class InterruptedStudent(Student):
+        attempts = 0
+
+        def infer(self, obs, path):
+            self.attempts += 1
+            if self.attempts == 1:
+                raise OSError('test policy interruption')
+            return super().infer(obs, path)
+
+    robot = WallTools(tmp_path, 'arrange_largest_number', InterruptedStudent(), rpc_factory=WallSim)
+    args = robot.next_call().copy()
+    packet = robot.service_handlers[args.pop('tool')](**args)
+    assert packet['wall_candidate_status'] == 'unavailable'
+    assert packet['next_call'] == robot.next_call() and robot.next_call()['tool'] == 'pi05_infer'
+    assert robot.tick == 0 and not robot.history
+    proposal = invoke(robot)
+    assert proposal['next_call']['tool'] == 'robodojo_execute'
+    assert robot.sim.calls.count('reset') == 1
+    assert robot.set_subtask('Move the left digit.')['request_id'] != proposal['request_id']

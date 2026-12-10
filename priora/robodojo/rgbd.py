@@ -98,6 +98,15 @@ def measured_depth(camera, rgb_shape):
     return depth.copy()
 
 
+def depth_preview(depth, near, far):
+    valid = np.isfinite(depth) & (depth > 0)
+    clean = np.where(valid, depth, far)
+    gray = np.rint(255 * (1 - np.clip((clean-near)/(far-near), 0, 1))).astype(np.uint8)
+    visual = np.repeat(gray[..., None], 3, axis=2)
+    visual[~valid] = [255, 0, 255]
+    return visual
+
+
 def depth_artifact(depth, directory, camera='cam_high'):
     """Save lossless sensor values and a labeled-descriptor visual attachment."""
     directory = Path(directory)
@@ -110,10 +119,7 @@ def depth_artifact(depth, directory, camera='cam_high'):
     np.save(raw, depth, allow_pickle=False)
     valid = np.isfinite(depth) & (depth > 0)
     near, far = depth_range()
-    clean = np.where(valid, depth, far)
-    gray = np.rint(255 * (1 - np.clip((clean-near)/(far-near), 0, 1))).astype(np.uint8)
-    visual = np.repeat(gray[..., None], 3, axis=2)
-    visual[~valid] = [255, 0, 255]
+    visual = depth_preview(depth, near, far)
     path = directory/(camera+'_depth.png')
     Image.fromarray(visual).save(path)
     return dict(camera=camera+'_depth', modality='depth', path=str(path),

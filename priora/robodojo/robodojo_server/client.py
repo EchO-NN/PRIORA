@@ -36,7 +36,7 @@ from .active_view import reject_active_view
 ARMS = ('left', 'right')
 
 
-def validate_dual_response(response, request):
+def validate_dual_response(response, request, *, step_limits=HYBRID_STEP_LIMITS):
     reject_active_view(response)
     validated_waypoints(response, request)
     if response.get('mode') == 'eef':
@@ -49,16 +49,20 @@ def validate_dual_response(response, request):
             local = dict(response, **{field: response[field][arm]})
             local_request = dict(request, current_eef=request['current_eef'][arm],
                 student_eef_trajectory=[p[arm] for p in request['student_eef_trajectory']])
-            validate_response(local, local_request)
+            validate_response(local, local_request, step_limits=step_limits)
     else:
-        validate_response(response, request)
+        validate_response(response, request, step_limits=step_limits)
 
 
 class RoboDojoTools:
     profile = 'robodojo'
     camera_keys = ('cam_high', 'cam_left_wrist', 'cam_right_wrist')
     observation_keys = (*camera_keys, 'states', 'eef_positions', 'eef_quaternions_wxyz')
-    validate = staticmethod(validate_dual_response)
+    step_limits = HYBRID_STEP_LIMITS
+
+    @classmethod
+    def validate(cls, response, request):
+        validate_dual_response(response, request, step_limits=cls.step_limits)
 
     def current_eef(self):
         return {arm: angles(dict(position=self.obs['eef_positions'][i].tolist(),
@@ -264,7 +268,7 @@ class RoboDojoTools:
             evaluation_case=reset.get('metadata', {}).get('evaluation_case'),
             config=config, robot_profile=self.profile, checkpoint=self.student.metadata['checkpoint'],
             action_horizon=self.student.metadata.get('action_horizon', 50),
-            execution_step_limits=dict(HYBRID_STEP_LIMITS),
+            execution_step_limits=self.execution_step_limits(),
             eef_waypoint_protocol='eef_waypoints_v1',
             eef_reachability_protocol='eef_reachability_v1',
             camera_geometry_version=self.meta.get('camera_geometry_version'),
@@ -314,7 +318,7 @@ class RoboDojoTools:
         self.fk = self.preview_student_trajectory()
         self.request = dict(request_id=uuid.uuid4().hex, episode_id=self.episode,
             step_id=self.tick, decision=decision, gate_policy='failure-or-intent',
-            execution_step_limits=dict(HYBRID_STEP_LIMITS),
+            execution_step_limits=self.execution_step_limits(),
             eef_waypoint_protocol='eef_waypoints_v1',
             eef_reachability_protocol='eef_reachability_v1',
             gate_instruction=GATE_INSTRUCTION, task=self.task, instruction=self.obs['instruction'],
@@ -350,10 +354,23 @@ class RoboDojoTools:
         write_json(directory/'proposal.json', packet)
         return packet
 
+    def execution_step_limits(self):
+        return dict(self.step_limits)
+
+    def prepare_response(self, response):
+        return response
+
+    def preflight_eef(self, response, nodes):
+        return response, nodes, self._rpc('check_eef_waypoints', waypoints=nodes)
+
     def execute(self, **arguments):
+        return self._execute_prepared(*self._prepare_action(arguments))
+
+    def _prepare_action(self, arguments):
         directory = self._check('robodojo_execute', arguments)
         response = arguments.get('response')
         try:
+            response = self.prepare_response(response)
             self.validate(response, self.request)
         except (ValueError, KeyError, TypeError, AttributeError) as error:
             raise InputError(str(error)) from error
@@ -371,7 +388,7 @@ class RoboDojoTools:
         nodes = []
         if response['mode'] == 'eef':
             nodes = validated_waypoints(response, self.request)
-            reachability = self._rpc('check_eef_waypoints', waypoints=nodes)
+            response, nodes, reachability = self.preflight_eef(response, nodes)
             preflight_path = self.output/f'eef_preflight_{decision:03d}_{uuid.uuid4().hex[:12]}.json'
             write_json(preflight_path, dict(request_id=self.request['request_id'],
                 step_id=self.tick, decision=decision, response=response,
@@ -384,11 +401,17 @@ class RoboDojoTools:
                 error = InputError('EEF waypoint reachability not verified: '+
                     str(reachability.get('reason', 'step-budget or IK check failed'))+
                     ('; failed stages: '+', '.join(failed) if failed else '')+
-                    '. No actions executed. Revise targets, orientation or stage step allocation '
-                    'and retry this same proposal; do not reset.')
+                    ('. No actions executed. Revise the sparse path or goal pose'
+                     if response.get('eef_timing') == 'automatic' else
+                     '. No actions executed. Revise targets, orientation or stage step allocation')+
+                    ' and retry this same proposal; do not reset.')
                 error.waypoint_reachability = reachability
                 error.waypoint_preflight_path = str(preflight_path)
                 raise error
+        return directory, response, nodes, reachability, preflight_path
+
+    def _execute_prepared(self, directory, response, nodes, reachability, preflight_path, *, reviewed_targets=None):
+        decision = len(self.history)
         begin_execution = getattr(self, '_begin_reviewed_execution', None)
         if begin_execution is not None:
             begin_execution(response)
@@ -398,7 +421,8 @@ class RoboDojoTools:
         receipt = self._rpc('record_codex_decision', decision=decision,
                             prediction_id=self.prediction['prediction_id'], response=response)
         emit(dict(decision_event(episode_id=self.episode, step_id=self.tick,
-            decision=decision, prediction_id=self.prediction['prediction_id'], response=response),
+            decision=decision, prediction_id=self.prediction['prediction_id'], response=response,
+            student_horizon=self.student.metadata.get('action_horizon', 50)),
             simulator_receipt=receipt))
         if response['mode'] == 'stop':
             return self._observation(directory, result=self.finish('model_stop'))
@@ -409,6 +433,7 @@ class RoboDojoTools:
             self.source = wanted
         trace = []
         arrival_checks = {}
+        visual_checkpoint = False
         interruption = None
         infrastructure_fault = None
         motion_guard = None
@@ -420,7 +445,7 @@ class RoboDojoTools:
             infrastructure_fault = result.get('infrastructure_fault')
             motion_guard = result.get('motion_guard')
         else:
-            targets = self.correction_targets(response)
+            targets = self.correction_targets(response) if reviewed_targets is None else reviewed_targets
             schedule = expanded_waypoints(response) if response['mode'] == 'eef' else []
             for control_index, target in enumerate(targets):
                 proposal = self.target_proposal(target)
@@ -435,12 +460,18 @@ class RoboDojoTools:
                 self.tick = result['step_id']
                 infrastructure_fault = result.get('infrastructure_fault')
                 motion_guard = result.get('motion_guard')
+                if result.get('handover_block'):
+                    interruption = result['handover_block']
+                    break
                 if motion_guard and motion_guard.get('blocked'):
                     interruption = dict(reason='joint_motion_guard', report=motion_guard)
                     break
                 if infrastructure_fault:
                     break
                 if any(r['terminated'] or r['truncated'] for r in result['steps']):
+                    break
+                if any(row.get('grasp_alarm') for row in result['steps']):
+                    interruption = dict(reason='grasp_alarm', step_id=self.tick)
                     break
                 if schedule:
                     stage = schedule[control_index]
@@ -453,6 +484,9 @@ class RoboDojoTools:
                             interruption = dict(reason='waypoint_not_reached',
                                 index=stage['waypoint_index'], label=stage['waypoint_label'], check=check)
                             break  # Already executed: return partial ACKs and a fresh observation.
+                if result.get('observer_review_ready') and control_index + 1 < len(targets):
+                    visual_checkpoint = True
+                    break
         valid = [r for r in trace if r['valid']]
         self.gripper_hold.commit(self.gripper_preview_states, len(valid), response)
         if response['mode'] != 'student':
@@ -477,6 +511,23 @@ class RoboDojoTools:
             pi05_gripper_policy=self.gripper_hold.metadata(),
             assessment=response['assessment'], takeover_trigger=trigger, terminal=done,
             native_success=bool(valid and valid[-1]['success']))
+        if response.get('grasp_supervision', 'off') != 'off':
+            coverage = {}
+            for row in valid:
+                for arm, channels in row.get('grasp_supervision', {}).get('coverage', {}).items():
+                    counts = coverage.setdefault(arm, dict(closed_steps=0, force_steps=0, width_steps=0))
+                    counts['closed_steps'] += 1
+                    counts['force_steps'] += int(channels['force'])
+                    counts['width_steps'] += int(channels['width'])
+            record['grasp_sensor_coverage'] = coverage
+        if result.get('handover_block'):
+            record['handover_block'] = dict(result['handover_block'],request_id=response['request_id'])
+        if valid and valid[-1].get('grasp_alarm'):
+            record['grasp_alarm'] = valid[-1]['grasp_alarm']
+        if self.request.get('grasp_alarm'):
+            record['grasp_recovery_of'] = self.request['grasp_alarm']['request_id']
+        if visual_checkpoint:
+            record['observer_visual_checkpoint'] = self.tick
         if infrastructure_fault:
             record['infrastructure_fault'] = infrastructure_fault
         if motion_guard is not None:

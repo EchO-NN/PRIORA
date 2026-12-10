@@ -11,9 +11,14 @@ import re
 from pathlib import Path
 
 import numpy as np
+from PIL import Image
+from scipy.ndimage import maximum_filter, minimum_filter
 
 from ..camera_intrinsics import key as intrinsics_key, validate_k
+from ..camera_geometry import from_observation as geometry_from_observation
+from ..dense_geometry import write_dense_geometry
 from ..io import InputError, write_json
+from ..teacher_history import recorded_rgbd
 from .near_field_memory import NearFieldMemory
 
 VERSION = 'rigid_spatial_v3'
@@ -31,6 +36,45 @@ ORIGIN_WARNING = (
     'or gripper surface. In-frame projection does not establish visibility: another '
     'surface can occlude it. It is a computed prediction, not a new observation.'
 )
+
+
+class SurfaceDepthError(InputError):
+    def __init__(self, message, hint):
+        super().__init__(message)
+        self.depth_hint = hint
+
+
+class SurfaceCoverage:
+    """Original-image pixels whose 3x3 raw-depth patch passes the surface test."""
+    def __init__(self, depth):
+        valid = np.isfinite(depth) & (depth >= .1) & (depth <= 10)
+        low = minimum_filter(np.where(valid, depth, -np.inf), 3, mode='constant', cval=-np.inf)
+        high = maximum_filter(np.where(valid, depth, np.inf), 3, mode='constant', cval=np.inf)
+        self.valid = (high - low).astype(float) <= .02
+        self.sent_overview = False
+        self.samples = {}
+        self.empty_boxes = []
+        # Report broad holes compactly. Every included pixel fails the depth test.
+        h, w = depth.shape
+        for rows in np.array_split(np.arange(h), min(12, h)):
+            empty = ~self.valid[rows[0]:rows[-1]+1].any(axis=0)
+            edges = np.flatnonzero(np.diff(np.r_[False, empty, False]))
+            if edges.size:
+                start, stop = max(edges.reshape(-1, 2), key=lambda pair: pair[1] - pair[0])
+                if stop - start >= max(8, w//16):
+                    self.empty_boxes.append([int(start), int(rows[0]), int(stop-1), int(rows[-1])])
+
+    def hint(self, camera, step, u, v):
+        radius = 8
+        x0, y0 = max(0, u-radius), max(0, v-radius)
+        yy, xx = np.nonzero(self.valid[y0:v+radius+1, x0:u+radius+1])
+        xx, yy = xx + x0, yy + y0
+        d2 = (xx-u)**2 + (yy-v)**2
+        nearby = np.argsort(d2, kind='stable')[:2]
+        return dict(camera=camera, step_id=step, requested_pixel=[u,v],
+                    no_depth_boxes_xyxy=self.empty_boxes,
+                    nearby_depth_valid_pixels=[[int(xx[i]),int(yy[i])] for i in nearby if d2[i] <= radius**2],
+                    recent_surface_samples=list(self.samples.values())[-4:])
 
 
 def rotation(quaternion):
@@ -106,11 +150,10 @@ class RigidSpatial:
             if self.state.get('version') != VERSION:
                 raise InputError('Spatial state version mismatch; use a fresh episode directory')
         self.near_field = NearFieldMemory(self.output)
+        self._coverage_identity = None
+        self._coverage_by_camera = {}
 
-    def _save(self, event=None):
-        if event is not None:
-            self.state['event_count'] += 1
-            write_json(self.directory/f"event_{self.state['event_count']:05d}.json", event)
+    def _save(self):
         write_json(self.path, self.state)
 
     @staticmethod
@@ -136,7 +179,7 @@ class RigidSpatial:
             raise InputError('Arrays must belong to the current observation in this episode')
         return packet, arrays
 
-    def _geometry(self, packet):
+    def _geometry(self, packet, *, read_only=False):
         """Freeze calibration, check pose freshness and recompute dynamic transforms."""
         episode, step = packet.get('episode_id'), packet.get('step_id')
         if not isinstance(episode, str) or not episode or type(step) is not int or step < 0:
@@ -211,6 +254,8 @@ class RigidSpatial:
                 fixed = np.asarray(old['fixed_transform'])
                 current = fixed if camera == 'cam_high' else eef['left' if camera == 'cam_left_wrist' else 'right'][0] @ fixed
                 frames[camera].update(T_environment_camera=current, T_camera_environment=inverse(current), K=np.asarray(old['K']))
+        if read_only:
+            return frames, eef
         observation_hash = fingerprint(dict(episode=episode, step=step,
             measured_eef=packet['current_eef'], calibration=calibration,
             matrices={camera: frames[camera]['T_environment_camera'].tolist() for camera in CAMERAS}))
@@ -290,8 +335,7 @@ class RigidSpatial:
             raise InputError(f'{camera}: invalid dense coordinate archive') from error
         return cached
 
-    @classmethod
-    def _surface(cls, arrays, camera, pixel, frame, eef, packet):
+    def _surface(self, arrays, camera, pixel, frame, eef, packet, landmark, *, historical=False):
         try:
             uv = np.asarray(pixel, dtype=float)
         except (ValueError, TypeError) as error:
@@ -317,30 +361,41 @@ class RigidSpatial:
         u, v = np.rint(uv).astype(int)
         if not (1 <= u < w-1 and 1 <= v < h-1):
             raise InputError('Surface pixel must have a one-pixel image margin')
+        if historical:
+            coverage = SurfaceCoverage(depth)
+        else:
+            identity = (packet['episode_id'], packet['step_id'], arrays, arrays.stat().st_mtime_ns)
+            if identity != self._coverage_identity:
+                self._coverage_identity = identity
+                self._coverage_by_camera.clear()
+            if camera not in self._coverage_by_camera:
+                self._coverage_by_camera[camera] = SurfaceCoverage(depth)
+            coverage = self._coverage_by_camera[camera]
         patch = depth[v-1:v+2, u-1:u+2]
-        if not np.isfinite(patch).all() or np.any(patch < .1) or np.any(patch > 10):
-            raise InputError(
-                'Invalid/out-of-range depth: current numeric surface queries require the entire '
-                '3x3 patch in the configured optical-Z range 0.1..10 m. RGB may still show the '
-                'surface and the raw sensor may have closer values; this is not proof of a '
-                'physical camera blind zone. Inspect another current view or use spatial_recall '
-                'for explicitly historical local evidence. Do not substitute old XYZ as a '
-                'current measurement or grasp target.')
-        if float(np.ptp(patch)) > .02:
-            raise InputError('Depth edge/discontinuity: choose a visible surface interior')
+        if not coverage.valid[v, u]:
+            outside = not np.isfinite(patch).all() or np.any(patch < .1) or np.any(patch > 10)
+            message = ('Invalid/out-of-range depth in the 3x3 patch'
+                       if outside else 'Depth edge/discontinuity in the 3x3 patch')
+            raise SurfaceDepthError(message, coverage.hint(camera, packet['step_id'], int(u), int(v)))
         z = float(depth[v, u])
         camera_point = z * np.linalg.solve(frame['K'], [u, v, 1])
         environment_point = point(frame['T_environment_camera'], camera_point)
-        dense = cls._dense_descriptor(packet, arrays, camera, frame)
+        dense = self._dense_descriptor(packet, arrays, camera, frame)
         if dense is not None:
-            environment_point = cls._cached_point(dense, frame, camera, u, v, environment_point)
+            environment_point = self._cached_point(dense, frame, camera, u, v, environment_point)
             source = dict(kind='cached_dense_xyz', path=dense['path'], xyz_key=dense['xyz_key'],
                           valid_key=dense['valid_key'], matrix_index_vu=[int(v), int(u)],
                           version=DENSE_VERSION, sample_checked_against_raw_depth=True)
         else:
             source = dict(kind='raw_depth_backprojection', arrays_path=str(arrays),
                           reason='No dense geometry cache was supplied for this observation')
-        return dict(requested_pixel=uv.tolist(), sampled_pixel=[int(u), int(v)],
+        coverage.samples[(int(u), int(v))] = dict(landmark=landmark, pixel=[int(u), int(v)],
+            environment_xyz_m=np.round(environment_point, 3).tolist())
+        overview = {}
+        if not coverage.sent_overview and coverage.empty_boxes:
+            overview['no_depth_boxes_xyxy'] = coverage.empty_boxes
+            coverage.sent_overview = True
+        return dict(**overview, requested_pixel=uv.tolist(), sampled_pixel=[int(u), int(v)],
                     pixel_sampling='nearest original-resolution raw depth pixel; backprojection uses sampled_pixel',
                     optical_depth_m=z, camera_position_m=camera_point.tolist(),
                     environment_position_m=environment_point.tolist(),
@@ -391,32 +446,77 @@ class RigidSpatial:
         self._geometry(packet)
         return self.near_field.recall(packet, memory_id=memory_id)
 
-    def record(self, rollout, *, observation_path, camera, arm, landmark, pixel):
-        key = self._key(camera, arm, landmark)
-        packet, arrays = self._packet(rollout, observation_path)
-        frames, eef = self._geometry(packet)
-        sample = self._surface(arrays, camera, pixel, frames[camera], eef, packet)
-        previous = self.state['landmarks'].get(key)
-        if previous and previous['step_id'] == packet['step_id']:
-            raise InputError('This landmark is already recorded at this observation step')
-        item = dict(camera=camera, arm=arm, landmark=landmark,
-            observation_path=str(Path(observation_path).resolve()), arrays_path=str(arrays),
-            episode_id=packet['episode_id'], step_id=packet['step_id'],
-            local_eef_position_m=sample['eef_positions_m'][arm],
-            gripper_opening_command=eef[arm][1], measured_surface=sample,
-            K=frames[camera]['K'].tolist(), intrinsics_source=frames[camera]['intrinsics_source'],
-            rig_id=self.state['calibration']['rig_id'],
-            registration_assumption='User-selected visible point belongs to a rigid surface attached to this EEF. '
-                                    'This semantic assumption is not verified by depth; do not register cloth or objects as gripper landmarks.')
-        self.state['landmarks'][key] = item
-        self._save(dict(kind='rigid_surface_registration', key=key, sample=item))
-        return dict(self.summary(packet), recorded_landmark=copy.deepcopy(item))
+    def _recorded_frame(self, rollout, current, step, camera):
+        directory = self.directory/'history'/f'{step:06d}'/camera
+        manifest = directory/'frame.json'
+        arrays, rgb = directory/'rgbd.npz', directory/'rgb.png'
+        if manifest.is_file():
+            packet = json.loads(manifest.read_text())
+            if (packet['episode_id'], packet['step_id'], packet['camera']) != (rollout.episode, step, camera):
+                raise InputError('Recorded frame identity mismatch')
+            return packet, arrays, rgb, manifest
+        if rollout.meta.get('provides_recorded_rgbd'):
+            receipt = rollout._rpc('recorded_rgbd', source_step=step, camera=camera)
+        else:
+            # Older simulator builds already wrote these files in the shared episode directory.
+            if not re.fullmatch(r'[A-Za-z0-9_-]+', rollout.episode):
+                raise InputError('Invalid recorded episode identity')
+            receipt = recorded_rgbd(self.output.parent/'sim'/rollout.episode, rollout.tick, step, camera)
+        if not receipt['available']:
+            raise InputError(receipt['reason'])
+        if (receipt['episode_id'], receipt['step_id'], receipt['camera']) != (rollout.episode, step, camera):
+            raise InputError('Simulator returned a different historical observation')
+        obs = receipt['arrays']
+        try:
+            geometry = geometry_from_observation(obs, rollout.meta['camera_calibration'], rollout.episode, step, required=True)
+            if geometry['rig_id'] != current['camera_geometry']['rig_id']:
+                raise InputError('Recorded geometry uses a different camera rig')
+            intrinsics = current['camera_intrinsics']  # optics are fixed; check against the archived K
+            if not np.allclose(obs[intrinsics_key(camera)], intrinsics[camera]['K'], atol=1e-7, rtol=0):
+                raise InputError('Recorded camera intrinsics disagree with this episode')
+            poses = {arm: dict(position=obs['eef_positions'][i].tolist(),
+                         quaternion_wxyz=obs['eef_quaternions_wxyz'][i].tolist(),
+                         gripper_opening_command=float(obs['states'][i*7+6])) for i, arm in enumerate(ARMS)}
+            packet = dict(episode_id=rollout.episode, step_id=step, camera=camera, camera_geometry=geometry,
+                          camera_intrinsics=intrinsics, current_eef=poses)
+            self._geometry(packet, read_only=True)
+            packet['dense_geometry'] = write_dense_geometry(directory, obs, intrinsics, geometry, cameras=(camera,))
+        except (KeyError, IndexError, TypeError, ValueError) as error:
+            raise InputError(f'Invalid recorded RGB-D geometry: {error}') from error
+        np.savez_compressed(arrays, **{k: obs[k] for k in (camera, camera+'_depth_m', intrinsics_key(camera))})
+        Image.fromarray(obs[camera]).save(rgb)
+        write_json(manifest, packet)
+        return packet, arrays, rgb, manifest
 
-    def query(self, rollout, *, observation_path, camera, arm, landmark, pixel):
-        if not isinstance(pixel, list) or len(pixel) not in (0, 2):
+    def query(self, rollout, *, observation_path, camera, arm, pixel=None, landmark=None, step_id=None):
+        if pixel is not None and (not isinstance(pixel, list) or len(pixel) not in (0, 2)):
             raise InputError('pixel must be [] for EEF-origin projection or [u,v] for a visible surface')
+        if pixel is None and step_id is None:
+            raise InputError('Supply pixel, or specify a step_id to inspect the recorded RGB-D frame')
+        if step_id is not None and (type(step_id) is not int or not 0 <= step_id <= rollout.tick):
+            raise InputError('step_id must be an acknowledged control step from this episode')
+        if pixel or pixel is None:
+            if landmark is None:
+                landmark = 'surface'
+            elif isinstance(landmark, str):
+                landmark = re.sub(r'\s+', '_', landmark.strip())
         key = self._key(camera, arm, landmark)
         packet, arrays = self._packet(rollout, observation_path)
+        if step_id is not None and (step_id != rollout.tick or pixel is None):
+            if pixel == []:
+                raise InputError('Historical queries accept [u,v], or omit pixel to view the frame')
+            packet, arrays, rgb, manifest = self._recorded_frame(rollout, packet, step_id, camera)
+            frames, eef = self._geometry(packet, read_only=True)
+            evidence = dict(episode_id=rollout.episode, step_id=step_id, current_step_id=rollout.tick,
+                camera=camera, source_frame_path=str(manifest), rgb_path=str(rgb), rgbd_path=str(arrays),
+                raw_depth_key=camera+'_depth_m', dense_xyz_path=packet['dense_geometry'][camera]['path'],
+                original_size_wh=frames[camera]['size'])
+            if pixel is None:
+                return dict(evidence, kind='recorded_rgbd_frame', images=[dict(camera=camera, path=str(rgb),
+                    step_id=step_id, recorded_rgbd=True)])
+            surface = self._surface(arrays, camera, pixel, frames[camera], eef, packet, landmark, historical=True)
+            surface['warning'] = 'Visible surface and EEF frames at the source step. Verify that the object has stayed put before using this coordinate now.'
+            return dict(evidence, usable=True, kind='historical_visible_surface_point', **surface)
         frames, eef = self._geometry(packet)
         frame = frames[camera]
         identity = dict(version=VERSION, key=key, camera=camera,
@@ -424,7 +524,7 @@ class RigidSpatial:
             rig_id=self.state['calibration']['rig_id'], observation_path=str(observation_path))
         if pixel:
             return dict(identity, usable=True, kind='visible_surface_point',
-                        **self._surface(arrays, camera, pixel, frame, eef, packet))
+                        **self._surface(arrays, camera, pixel, frame, eef, packet, landmark))
         result = dict(identity, kind='measured_eef_origin_projection', arm=arm,
             environment_position_m=eef[arm][0][:3, 3].tolist(),
             **self._projection(frame, eef[arm][0][:3, 3]), warning=ORIGIN_WARNING)

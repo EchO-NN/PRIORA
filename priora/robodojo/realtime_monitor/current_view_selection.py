@@ -25,6 +25,27 @@ def _opening(pose):
     return value
 
 
+def observer_wrist_selection(view, working_arm, previous_closed):
+    """Evaluate the working fingertips against the live external wrist image."""
+    width, height = view['original_size_wh']
+    events = []
+    outside = 0
+    for step, node in enumerate(view['paths'], 1):
+        tips = list(node['display_arms'][working_arm].values())
+        if len(tips) != 2:
+            raise ValueError('Expected two working fingertips in the external wrist projection')
+        outside += sum(not tip['in_frame'] for tip in tips)
+        closed = node['grippers'][working_arm]['state'] == 'closed'
+        if previous_closed is not None and closed != previous_closed and all(t['pixel'] is not None for t in tips):
+            x, y = np.mean([t['pixel'] for t in tips], axis=0)
+            if 0 <= x < width and 0 <= y < height:
+                events.append(dict(step=step, command='close' if closed else 'open', pixel=[float(x), float(y)]))
+        previous_closed = closed
+    return dict(camera=view['camera_id'], projected_arm=working_arm,
+                keep=bool(view['paths']) and (outside == 0 or bool(events)),
+                out_of_frame_points=outside, events=events)
+
+
 def spatial_motion(trajectory,current_pose,arm):
     """Maximum pairwise pose change, including actual start; camera independent."""
     if not trajectory:

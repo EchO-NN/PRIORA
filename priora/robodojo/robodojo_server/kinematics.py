@@ -70,6 +70,8 @@ class ArmFK:
 
 
 class DualKinematics:
+    max_eef_steps = EEF_MAX_STEPS
+
     def __init__(self, env):
         self.env, self.manager = env, env.robot_manager
         self.robots = {r.arm_name.split('_')[0]: r for r in self.manager.robot_list if r.type == 'target'}
@@ -126,7 +128,7 @@ class DualKinematics:
             arms[arm] = reachability.pose_errors(measured[:3], measured[3:], targets[arm])
         passed = all(value['within_tolerance'] for value in arms.values())
         return dict(schema='eef_target_check_v1', passed=passed, arms=arms,
-                    limits=reachability.limits(), physical_steps=0,
+                    limits=dict(reachability.limits(), max_total_steps=self.max_eef_steps), physical_steps=0,
                     measurement='get_real_endpose', collision_checked=False,
                     physical_tracking_guaranteed=False,
                     reason='measured_pose_within_tolerance' if passed else 'measured_pose_outside_tolerance')
@@ -138,7 +140,7 @@ class DualKinematics:
         update. Failure means not verified by this local solver in the supplied
         step budget; it is not a proof of global mathematical unreachability.
         """
-        if not isinstance(waypoints, list) or not 1 <= len(waypoints) <= EEF_MAX_STEPS:
+        if not isinstance(waypoints, list) or not 1 <= len(waypoints) <= self.max_eef_steps:
             raise ValueError('A nonempty bounded EEF waypoint list is required')
         if remaining_steps is not None and (type(remaining_steps) is not int or remaining_steps < 0):
             raise ValueError('remaining_steps must be a nonnegative integer or None')
@@ -148,13 +150,13 @@ class DualKinematics:
                 raise ValueError('Each waypoint requires label, steps and target')
             if not isinstance(node['label'], str) or not node['label'].strip():
                 raise ValueError('Nonempty waypoint label required')
-            if type(node['steps']) is not int or not 1 <= node['steps'] <= EEF_MAX_STEPS:
+            if type(node['steps']) is not int or not 1 <= node['steps'] <= self.max_eef_steps:
                 raise ValueError('Each waypoint needs a positive bounded integer step count')
             nodes.append(dict(label=node['label'], steps=node['steps'],
                               target=reachability.checked_targets(node['target'])))
         total = sum(node['steps'] for node in nodes)
-        if total > EEF_MAX_STEPS:
-            raise ValueError(f'Total EEF waypoint steps must not exceed {EEF_MAX_STEPS}')
+        if total > self.max_eef_steps:
+            raise ValueError(f'Total EEF waypoint steps must not exceed {self.max_eef_steps}')
         fk_check = self.check()
         states, soft_limits, roots = {}, {}, {}
         tolerance = reachability.JOINT_NUMERICAL_TOLERANCE_RAD
@@ -213,7 +215,7 @@ class DualKinematics:
                   'all_waypoints_verified_within_requested_steps' if accepted else
                   'not_verified_within_requested_steps_or_local_ik')
         return dict(schema='eef_reachability_v1', accepted=bool(accepted), physical_steps=0,
-                    limits=reachability.limits(), waypoints=reports, reason=reason,
+                    limits=dict(reachability.limits(), max_total_steps=self.max_eef_steps), waypoints=reports, reason=reason,
                     total_steps=total, remaining_steps=remaining_steps, remaining_steps_sufficient=budget_ok,
                     measured_fk_check=fk_check, collision_checked=False,
                     elbow_path_checked=bool(getattr(self, 'joint_path_guards', {})),

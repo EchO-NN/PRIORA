@@ -56,7 +56,7 @@ class GripperHold:
     def commit(self, preview_states, executed_count, response):
         if self.mode != 'hold_closed' or executed_count == 0:
             return
-        if not 0 < executed_count <= len(preview_states):
+        if response['mode'] != 'eef' and not 0 < executed_count <= len(preview_states):
             raise ValueError('Invalid acknowledged prefix length')
         mode = response['mode']
         for arm, name in enumerate(('left', 'right')):

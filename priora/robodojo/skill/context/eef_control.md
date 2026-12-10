@@ -4,8 +4,12 @@ You are the autonomous mixed-policy agent; the implementation assistant does
 not choose online corrections. Keep normal shell, calculation, image viewing,
 notes and analysis tools. The three blocking rollout tools are additive.
 Use the colleague outcome/intent correction gate and original task instruction.
-Do not move an arm solely for a new camera viewpoint. Use the existing views;
-uncertainty alone does not authorize an EEF correction.
+When detail is occluded, select a small native-pixel rectangle around the feature in any useful current camera (wall_camera_view locate). If surfaces overlap, refine the region, select a numbered measured surface, or confirm it with a rectangle in another camera. A single region can contain surfaces at different depths. If unobserved, keep it unknown. For a move, choose camera_center_xyz using the current images and specify the observed region or target. Python checks and executes that viewpoint; you accept the view or choose another after inspecting fresh wrist RGB. Inspect observer_check and the actual observer wrist image: geometric visibility alone cannot confirm a grasp, insertion or contact.
+During observation WALL sees the configured main view, pre-move observer wrist image and state,
+and live working arm. With fusion enabled, black holes are unknown. For GPT EEF use actual environment coordinates;
+send only the working arm for EEF or edit. The controller holds the observation wrist at its acquired pose and opening throughout. Release the view before using that arm for the task.
+Enable grasp_supervision during grasp or transport. During a handoff set handover to
+left_to_right or right_to_left to check receiver contact before donor release.
 There is no rollback, alternate controller connection, object truth, reward
 query or future simulation for planning. Native success/timeout is returned.
 
@@ -68,8 +72,7 @@ query or future simulation for planning. Native success/timeout is returned.
   supported changes permanently invalidate the old memory; capture a new valid
   patch. consistent is only a historical hint, not current geometry or grasp
   proof. Occlusion/low coverage is unverified, not proof of object motion.
-  Do not carry cloth/object patches with wrist transforms or register them as
-  rigid gripper landmarks. Check another existing view when depth fails;
+  Keep cloth/object patches in their recorded frame. Check another existing view when depth fails;
   corrective motion still requires the outcome/intent gate and limits. See
   context/spatial_memory.md and spatial_status.near_field_memory.
 - `target` for `eef` has `left` and `right`, each containing `position`,

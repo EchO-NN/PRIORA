@@ -7,7 +7,12 @@ optical-axis convention. These
 robot/sensor calibration inputs are authorized. Do not query private scene state,
 object poses, reward internals or additional simulator transforms yourself.
 No dedicated calibration moves or per-episode affine fitting are required.
-Use the existing camera views, without moving an arm solely to improve a view.
+When detail is occluded, select a small native-pixel rectangle around the feature in any useful current camera (wall_camera_view locate). If surfaces overlap, refine the region, select a numbered measured surface, or confirm it with a rectangle in another camera. A single region can contain surfaces at different depths. If unobserved, keep it unknown. For a move, choose camera_center_xyz using the current images and specify the observed region or target. Python checks and executes that viewpoint; you accept the view or choose another after inspecting fresh wrist RGB. Inspect observer_check and the actual observer wrist image: geometric visibility alone cannot confirm a grasp, insertion or contact.
+During observation WALL sees the configured main view, pre-move observer wrist image and state,
+and live working arm. With fusion enabled, black holes are unknown. For GPT EEF use actual environment coordinates;
+send only the working arm for EEF or edit. The controller holds the observation wrist at its acquired pose and opening throughout. Release the view before using that arm for the task.
+Enable grasp_supervision during grasp or transport. During a handoff set handover to
+left_to_right or right_to_left to check receiver contact before donor release.
 In demonstration tasks, remain still until the demonstrator returns.
 
 ## Near-field depth validity and historical local observations
@@ -29,10 +34,10 @@ This is observation memory, not a dedicated calibration move or a new reason
 to take over. The host automatically indexes the last 32 acknowledged archived
 three-camera observations with their RGB/depth/XYZ pointers and source step.
 It does not infer or track object identity for you. On each start/execute,
-spatial_status.near_field_memory contains current per-camera depth-range
-statistics, recent observation pointers and remembered local-patch entries.
-The compact summary shows the latest three observations and eight patches;
-the full index retains up to 64 patch entries. workspace.json supplies
+spatial_status.near_field_memory appears when saved patches exist. It lists the
+latest eight patch IDs, labels, cameras, source steps and current visual status.
+Read the full index on demand for per-camera depth counts, observation paths
+and up to 64 saved patches. workspace.json supplies
 near_field_memory_version=near_field_memory_v1 and near_field_memory_path,
 which points to controller/spatial/near_field/index.json. Patch files live
 under the same near_field directory. Preserve these host-owned records.
@@ -100,9 +105,6 @@ feature in current observations and reassess whether its geometry changed.
 After cloth folding, dragging, grasping or release, old cloth coordinates may
 already be wrong. Wrist motion updates camera geometry; it does NOT carry an
 old cloth/object surface along with the wrist, even if a grasp was intended.
-Keep scene patches distinct from spatial_record's confirmed rigid gripper
-landmarks, whose reuse is guarded by opening state. A cloth corner or held
-object must never be registered as a rigid robot surface.
 
 If the current lookup fails, first inspect the other current views and original
 RGB, checking depth validity and identity. An existing valid alternative view
@@ -129,7 +131,7 @@ T_environment_camera and may supply its inverse T_camera_environment. The fixed
 T_eef_camera is present for wrist cameras and null for the head. parent_frame is
 environment, left_eef or right_eef; source records the calibration provenance.
 GPT tool replies summarize this as episode_id, step_id, frame and each camera's
-T_environment_camera, with at most four decimal places. Inverse/fixed-mount
+T_environment_camera, with at most three decimal places. Inverse/fixed-mount
 matrices, full precision and provenance are available through
 full_camera_metadata_path, not repeated on every image. Use archived values or
 spatial tools for precise calculations.
@@ -211,9 +213,8 @@ file; a previous image's pixel index or wrist viewpoint is not current evidence.
 
 ## Observation-only spatial tools
 
-After robodojo_start, inspect the three views, measured link6 poses and supplied
-calibration. Initialize SPATIAL_MEMORY.md with this episode's known geometry,
-visible landmark identities and remaining uncertainties. Rigid geometry is
+Use the supplied views, measured link6 poses and calibration for the current action.
+The host initializes episode geometry; add notes only for evidence needed later. Rigid geometry is
 available immediately when the provided calibration is valid. Pixel queries
 need no landmark registration, training correspondences or calibration motion.
 
@@ -222,7 +223,10 @@ precomputed surface point at an original RGB pixel and returns it in camera,
 environment and both EEF frames. It validates the aligned raw depth and identifies
 the nearest sampled raw-depth pixel, checking its 3x3 neighborhood for depth
 discontinuities. This replaces the old landmark-specific "link6-equivalent"
-affine estimate. Use the latest acknowledged observation.
+affine estimate. Omit step_id for the latest observation. If the target is occluded, give the exact
+earlier control step and the original [u,v] from that camera at that step. Omit pixel with an explicit
+step_id to inspect the RGB and get raw RGB-D and dense XYZ files for any of the three cameras.
+Historical coordinates use the recorded camera and EEF poses; the surface may have moved since.
 Camera names are cam_high, cam_left_wrist and cam_right_wrist; arm is left/right.
 Do not treat a depth discontinuity, invalid depth or out-of-image query as a
 numerical grasp target. Reinspect the source image when the sampled surface is
@@ -231,25 +235,10 @@ ambiguous.
 spatial_query(..., pixel=[]) always projects the selected arm's measured link6
 origin as a kinematic reference. It does NOT claim that the physical origin is
 visible, lies on the rendered gripper surface or has matching surface depth.
-If the named landmark was previously registered, its separate rigid-surface
-projection may also be returned, but only at the same gripper opening. Read the
-reference labels: the link6 origin and registered surface point are different
-quantities. Projection alone does not prove visibility or absence of occlusion.
+Projection alone does not prove visibility or absence of occlusion.
 
-Call spatial_record(observation_path, camera, arm, landmark, pixel=[u,v]) only
-when the named surface point is confidently identifiable. Registration is
-optional and is not required for pixel/depth queries. It records raw-depth
-geometry and can bind an observed rigid robot landmark to the selected arm's
-local link6 frame; it does not learn or refit camera extrinsics. Use a stable
-short landmark name and state which physical point it names. Do not bind a cloth
-point, held object, shadow or silhouette as a rigid robot landmark. A finger
-surface can move relative to link6 as the opening changes; do not assume its
-old offset remains valid across such changes. Never invent correspondence or
-visibility to agree with a projected reference.
-
-All four spatial tools do not move, reset, infer pi05, consume simulation steps or advance
-the start -> infer -> execute contract. They do not change the takeover gate or
-authorize a grasp, correction or calibration motion.
+Spatial tools are read-only with respect to robot motion and the simulation clock.
+Continue the start -> infer -> execute contract after a spatial call.
 
 ## Program-managed geometry and evidence
 

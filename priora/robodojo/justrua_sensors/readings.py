@@ -6,7 +6,7 @@ GRIPPER_GUIDE = """Gripper readings:
 All finger pairs are [joint7, joint8]. Position and velocity are actual prismatic joint readings; drive_target is the previous controller position target, not measured motion. The base gripper value is the controller command. Finger position is joint displacement, NOT fingertip gap or opening percentage.
 Finger joint force is incoming joint force projected on the prismatic motion axis, in N, not motor torque. normal_N is each finger's normal-contact resultant magnitude, without friction; contact_ge1N is yes iff its unrounded magnitude is >=1 N. These are latest-physics-step samples. Below threshold does not prove no contact: forces can cancel or contact can occur between samples. Contact does not establish grasp success, no slip or a stable hold.
 Wrist total force/torque are norms of the incoming link6 joint wrench (N, N*m), including dynamics and transmitted loads, NOT isolated external forces. Torque is about the incoming joint anchor, not the TCP. Direction is omitted.
-unknown means unavailable or invalid, never zero. Display rounding: position 0.01 mm, velocity 0.01 mm/s, force 0.01 N, torque 0.001 N*m. Extra normal-force digits are retained when rounding would cross the 1 N threshold; flags use unrounded readings. Actions, images and feedback are unchanged."""
+unknown means unavailable or invalid, never zero. Display rounding: position 0.01 mm, velocity 0.01 mm/s, force 0.01 N, torque 0.001 N*m. Subthreshold forces that would round to 1 N at three decimal places are shown as <1; flags use unrounded readings. Actions, images and feedback are unchanged."""
 
 
 def _finite(value):
@@ -54,13 +54,7 @@ def _numbers(values, *, precision=2, scale=1):
 def _normal_number(value):
     value = _finite(value)
     if value is not None and value < 1.0 and round(value, 2) == 1.0:
-        # Do not show "1 N, no": retain the fewest additional decimal places
-        # that keep this below-threshold reading visibly below the threshold.
-        for precision in range(3, 18):
-            text = _number(value, precision)
-            if float(text) < 1.0:
-                return text
-        return repr(value)
+        return _number(value, 3) if round(value, 3) < 1 else '<1'
     return _number(value)
 
 

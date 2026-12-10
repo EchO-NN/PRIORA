@@ -10,7 +10,7 @@ from copy import deepcopy
 
 import numpy as np
 
-from ..execution_limits import EEF_MAX_STEPS
+from ..execution_limits import EEF_MAX_STEPS, WALL_MAX_STEPS
 from .validation import _contains_cjk, validate_response
 
 
@@ -18,9 +18,9 @@ ARMS = ('left', 'right')
 TARGET_FIELDS = {'position', 'quaternion_wxyz', 'gripper_closed'}
 
 
-def _step_count(value):
-    if type(value) is not int or not 1 <= value <= EEF_MAX_STEPS:
-        raise ValueError(f'EEF waypoint execution steps must be an integer in 1..{EEF_MAX_STEPS}')
+def _step_count(value, limit):
+    if type(value) is not int or not 1 <= value <= limit:
+        raise ValueError(f'EEF waypoint execution steps must be an integer in 1..{limit}')
     return value
 
 
@@ -52,7 +52,7 @@ def _targets_equal(left, right):
     return True
 
 
-def _scheduled_nodes(response):
+def _scheduled_nodes(response, limit=WALL_MAX_STEPS):
     if not isinstance(response, dict):
         raise ValueError('EEF response must be an object')
     nodes = response.get('waypoints', [])
@@ -62,12 +62,12 @@ def _scheduled_nodes(response):
         if nodes:
             raise ValueError('Nonempty waypoints require mode=eef')
         return []
-    total = _step_count(response.get('steps'))
+    total = _step_count(response.get('steps'), limit)
     target = _dual_target(response.get('target'))
     if not nodes:
         return [dict(label='target', steps=total, target=deepcopy(target))]
-    if len(nodes) > EEF_MAX_STEPS:
-        raise ValueError(f'At most {EEF_MAX_STEPS} EEF waypoints are allowed')
+    if len(nodes) > limit:
+        raise ValueError(f'At most {limit} EEF waypoints are allowed')
     result = []
     for node in nodes:
         if not isinstance(node, dict) or set(node) != {'label', 'steps', 'target'}:
@@ -77,7 +77,8 @@ def _scheduled_nodes(response):
             raise ValueError('Waypoint label must be a nonempty English string of at most 80 characters')
         if _contains_cjk(label):
             raise ValueError('Public waypoint labels must be written in English')
-        result.append(dict(label=label, steps=_step_count(node['steps']),
+        stage_limit = min(WALL_MAX_STEPS, limit) if response.get('observer_arm') in ARMS else limit
+        result.append(dict(label=label, steps=_step_count(node['steps'], stage_limit),
                            target=deepcopy(_dual_target(node['target'], strict=True))))
     if sum(node['steps'] for node in result) != total:
         raise ValueError('EEF steps must equal the sum of waypoint steps')
@@ -93,7 +94,14 @@ def validated_waypoints(response, request):
     node. Other modes require empty/missing waypoints and return []. The caller
     remains responsible for their usual student/edit/stop validation.
     """
-    nodes = _scheduled_nodes(response)
+    eef_limit = request.get('execution_step_limits', {}).get('eef', EEF_MAX_STEPS)
+    observer = response.get('observer_arm')
+    if observer is not None:
+        if (observer not in ARMS or response.get('mode') != 'eef' or not request.get('host_view_move')
+                or request.get('host_observer_arm') != observer):
+            raise ValueError('Only the host camera tool may schedule an observer move')
+        eef_limit = request['remaining_steps']
+    nodes = _scheduled_nodes(response, eef_limit)
     if not nodes:
         return []
     if request.get('gate_policy') == 'gpt_only' and response.get('waypoints'):
@@ -105,10 +113,14 @@ def validated_waypoints(response, request):
     for index, node in enumerate(nodes):
         for arm in ARMS:
             local = dict(response, target=node['target'][arm], steps=node['steps'])
-            for reference_name, reference in (('initial measured pose', measured),
-                                               ('preceding waypoint', previous)):
+            # Only the host's segmented camera move may accumulate rotation.
+            # The first segment still starts at the measured wrist pose.
+            references = [('initial measured pose', measured), ('preceding waypoint', previous)]
+            if index and arm == request.get('host_observer_arm') and request.get('host_view_move'):
+                references = [('preceding waypoint', previous)]
+            for reference_name, reference in references:
                 try:
-                    validate_response(local, dict(request, current_eef=reference[arm]))
+                    validate_response(local, dict(request, current_eef=reference[arm]), eef_step_limit=eef_limit)
                 except (ValueError, KeyError, TypeError) as error:
                     raise ValueError(
                         f'Waypoint {index} ({node["label"]}), {arm}, '
@@ -124,9 +136,16 @@ def expanded_waypoints(response):
     observation and must first use ``validated_waypoints(response, request)``.
     Returns [] for non-EEF modes with empty/missing waypoints.
     """
+    # Physical validation used the host request and native episode budget. Gripper
+    # ACKs and video replay only have the archived response. Each stage is bounded.
+    limit = WALL_MAX_STEPS
+    if response.get('eef_timing') == 'automatic':
+        limit = response['steps']
+    elif response.get('observer_arm') in ARMS:
+        limit *= max(len(response.get('waypoints', [])), 1)
     return [dict(target=deepcopy(node['target']), waypoint_index=index,
                  waypoint_label=node['label'], waypoint_step=step)
-            for index, node in enumerate(_scheduled_nodes(response))
+            for index, node in enumerate(_scheduled_nodes(response, limit))
             for step in range(node['steps'])]
 
 

@@ -59,6 +59,10 @@ def validate_assessment(response, request):
         raise ValueError('not_started is required only before the first control step')
     failure, wrong_intent = execution == 'failed', intent == 'misaligned'
     if response['mode'] in ('edit', 'eef'):
+        if response['mode']=='eef' and request.get('host_view_move'):
+            return 'occlusion_inspection'
+        if response['mode'] == 'eef' and request.get('grasp_alarm'):
+            return 'grasp_alarm'
         if not (failure or wrong_intent):
             raise ValueError('Takeover requires observed failure or wrong task intent')
         return 'both' if failure and wrong_intent else ('execution_failure' if failure else 'wrong_intent')

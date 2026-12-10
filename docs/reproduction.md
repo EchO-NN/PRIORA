@@ -23,6 +23,8 @@ git -C "$ROBODOJO_ROOT" submodule update --init --recursive
 git -C "$ROBODOJO_ROOT" apply "$PRIORA_ROOT/priora/benchmarks/robodojo.patch"
 ```
 
+**External wrist camera.** The reference runs used `PRIORA_EXTERNAL_MAIN_VIEW=fused` in the simulator and controller environments. Install the Open3D extra in the simulator environment with `python -m pip install -e "$PRIORA_ROOT[external-view]"`. For RGB completion, install ProPainter and its dependencies in that same environment and set `PRIORA_PROPAINTER_ROOT` to its checkout, with the three upstream model files in its `weights/` directory. When completion is unavailable, the simulator records the reason and returns the measured reprojection. Set `PRIORA_EXTERNAL_MAIN_VIEW=raw` to use the observer wrist with the original main image. [RGB completion adapter](../priora/robodojo/wall_oss/propainter.py) · [ProPainter](https://github.com/sczhou/ProPainter)
+
 **Action policy.** Use a separate CUDA environment for Wall-X. Check out the revision below, follow its installation instructions for PyTorch and the compiled operators, then install PRIORA into that same environment. Download the RoboDojo model snapshot with its sibling `checkpoint/` and `assets/processor/` directories. The service verifies the checkpoint SHA-256 on startup. [Wall-X installation](https://github.com/StarrickLiu/wall-x/tree/39fa65b9c9e95b0316db0fc9dbe41211e3a0d4cc) · [WALL-OSS 1.0 Lite RoboDojo weights](https://huggingface.co/x-square-robot/wall-oss-1.0-lite-robodojo)
 
 ```bash

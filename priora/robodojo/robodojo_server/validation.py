@@ -32,7 +32,10 @@ def validate_public_language(response):
         raise ValueError('Public decision and assessment text must be written in English')
 
 
-def validate_response(response, request, *, eef_step_limit=EEF_MAX_STEPS):
+MAX_EEF_ROTATION_RAD = .35
+
+
+def validate_response(response, request, *, eef_step_limit=EEF_MAX_STEPS, step_limits=HYBRID_STEP_LIMITS):
     reject_active_view(response)
     if response.get('request_id') != request['request_id']:
         raise ValueError('Response is stale or belongs to another observation')
@@ -52,7 +55,7 @@ def validate_response(response, request, *, eef_step_limit=EEF_MAX_STEPS):
     if mode == 'stop':
         return
     n = response.get('steps')
-    cap = eef_step_limit if mode == 'eef' else HYBRID_STEP_LIMITS[mode]
+    cap = eef_step_limit if mode == 'eef' else step_limits[mode]
     if type(n) is not int or not 1 <= n <= cap:
         raise ValueError(f'Expected 1..{cap} execution steps')
     if mode == 'edit':
@@ -66,5 +69,5 @@ def validate_response(response, request, *, eef_step_limit=EEF_MAX_STEPS):
             raise ValueError('Unit quaternion and explicit boolean gripper required')
         old = request['current_eef']['quaternion_wxyz']
         delta = Rotation.from_quat(q[[1, 2, 3, 0]]) * Rotation.from_quat(np.asarray(old)[[1, 2, 3, 0]]).inv()
-        if delta.magnitude() > .35+1e-9:
+        if delta.magnitude() > MAX_EEF_ROTATION_RAD+1e-9:
             raise ValueError('Recovery EEF target exceeds 0.35 rad')

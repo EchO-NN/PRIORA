@@ -69,8 +69,8 @@ def _write_npz(path, **arrays):
             temporary.unlink()
 
 
-def write_dense_geometry(directory, obs, intrinsics, geometry):
-    """Save three XYZ+valid maps and return compact per-camera descriptors.
+def write_dense_geometry(directory, obs, intrinsics, geometry, *, cameras=None):
+    """Save XYZ+valid maps for the requested cameras (all three by default).
 
     Archive indices match the ORIGINAL RGB/depth pixels: [v,u] and C-order flat
     row ``v*width+u``. Preview JPEG pixels must first be mapped to original pixels.
@@ -82,7 +82,7 @@ def write_dense_geometry(directory, obs, intrinsics, geometry):
     prepared = {}
     # Validate all inputs before creating files, so mismatched camera identities
     # cannot leave a seemingly complete three-camera record.
-    for camera in CAMERA_ALIASES:
+    for camera in (CAMERA_ALIASES if cameras is None else cameras):
         image = np.asarray(obs[camera])
         depth = np.asarray(obs[camera+'_depth_m'], dtype=np.float64)
         kdesc = intrinsics[camera]

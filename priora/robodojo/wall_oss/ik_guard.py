@@ -77,11 +77,14 @@ class JointPathGuard:
         if not np.isfinite(max_step) or max_step <= 0:
             raise ValueError('Invalid per-control joint limit')
         choices = []
+        solved = normalized = 0
         for candidate, success in zip(candidates, successes):
             if not success:
                 continue
+            solved += 1
             q = self.normalize(candidate, current)
             if q is not None:
+                normalized += 1
                 # Nearest 2-pi representation can cross the elbow's forbidden
                 # band while the farther representation stays on this branch.
                 lo, hi = self.limits[self.index]
@@ -93,7 +96,9 @@ class JointPathGuard:
         if not choices:
             return current.copy(), dict(version=VERSION, blocked=True,
                 reason='no_continuous_collision_clear_ik_solution',
-                candidate_count=len(candidates), feasible_candidates=0)
+                candidate_count=len(candidates), feasible_candidates=0,
+                native_ik_failed=len(candidates)-solved, outside_joint_limits=solved-normalized,
+                elbow_paths_rejected=normalized)
         q = min(choices, key=lambda v: float(np.linalg.norm(v-current)))
         delta = q-current
         scale = min(1., max_step/max(float(np.abs(delta).max()), 1e-12))

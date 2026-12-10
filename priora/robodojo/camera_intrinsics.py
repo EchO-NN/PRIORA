@@ -17,7 +17,7 @@ INTRINSICS_NOTE = (
     'Read exact raw depth from raw_depth_path/observation.npz, not JPEG grayscale. '
     'A resized attachment has its own codex_preview.camera_intrinsics.K and an '
     'explicit preview_to_original_pixel mapping; convert preview pixels before '
-    'sampling original depth or calling spatial_record/spatial_query. RGB and '
+    'sampling original depth or calling spatial_query. RGB and '
     'its paired depth use the same original K. Intrinsics do NOT give a camera '
     'position/orientation or a camera-to-EEF/world transform by themselves. When '
     'camera_geometry is supplied, its explicit fixed URDF/mount calibration and '

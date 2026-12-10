@@ -7,4 +7,4 @@ an old prompt cannot smuggle the former exception through runtime validation.
 
 def reject_active_view(response):
     if isinstance(response, dict) and response.get('active_view') is not None:
-        raise ValueError('active_view has been removed; camera-only arm movements are not allowed')
+        raise ValueError('Use wall_camera_view for an observation-only move; legacy active_view payloads are not supported (active_view has been removed).')

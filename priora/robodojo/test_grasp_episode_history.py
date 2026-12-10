@@ -104,3 +104,43 @@ def test_unavailable_old_server_and_corrupted_image(tmp_path):
         content_items(packet,images=True)
 
 
+
+
+def test_main_rgbd_and_file_only_wrist_inputs(tmp_path, monkeypatch):
+    from pathlib import Path
+    from PIL import Image
+    from .justrua_sensors.readings import _normal_number
+
+    monkeypatch.setenv('ROLLOUT_MAIN_CAMERA_INPUT', 'rgbd_all')
+    rgb = np.zeros((4, 6, 3), dtype=np.uint8)
+    archive = EpisodeImageArchive(tmp_path / 'server', 'episode1', .04)
+    archive.capture(0, rgb, np.full(rgb.shape[:2], 1.234567, np.float32))
+    history = TeacherEpisodeHistory(tmp_path / 'client')
+    rollout = SimpleNamespace(episode='episode1', tick=0,
+        meta={'provides_teacher_episode_history': True},
+        _rpc=lambda op, **kw: archive.page(kw['cursor'], kw['through_step']))
+    current = []
+    for camera in ('cam_high', 'cam_left_wrist', 'cam_right_wrist'):
+        for channel in (camera, camera + '_depth'):
+            path = tmp_path / (channel + '.png')
+            Image.fromarray(rgb).save(path)
+            current.append(dict(camera=channel, path=str(path)))
+    raw = tmp_path / 'depth.npy'
+    np.save(raw, np.float32(1.234567))
+    current[1]['raw_depth_path'] = str(raw)
+    xyz = tmp_path / 'xyz.npz'
+    np.savez(xyz, xyz_environment=[1.234567])
+    packet, cursor = history.prepare(rollout, dict(images=current,
+        dense_geometry={'cam_high': {'path': str(xyz)}}, sample=1.234567))
+    items = content_items(packet, images=True)
+    payload = json.loads(items[0]['text'])
+    assert [i['camera'] for i in payload['images'][:2]] == ['cam_high', 'cam_high_depth']
+    assert sum(i['type'] == 'inputImage' for i in items) == 4
+    assert all('codex_preview' not in i and Path(i['path']).is_file() for i in payload['images'][4:])
+    assert payload['sample'] == 1.235 and packet['sample'] == 1.234567
+    assert np.load(payload['images'][3]['raw_depth_path']) == np.float32(1.234567)
+    with np.load(payload['dense_geometry']['cam_high']['path']) as data:
+        assert data['xyz_environment'][0] == 1.234567
+    assert _normal_number(.999999) == '<1'
+    history.commit(cursor)
+    assert not history.prepare(rollout, {})[0]['images']

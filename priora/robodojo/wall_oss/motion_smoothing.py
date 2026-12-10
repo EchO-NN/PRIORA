@@ -29,7 +29,7 @@ def digest(value):
 
 def verified_schedule(nodes, detail):
     """Execute exactly the simulator's preflight targets, including its float rounding."""
-    expected = eef_schedule(nodes, detail['start_poses'])
+    expected = eef_schedule(nodes, detail['start_poses'], detail.get('travel_steps'))
     transmitted = 'eef_schedule' in detail
     schedule = detail['eef_schedule'] if transmitted else expected
     if digest(schedule) != detail.get('schedule_sha256'):
@@ -76,21 +76,25 @@ def slerp(a, b, t):
     return (q/np.linalg.norm(q)).tolist()
 
 
-def eef_schedule(nodes, start_poses):
+def eef_schedule(nodes, start_poses, travel_steps=None):
     """Same exact target schedule is used by preflight and the real client.
 
-    Ease out of the starting pose and into each existing waypoint. No new
-    stage, dwell, or control step is inserted. The gripper
-    command takes effect at that waypoint's FIRST control, as before.
+    Ease out of the starting pose and into each waypoint during its travel time.
+    Any controls allocated for settling repeat that endpoint. The gripper
+    command takes effect at the first control of its waypoint.
     """
     previous = deepcopy(start_poses)
     result = []
-    for node in nodes:
-        count = node['steps']
+    if travel_steps is not None and len(travel_steps) != len(nodes):
+        raise ValueError('Each EEF stage needs one travel duration')
+    for i, node in enumerate(nodes):
+        count = node['steps'] if travel_steps is None else travel_steps[i]
+        if type(count) is not int or count > node['steps']:
+            raise ValueError('Invalid EEF travel duration')
         if type(count) is not int or count < 1:
             raise ValueError('Positive integer waypoint duration required')
-        for i in range(count):
-            t = (i+1)/count
+        for step in range(1, count + 1):
+            t = step / count
             u = t*t*t*(10+t*(-15+6*t))
             target = deepcopy(node['target'])
             for arm in ARMS:
@@ -102,6 +106,7 @@ def eef_schedule(nodes, start_poses):
                     target[arm]['quaternion_wxyz'] = slerp(
                         start['quaternion_wxyz'], end['quaternion_wxyz'], u)
             result.append(target)
+        result.extend(deepcopy(node['target']) for _ in range(node['steps'] - count))
         previous = deepcopy(node['target'])
     return result
 

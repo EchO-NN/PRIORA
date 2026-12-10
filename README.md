@@ -10,7 +10,7 @@ When a generalist model can issue robot actions itself, what does a policy train
 
 ## RoboDojo results
 
-Final outcomes across the evaluated layouts, with equal weight for each capability in the five-dimension mean.
+These results come from the published evaluation runs, which predate the fine-alignment and physical-supervision updates below. Each capability has equal weight in the five-dimension mean.
 
 | Capability | Success | Mean score (0–100) |
 | --- | ---: | ---: |
@@ -47,9 +47,11 @@ flowchart LR
 
 | GPT decision | What the controller executes |
 | --- | --- |
-| Release | The first 1–16 steps of the current WALL proposal |
-| Edit | A local correction to 1–5 steps of the proposal |
-| Supply waypoints | GPT's dual-arm end-effector plan over 1–30 steps, checked with shared cuRobo kinematics |
+| Release | The first 1–32 steps of the current WALL proposal |
+| Edit | A position or rotation offset ramped over the first 1–32 steps of the current WALL proposal, with an optional gripper override |
+| Supply waypoints | GPT supplies a goal pose or sparse waypoints. Python interpolates between them, schedules travel and settling within the remaining episode, and verifies the path with shared cuRobo |
+
+Fine operations use a projected moving feature and a visible target. GPT reviews the proposed alignment before execution. During grasping and handoffs, two optional Python monitors can interrupt an action and return control to GPT. [Projection review](priora/robodojo/wall_oss/projection_review.py) · [Grasp monitor](priora/robodojo/wall_oss/grasp_supervisor.py) · [Handoff monitor](priora/robodojo/wall_oss/handover.py)
 
 The teacher compares what the previous motion accomplished with what the next proposal appears to do. It can preserve the current subtask through a failed grasp, or change the instruction when WALL pursues a different goal. The [architecture guide](docs/architecture.md) describes that handoff, camera geometry and episode memory.
 

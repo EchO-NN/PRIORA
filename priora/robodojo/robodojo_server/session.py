@@ -15,7 +15,7 @@ from .kinematics import DualKinematics
 from ..rgbd import main_camera_input, measured_depth, depth_cameras, depth_key, depth_range
 from ..execution_limits import STUDENT_MAX_STEPS
 from ..grasp_feedback import capture as capture_grasp_feedback, VERSION as GRASP_VERSION
-from ..teacher_history import EpisodeImageArchive, VERSION as HISTORY_VERSION
+from ..teacher_history import EpisodeImageArchive, VERSION as HISTORY_VERSION, recorded_rgbd
 from ..camera_intrinsics import capture as capture_intrinsics, VERSION as INTRINSICS_VERSION
 from ..camera_geometry import (from_environment_config, capture as capture_geometry,
                                VERSION as GEOMETRY_VERSION)
@@ -68,6 +68,7 @@ class RoboDojoSession:
             provides_camera_geometry=True, camera_geometry_version=GEOMETRY_VERSION,
             provides_measured_grasp_feedback=True, grasp_feedback_version=GRASP_VERSION,
             provides_teacher_episode_history=True, teacher_history_version=HISTORY_VERSION,
+            provides_recorded_rgbd=True,
             teacher_history_hz=2, teacher_history_scope='whole_episode',
             cameras=list(CAMERAS), gripper_semantics='continuous_0_closed_1_open')
         # Our recorder owns exactly one frame per actual control ACK. Disable
@@ -116,7 +117,7 @@ class RoboDojoSession:
                 self.camera_calibration, poses[:, :3], poses[:, 3:])
             self.obs.update(geometry_arrays)
         if record:
-            self.teacher_history.capture(self.step_id, images['cam_high'])
+            self.teacher_history.capture(self.step_id, images['cam_high'], depths.get(depth_key('cam_high')))
             directory = self.episode_dir/'observations'
             directory.mkdir(exist_ok=True)
             np.savez_compressed(directory/f'{self.step_id:06d}.npz', **self.obs)
@@ -254,6 +255,8 @@ class RoboDojoSession:
         data = {k: v for k, v in args.items() if k not in ('episode_id', 'step_id')}
         if op == 'teacher_observation':
             return self.obs  # Cached exact post-ACK observation; no hidden step/render.
+        if op == 'recorded_rgbd':
+            return recorded_rgbd(self.episode_dir, self.step_id, data['source_step'], data['camera'])
         if op == 'teacher_history':
             require(data['through_step'] == self.step_id, 'History must end at current acknowledged step')
             return self.teacher_history.page(data['cursor'], self.step_id)

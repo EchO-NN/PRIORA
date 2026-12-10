@@ -1,4 +1,5 @@
 """Add three rollout services to a full, persistent Codex policy agent."""
+import shutil
 import argparse
 import base64
 import hashlib
@@ -21,7 +22,7 @@ from .schema import _obj, response_schema, direct_response_schema
 from .transport import StdioAppServer
 from .workspace import prepare_workspace
 from .environment_memory import EnvironmentMemory, VERSION as ENVIRONMENT_MEMORY_VERSION
-from .rigid_spatial import RigidSpatial, VERSION as SPATIAL_VERSION, CAMERAS as SpatialCameras
+from .rigid_spatial import RigidSpatial, SurfaceDepthError, VERSION as SPATIAL_VERSION, CAMERAS as SpatialCameras
 from .near_field_memory import VERSION as NEAR_FIELD_MEMORY_VERSION
 from .image_preview import image_max_edge, prepare_image, IMAGE_MIME_TYPE, JPEG_QUALITY
 from .numeric_preview import robot_numeric_preview
@@ -34,7 +35,8 @@ from ..rgbd import main_camera_input, depth_cameras
 from .network_recovery import (NETWORK_CONTINUE_DELAYS, CAPACITY_CONTINUE_DELAYS,
                                NETWORK_RECOVERY_VERSION,
                                ACTIVE_TURN_GRACE_WINDOWS, active_turn,
-                               closed_terminal_turn, is_network_error, is_capacity_error)
+                               closed_terminal_turn, is_network_error, is_capacity_error,
+                               local_retry_delay, recoverable_account_or_routing)
 
 SKILL_ROOT = Path(__file__).parent
 CONTROLLER_VERSION = 'capacity_wait_until_available_v6'
@@ -55,14 +57,24 @@ def rejected_input(error, rollout, arguments, count):
                    'Do not reset or replay already executed actions.')
     if getattr(rollout, 'observation_path', None):
         packet['observation_path'] = str(rollout.observation_path)
+    if isinstance(error, SurfaceDepthError):
+        packet['retryable'] = False  # The same measured pixel cannot change within this frame.
+        packet['depth_hint'] = error.depth_hint
+        packet['correction'] = (
+            'Skip no_depth_boxes_xyxy in this camera/frame. Reuse a measured point only for the same feature. '
+            'Nearby pixels pass the depth test; check their identity on RGB before selecting one. '
+            'If the feature lacks depth here, use another current view.')
     if getattr(error, 'waypoint_reachability', None) is not None:
         packet['waypoint_reachability'] = error.waypoint_reachability
         packet['waypoint_preflight_path'] = error.waypoint_preflight_path
         packet['correction'] = (
             'No robot action executed. Inspect per-waypoint errors and the available step budget. '
-            'Revise targets/orientations or distribute steps differently (total <=30), then retry '
+            'Revise targets/orientations or distribute steps within the current EEF budget, then retry '
             'the SAME proposal/request_id. Do not reset, consume steps, or claim the target is '
             'globally impossible merely because the bounded numerical check did not pass.')
+        if 'travel_steps' in error.waypoint_reachability:
+            packet['correction'] = ('No robot action executed. Python allocated the controls. Inspect the failed waypoint and '
+                                    'revise the path or goal pose, then retry this proposal/request_id.')
     request = getattr(rollout, 'request', None)
     if isinstance(request, dict) and rollout.phase in ('act', 'execute'):
         packet['request_id'] = request.get('request_id')
@@ -97,7 +109,16 @@ def agent_config(audit, agent):
                    'shell_environment_policy.exclude': ['*API_KEY', '*TOKEN', '*PROXY', '*proxy']})
     if PROVIDER == 'openai':
         config['forced_login_method'] = 'chatgpt'
+        overload_fix_url = os.environ.get('PRIORA_CODEX_OVERLOAD_FIX_URL')
+        if overload_fix_url:
+            config['openai_base_url'] = overload_fix_url
     else:
+        custom_catalog = os.getenv('PRIORA_MODEL_CATALOG')
+        if custom_catalog:
+            state = Path(os.environ['ROLLOUT_CODEX_STATE_DIR'])
+            catalog = state / 'provider_models.json'
+            shutil.copyfile(custom_catalog, catalog)
+            config['model_catalog_json'] = str(catalog)
         config['model_providers.priora_endpoint'] = {
             'name': 'PRIORA endpoint', 'base_url': os.environ['PRIORA_BASE_URL'],
             'wire_api': 'responses', 'env_key': 'PRIORA_API_KEY',
@@ -107,9 +128,11 @@ def agent_config(audit, agent):
 
 def tool_specs(method='wall_plus_gpt'):
     string = {'type': 'string'}
-    def spec(name, description, **properties):
+    def spec(name, description, *, optional=(), **properties):
+        schema = _obj(properties)
+        schema['required'] = [key for key in schema['required'] if key not in optional]
         return dict(type='function', name=name, description=description,
-                    inputSchema=_obj(properties))
+                    inputSchema=schema)
     if method == 'gpt_only':
         return [spec('robodojo_start', 'Start the requested episode once; return current observation and next_call.',
                      task=string, output_dir=string),
@@ -124,17 +147,14 @@ def tool_specs(method='wall_plus_gpt'):
              observation_path=string, output_dir=string),
         spec('robodojo_execute', 'Validate and execute the current student/edit/EEF decision; return acknowledged motion and fresh observation. Follow the action contract for waypoint timing and reachability. Rejected input executes nothing; partial execution must not be replayed.',
              proposal_path=string, response=response_schema(), output_dir=string),
-        spec('spatial_record', 'Register a visible rigid gripper surface landmark at original RGB pixel [u,v]; not camera calibration or an object landmark. No motion.',
+        spec('spatial_query', 'Read a visible surface at original pixel [u,v]. Optional step_id selects the exact recorded control step, including wrist views. With step_id, omit pixel to see that frame and get raw RGB-D/XYZ paths. With no step_id use the current observation; pixel=[] projects the current EEF origin. No motion.',
+             optional=('observation_path', 'pixel', 'step_id'), step_id={'type': 'integer', 'minimum': 0},
              observation_path=string, camera={'type': 'string', 'enum': list(SpatialCameras)},
-             arm={'type': 'string', 'enum': ['left', 'right']}, landmark=string,
-             pixel={'type': 'array', 'items': {'type': 'number'}, 'minItems': 2, 'maxItems': 2}),
-        spec('spatial_query', 'Query a visible surface at original pixel [u,v] using current raw depth/geometry; no prior record required. pixel=[] projects the chosen EEF origin/registered landmark. Not a grasp target. No motion.',
-             observation_path=string, camera={'type': 'string', 'enum': list(SpatialCameras)},
-             arm={'type': 'string', 'enum': ['left', 'right']}, landmark=string,
+             arm={'type': 'string', 'enum': ['left', 'right']}, landmark=dict(type='string', pattern='^[A-Za-z0-9_-]{1,64}$'),
              pixel={'type': 'array', 'items': {'type': 'number'}, 'maxItems': 2}),
         spec('spatial_remember', 'Save a named current local RGB/depth/XYZ patch before occlusion; use original pixels and valid 0.1..10 m depth. Historical evidence, not a future grasp target. No motion.',
              observation_path=string, camera={'type': 'string', 'enum': list(SpatialCameras)},
-             label=string,
+             label=dict(type='string', pattern='^[A-Za-z0-9_-]{1,64}$'),
              pixel={'type': 'array', 'items': {'type': 'number'}, 'minItems': 2, 'maxItems': 2},
              radius={'type': 'integer', 'minimum': 1, 'maximum': 32}),
         spec('spatial_recall', 'Retrieve a dated patch; memory_id="" lists entries. Check age and visual validity before use. No motion.',
@@ -150,6 +170,12 @@ def content_items(packet, *, images, max_image_edge=DEFAULT_CODEX_IMAGE_MAX_EDGE
     if images:
         visible_packet = dict(packet, images=[])
         for item in packet.get('images', []):
+            if item.get('recorded_rgbd'):
+                visible_packet['images'].append(dict(item))
+                attachments.append(dict(type='inputText', text=f"RECORDED RGB | {item['camera']} | control step={item['step_id']} | original resolution"))
+                attachments.append(dict(type='inputImage', imageUrl='data:image/png;base64,' +
+                    base64.b64encode(Path(item['path']).read_bytes()).decode('ascii')))
+                continue
             if item.get('teacher_history'):
                 # Already encoded once at capture. Keep per-frame chronology
                 # adjacent to its actual JPEG, without altering camera pixels.
@@ -172,31 +198,74 @@ def content_items(packet, *, images, max_image_edge=DEFAULT_CODEX_IMAGE_MAX_EDGE
                 attachments.append(dict(type='inputImage', imageUrl='data:' +
                     payload['mimeType'] + ';base64,' + payload['data']))
                 continue
-            descriptor, payload = prepare_image(item, max_image_edge)
+            camera = item.get('paired_rgb_camera') or item.get('camera', '').removesuffix('_depth')
+            requested_wrist = (item.get('camera') in ('cam_left_wrist', 'cam_right_wrist')
+                               and packet.get('requested_wrist_rgb') == item['camera'])
+            if camera in ('cam_left_wrist', 'cam_right_wrist') and not requested_wrist and packet.get('memory_tool') != 'get_images':
+                visible_packet['images'].append(dict(item))
+                continue
+            descriptor, payload = prepare_image(item, 0 if requested_wrist else max_image_edge)
             visible_packet['images'].append(descriptor)
             data = base64.b64encode(payload).decode('ascii')
-            if packet.get('gpt_episode_history'):
+            if requested_wrist or packet.get('gpt_episode_history'):
                 attachments.append(dict(type='inputText', text='CURRENT observation | camera=' +
                     str(item.get('camera', 'unknown')) + ' | step=' + str(packet.get('step_id', 'unknown'))))
             attachments.append(dict(type='inputImage', imageUrl='data:' + IMAGE_MIME_TYPE + ';base64,' + data))
+        external = packet.get('current_external_view', {})
+        if external.get('path'):
+            if (external['step_id'] != packet['step_id'] or
+                    external['episode_id'] != packet.get('episode_id', external['episode_id'])):
+                raise ValueError('External observation belongs to a different decision')
+            descriptor, payload = prepare_image(external, max_image_edge)
+            visible_packet['current_external_view'] = descriptor
+            source = ('ProPainter estimated RGB in unobserved regions' if external['source'] == 'propainter'
+                      else 'measured reprojection; unobserved regions are black')
+            if external.get('unverified_ray_pixels'):
+                missing = 'ProPainter estimates' if external['source'] == 'propainter' else 'black'
+                source = (f'original main-camera RGB at unverified wrist sightlines; '
+                          f'other missing pixels: {missing}')
+            attachments.append(dict(type='inputText', text=f"CURRENT auxiliary main view | step={external['step_id']} | "
+                                    f"observer={external['observer']} wrist | {source}"))
+            attachments.append(dict(type='inputImage', imageUrl='data:' + IMAGE_MIME_TYPE +
+                                    ';base64,' + base64.b64encode(payload).decode('ascii')))
+        if packet.get('projection_images'):
+            visible_packet['projection_images'] = []
+            for item in packet['projection_images']:
+                descriptor, payload = prepare_candidate_image(item, max_image_edge)
+                visible_packet['projection_images'].append(descriptor)
+                role = ('raw | overlay crop' if item['kind']=='detail' else 'trajectory on current RGB')
+                attachments.append(dict(type='inputText', text=f"PROPOSED {packet['action_mode']} | {item['camera']} | {role} | step {packet['step_id']} | {packet['projection_id']}"))
+                attachments.append(dict(type='inputImage', imageUrl='data:'+IMAGE_MIME_TYPE+';base64,'+
+                                        base64.b64encode(payload).decode('ascii')))
         if packet.get('candidate_trajectory_images'):
             visible_packet['candidate_trajectory_images'] = []
             candidate = packet['candidate_trajectory']
             for item in packet['candidate_trajectory_images']:
                 descriptor, payload = prepare_candidate_image(item, max_image_edge)
+                working_arm = item.get('projected_working_arm')
+                role = ''
+                if working_arm:
+                    descriptor['projected_working_arm'] = working_arm
+                    role = f' | LIVE observer wrist | projected working arm={working_arm}'
                 visible_packet['candidate_trajectory_images'].append(descriptor)
                 attachments.append(dict(type='inputText', text='UNEXECUTED CANDIDATE | camera=' +
-                    item['camera'] + ' | request=' + candidate['request_id'] +
+                    item['camera'] + role + ' | request=' + candidate['request_id'] +
                     ' | step=' + str(candidate['step_id']) +
-                    ' | t=' + str(candidate['simulation_time_s']) + 's' +
+                    ' | t=' + format(candidate['simulation_time_s'], '.3f') + 's' +
                     ' | prefix_steps=' + str(candidate['prefix_steps'])))
                 attachments.append(dict(type='inputImage', imageUrl='data:' + IMAGE_MIME_TYPE +
                     ';base64,' + base64.b64encode(payload).decode('ascii')))
-    visible_packet = compact_camera_packet(robot_numeric_preview(visible_packet))
+    visible_packet = robot_numeric_preview(compact_camera_packet(visible_packet))
     return [dict(type='inputText', text=json.dumps(visible_packet, separators=(',', ':'))), *attachments]
 
 
 class CodexPolicy:
+    @staticmethod
+    def review_packet(packet):
+        return packet
+
+    eef_manual = None
+
     funding_keepalive = None
 
     def customize_prompt(self, prompt):
@@ -222,7 +291,7 @@ class CodexPolicy:
         write_json(self.workspace.parent/'controller_protocol.json', dict(
             controller_version=CONTROLLER_VERSION, context_version=CONTEXT_VERSION,
             recoverable_input_error_limit=None, validation_unchanged=direct,
-            active_view_version=None,
+            active_view_version="urdf_wrist_v1",
             ordinary_correction_gate_unchanged=True, recovery_changes_validation=False,
             same_thread=True, simulator_reset_on_input_error=False,
             action_replay_on_input_error=False,
@@ -231,7 +300,7 @@ class CodexPolicy:
                  provider_error_required=False, new_turn_started=False, physical_actions_replayed=0),
             normal_turn_continuation=dict(progress='acknowledged_physical_steps',
                 max_consecutive_no_progress_turns=3, total_continuation_limit=None)))
-        self.agent_workspace = prepare_workspace(self.workspace, skill_root, method=self.method)
+        self.agent_workspace = prepare_workspace(self.workspace, skill_root, method=self.method, eef_manual=self.eef_manual)
         self.environment_memory = EnvironmentMemory(self.agent_workspace, method=self.method)
         environment_guidance = self.environment_memory.initialize()
         self.spatial = None if direct else RigidSpatial(self.workspace.parent)
@@ -260,6 +329,7 @@ class CodexPolicy:
         (self.workspace/'PROMPT.md').write_text(self.prompt)
         specs = tool_specs(self.method)
         specs = self.customize_tool_specs(specs)
+        self.tool_schemas = {s['name']: s['inputSchema'] for s in specs}
         write_json(self.workspace/'tools.json', specs)
         version = subprocess.run([codex, '--version'], capture_output=True, text=True, check=True).stdout.strip()
         config = agent_config(self.workspace, self.agent_workspace)
@@ -313,7 +383,7 @@ class CodexPolicy:
                 teacher_image_format='JPEG', teacher_jpeg_quality=JPEG_QUALITY,
                 spatial_memory_version=None if direct else SPATIAL_VERSION,
                 near_field_memory_version=None if direct else NEAR_FIELD_MEMORY_VERSION,
-                active_view_version=None,
+                active_view_version="urdf_wrist_v1",
                 main_camera_input=main_camera_input(),
                 gpt_episode_history=dict(hz=2, scope='whole_episode', camera='cam_high',
                     delivery='incremental_same_thread', clear_on_goal_change=False),
@@ -341,13 +411,15 @@ class CodexPolicy:
         delays = CAPACITY_CONTINUE_DELAYS if capacity else NETWORK_CONTINUE_DELAYS
         if not is_network_error(error) or (not capacity and consecutive >= len(delays)):
             raise RuntimeError(f'Codex network continue exhausted or ineligible: {error}')
-        delay = delays[min(consecutive, len(delays)-1)]
+        account_wait = recoverable_account_or_routing(error)
+        delay = 60 if account_wait else local_retry_delay(delays, consecutive)
         record = dict(revision=NETWORK_RECOVERY_VERSION, thread_id=self.thread_id,
             previous_turn_id=old_turn, error=error, step_id=rollout.tick,
             phase=rollout.phase, next_call=rollout.next_call(), delay_seconds=delay,
             consecutive_attempt=consecutive+1, attempt_limit=None if capacity else len(delays),
             status='waiting', physical_actions_replayed=0)
-        record['cause'] = 'provider_temporary_capacity' if capacity else 'network'
+        record['cause'] = ('account_or_routing_wait' if account_wait else
+                           'provider_temporary_capacity' if capacity else 'network')
         path = self.workspace/f'network_continue_{serial:04d}.json'
         write_json(path, record)
         print(json.dumps(dict(event='codex_network_continue_wait', **record)), flush=True)
@@ -389,10 +461,7 @@ class CodexPolicy:
     def run(self, rollout):
         environment_state = self._environment_state(rollout)
         turn_id = self._turn('Act as the autonomous policy agent for this single simulation rollout. '
-            'Use your normal file, image, shell/code and planning tools as useful, alongside '
-            'the rollout service tools. Read workspace.json for paths and interpreter; '
-            'keep working notes and analysis in your agent workspace. Use English for every '
-            'public explanation, assessment, progress update, note, and final report. '
+            'workspace.json lists paths and the interpreter. Write public reports in English. '
             'The user authorizes sending this episode\'s three RGB images, proprio, robot-only FK, '
             'task text and same-episode history to the configured teacher service for online decisions. '
             'First call: ' + json.dumps(rollout.next_call())
@@ -495,8 +564,7 @@ class CodexPolicy:
                 handlers.update(getattr(rollout, 'service_handlers', {}))
                 spatial = getattr(self, 'spatial', None)
                 if spatial is not None:
-                    handlers.update(spatial_record=lambda **kw: spatial.record(rollout, **kw),
-                                    spatial_query=lambda **kw: spatial.query(rollout, **kw),
+                    handlers.update(spatial_query=lambda **kw: spatial.query(rollout, **kw),
                                     spatial_remember=lambda **kw: spatial.remember(rollout, **kw),
                                     spatial_recall=lambda **kw: spatial.recall(rollout, **kw))
                 try:
@@ -509,8 +577,18 @@ class CodexPolicy:
                         raise InputError('Unknown host service; native Codex tools are executed by app-server')
                     if not isinstance(arguments, dict):
                         raise InputError('Tool arguments must be a JSON object')
+                    if name in ('spatial_query', 'spatial_remember', 'spatial_recall') and 'observation_path' not in arguments:
+                        if not getattr(rollout, 'observation_path', None):
+                            raise InputError('Spatial tools require a current observation.')
+                        arguments = dict(arguments, observation_path=str(rollout.observation_path))
+                    schema = getattr(self, 'tool_schemas', {}).get(name)
+                    if schema:
+                        missing = set(schema.get('required', ())).difference(arguments)
+                        extra = set(arguments).difference(schema['properties'])
+                        if missing or (extra and schema.get('additionalProperties') is False):
+                            raise InputError(f'Invalid {name} fields: missing={sorted(missing)}, unexpected={sorted(extra)}')
                     packet = handlers[name](**arguments)
-                    if spatial is not None and name in ('robodojo_start', 'robodojo_execute') and 'current_eef' in packet:
+                    if spatial is not None and name in ('robodojo_start', 'robodojo_execute','wall_review_projection') and 'current_eef' in packet:
                         # A reporting failure after an acknowledged action must never be
                         # reported as a safe-to-retry action rejection.
                         try:
@@ -546,6 +624,7 @@ class CodexPolicy:
                     if getattr(rollout, 'obs', None) is not None:
                         packet = dict(packet, grasp_feedback=grasp_teacher_packet(rollout.obs))
                 write_json(self.workspace/f'call_{call_index:04d}_result.json', packet)
+                packet = self.review_packet(packet)
                 if getattr(self, 'dialogue_path', None):
                     append_dialogue(self.dialogue_path, dict(role='assistant_tool_call',
                         step_id=rollout.tick, **audit))

@@ -18,7 +18,7 @@ REVISION = '39fa65b9c9e95b0316db0fc9dbe41211e3a0d4cc'
 METADATA = dict(backend='WALL-OSS/native-EEF', config='wall_oss_lite_robodojo',
     checkpoint=CHECKPOINT, checkpoint_sha256=SHA256, source_revision=REVISION,
     action_horizon=32, action_dim=16, action_type='absolute_eef_wxyz',
-    student_max_steps=16, correction_max_steps=30, memory_max_advance=30)
+    student_max_steps=32, correction_max_steps=32, memory_max_advance=32)
 
 
 class Engine:
@@ -31,9 +31,9 @@ class Engine:
             raise ValueError('Set PRIORA_WALL_CHECKPOINT to the pinned WALL RoboDojo checkpoint')
         torch.manual_seed(0); torch.cuda.manual_seed_all(0)
         # replan_steps controls protocol advance validation. WALL execution stays
-        # at <=16; allow the existing GPT correction budget of <=30 between reads.
+        # and GPT correction each allow the full 32-control horizon.
         config = RoboDojoPolicyConfig(checkpoint_path=CHECKPOINT, norm_key='ex_normal',
-            model_device='cuda:0', replan_steps=30, action_chunk_length=32, image_resize='serving')
+            model_device='cuda:0', replan_steps=32, action_chunk_length=32, image_resize='serving')
         self.policy = KeyframeMemoryRoboDojoPolicy(config)
         model = self.policy.model.model
         assert model.get_output_embeddings().weight.data_ptr() == model.get_input_embeddings().weight.data_ptr()
@@ -56,6 +56,26 @@ class Engine:
             if op == 'close':
                 self.sessions.pop(key, None)
                 return dict(closed=True)
+            if op == 'observe_history':
+                # Ingest acknowledged camera frames during a long GPT correction.
+                # No policy forward, keyframe selection, or sampling RNG advance.
+                s = self.sessions[key]
+                begin = args['after']
+                frames = args['frames']
+                end = args['until']
+                if s['tick'] == end and s.get('observed_from') == begin:
+                    return dict(step_id=end)
+                if (s['tick'] != begin or not begin < end <= begin+32
+                        or [f['sim_frame'] for f in frames] != list(range(begin+1, end+1))):
+                    raise ValueError('Non-contiguous WALL observation history')
+                for frame in frames:
+                    s['frames'][frame['sim_frame']] = frame['face_view']
+                s['state'] = dict(s['state'], prev_sim_frame=end)
+                oldest = end-self.policy.memory_config.ring_span
+                retain = set(s['state']['mem_frame_ids'])
+                s['frames'] = {i:v for i,v in s['frames'].items() if i >= oldest or i in retain}
+                s.update(tick=end, prior=None, observed_from=begin)
+                return dict(step_id=end)
             if op != 'infer':
                 raise ValueError('Unknown WALL operation')
             s = self.sessions[key]; tick = args['tick']; obs = args['observation']
@@ -84,7 +104,7 @@ class Engine:
                 a['right_ee_pose'],a['right_ee_joint_state']] for a in result['actions']],np.float32)
             if actions.shape != (32,16) or not np.isfinite(actions).all():
                 raise ValueError('Invalid native WALL proposal')
-            s.update(prior=state, state=result['kfmem_state'], tick=tick)
+            s.update(prior=state, state=result['kfmem_state'], tick=tick, observed_from=None)
             needed = set(range(oldest,tick+1)) | set(state['mem_frame_ids']) | set(s['state']['mem_frame_ids'])
             s['frames'] = {i:v for i,v in s['frames'].items() if i in needed}
             memory = {k:v for k,v in s['state'].items() if k != 'rng_state'}

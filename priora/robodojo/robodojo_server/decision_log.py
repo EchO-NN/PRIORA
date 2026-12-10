@@ -9,7 +9,7 @@ from ..io import write_json
 
 
 def decision_event(*, episode_id, step_id, decision, prediction_id, response,
-                   origin='robodojo_server'):
+                   origin='robodojo_server', student_horizon=50):
     mode = response['mode']
     return dict(schema='robodojo_rollout.codex_decision.v1', event='codex_decision',
         recorded_at=datetime.now(timezone.utc).isoformat(), origin=origin,
@@ -19,7 +19,7 @@ def decision_event(*, episode_id, step_id, decision, prediction_id, response,
         requested_steps=response['steps'],
         evaluation_method=response.get('evaluation_method', 'wall_plus_gpt'),
         codex_override=mode in ('edit', 'eef') and response.get('evaluation_method') != 'gpt_only',
-        prefix_only=mode == 'student' and response['steps'] < 50,
+        prefix_only=mode == 'student' and response['steps'] < student_horizon,
         numeric_action_changed=None, response=response)
 
 
@@ -39,7 +39,8 @@ def record_decision(session, args):
     if not isinstance(response.get('reason'), str) or not response['reason'].strip():
         raise ValueError('Codex reason is required')
     event = decision_event(episode_id=session.episode_id, step_id=session.step_id,
-        decision=decision, prediction_id=args['prediction_id'], response=response)
+        decision=decision, prediction_id=args['prediction_id'], response=response,
+        student_horizon=getattr(session, 'metadata', {}).get('student_action_horizon', 50))
     path = session.episode_dir/'codex_decisions'/f'{decision:03d}.json'
     if path.exists():
         raise ValueError('Refusing to overwrite an existing decision')
@@ -61,7 +62,8 @@ def mirror_available(controller, seen):
         response = json.loads(path.read_text())
         event = decision_event(episode_id=request['episode_id'], step_id=request['step_id'],
             decision=decision, prediction_id=request['prediction_id'], response=response,
-            origin='controller_record_mirror')
+            origin='controller_record_mirror',
+            student_horizon=request.get('action_diagnostics', {}).get('native_action_horizon', 50))
         event['status'] = 'controller_response_observed_not_server_receipt_or_execution_ack'
         emit(dict(event, response_path=str(path)))
         seen.add(path.name)
