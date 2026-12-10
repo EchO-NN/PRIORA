@@ -4,7 +4,7 @@ When a generalist model can issue robot actions itself, what does a policy train
 
 [Project page and episode replays](https://echo-nn.github.io/PRIORA/) · [Agent architecture](docs/architecture.md) · [Run a task](docs/reproduction.md#run-a-task) · [Installation](docs/reproduction.md) · [Evaluation panels](docs/evaluation.md)
 
-[![PRIORA pipeline showing action proposal, evidence preparation, and monitoring and execution.](website/assets/priora-pipeline.png)](https://echo-nn.github.io/PRIORA/assets/priora-pipeline.svg)
+[![PRIORA pipeline showing action proposal, evidence preparation, and the agent loop.](website/assets/priora-pipeline.png)](https://echo-nn.github.io/PRIORA/assets/priora-pipeline.svg)
 
 **Jev progress supervisor.** The [4 Hz progress controller and run guide](https://github.com/EchO-NN/PRIORA/blob/jev-progress/docs/jev-progress.md) are available on the `jev-progress` branch. GPT defines observable milestones, Jev screens WALL proposals, and GPT reviews flagged actions. The table below reports the original WALL + GPT evaluation.
 
