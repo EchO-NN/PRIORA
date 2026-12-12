@@ -1,0 +1,67 @@
+{
+  "date": "13 December 2026",
+  "overall": {
+    "episodes": 210,
+    "successes": 181,
+    "success_pct": 86.19048,
+    "mean_score": 89.95238
+  },
+  "excluding_open": {
+    "episodes": 170,
+    "successes": 154,
+    "success_pct": 90.58824,
+    "mean_score": 93.17647
+  },
+  "five_dimension_mean": {
+    "success_pct": 85.33333,
+    "mean_score": 89.28333
+  },
+  "dimensions": {
+    "Generalization": {
+      "episodes": 60,
+      "successes": 59,
+      "success_pct": 98.33333,
+      "mean_score": 98.33333
+    },
+    "Precision": {
+      "episodes": 40,
+      "successes": 34,
+      "success_pct": 85.0,
+      "mean_score": 88.875
+    },
+    "Long-Horizon": {
+      "episodes": 40,
+      "successes": 33,
+      "success_pct": 82.5,
+      "mean_score": 89.625
+    },
+    "Memory": {
+      "episodes": 30,
+      "successes": 28,
+      "success_pct": 93.33333,
+      "mean_score": 93.33333
+    },
+    "Open": {
+      "episodes": 40,
+      "successes": 27,
+      "success_pct": 67.5,
+      "mean_score": 76.25
+    }
+  },
+  "original": {
+    "episodes": 210,
+    "successes": 175,
+    "success_pct": 83.33333,
+    "mean_score": 87.38095
+  },
+  "executed_chunks": {
+    "wall": 4072,
+    "eef": 1699,
+    "edit": 273
+  },
+  "steps": {
+    "wall": 92016,
+    "eef": 29912,
+    "edit": 3680
+  }
+}
