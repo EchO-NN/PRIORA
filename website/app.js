@@ -289,7 +289,7 @@ const otherAgentRuns = [
   },
   {
     name: 'Agent-as-Policy',
-    runs: [{ model: astra, score: 63.63, runtime: 8.6, approximate: true, timePosition: 'above-right', zoomPosition: 'below' }],
+    runs: [{ model: astra, score: 63.63, runtime: 8.6, approximate: true, timePosition: 'callout', zoomPosition: 'below' }],
     url: 'https://yifank.github.io/post-astra-robotics/',
     timeNote: 'Figure 7 reports about 8.6 minutes of wall time per episode across the 2,100 seed-0 episodes. The released logs exclude simulator startup.',
     scoreUrl: 'https://huggingface.co/datasets/Agent-as-Policy/agent-as-policy-sim/blob/robodojo-seed0-v1/results/seed0/_summary.md',
@@ -333,7 +333,7 @@ const timingStudies = [
   {
     name: 'Kinex',
     runs: [
-      { model: 'GPT-6.2 Astra', score: 67.916667, runtime: 10.304474, timePosition: 'above-right', zoomPosition: 'above' },
+      { model: 'GPT-6.2 Astra', score: 67.916667, runtime: 10.304474, timePosition: 'above' },
       { model: astra, score: 46.375, runtime: 9.993691, timePosition: 'right', zoomPosition: 'below' },
     ],
     url: 'https://huggingface.co/datasets/stacx-lab/kinex-benchmark-robodojo-robocasa/blob/main/v10/robodojo-v114-seed0/presentation/data.json',
@@ -356,7 +356,7 @@ const timingStudies = [
   aogDevelopment('PhysicalRSI 1.0', 60.1, 36.37, 'above', true),
   {
     name: 'Astra (Zhou et al.)', label: 'Astra · Zhou',
-    runs: [{ model: astra, score: 35.17, runtime: 28.43, timePosition: 'right', zoomPosition: 'left' }],
+    runs: [{ model: astra, score: 35.17, runtime: 28.43, timePosition: 'below', zoomPosition: 'left' }],
     url: 'https://arxiv.org/html/2610.28259v1',
     timeNote: 'Zhou et al. report the RoboDojo score in Figure 8e and the average execution time in Figure 15. Their evaluation covers 42 tasks with 10 trials each.',
   },
