@@ -22,14 +22,14 @@ from .waypoint_guard import verify_report
 from .debug_recorder import DebugVideoRecorder
 from .decision_log import decision_event, emit
 from .proposal_diagnostics import action_diagnostics
-from ..rgbd import main_camera_input, depth_artifact, depth_cameras, depth_key, sensor_input_note
+from ..grounding import MODEL
+from ..rgbd import main_camera_input
 from ..pi05_server.gripper_hold import GripperHold
 from ..execution_limits import HYBRID_STEP_LIMITS
 from ..grasp_feedback import teacher_packet as grasp_teacher_packet
 from ..camera_intrinsics import from_observation, key as intrinsic_key, INTRINSICS_NOTE
 from ..camera_geometry import (from_observation as geometry_from_observation,
                                OBSERVATION_KEYS as GEOMETRY_KEYS, VERSION as GEOMETRY_VERSION)
-from ..dense_geometry import write_dense_geometry
 from .active_view import reject_active_view
 
 
@@ -110,11 +110,11 @@ class RoboDojoTools:
         return [{arm: bool(row[i*7+6] < .5) for i, arm in enumerate(ARMS)} for row in executed]
 
     def __init__(self, output, task, student, *, sim_port=19113, seed=0,
-                 max_decisions=180, prompt_sha256='', rpc_factory=RPCClient):
+                 max_decisions=180, prompt_sha256='', rpc_factory=RPCClient, audit_dir=None):
         self.output = Path(output).resolve()
+        self.audit_dir = Path(audit_dir).resolve() if audit_dir is not None else self.output
         self.main_camera_input = main_camera_input()
-        if depth_cameras():
-            self.observation_keys = (*self.observation_keys, *(depth_key(c) for c in depth_cameras()))
+
         self.task, self.student = task, student
         self.gripper_hold = GripperHold.from_env()
         self.sim_port, self.seed = sim_port, seed
@@ -180,27 +180,21 @@ class RoboDojoTools:
         np.savez_compressed(directory/'observation.npz', **{
             k: self.obs[k] for k in (*self.observation_keys, *(intrinsic_key(c) for c in calibration),
                                    *(GEOMETRY_KEYS if geometry else ()))})
-        dense = (write_dense_geometry(directory, self.obs, calibration, geometry)
-                 if geometry and all(depth_key(c) in self.obs for c in self.camera_keys) else {})
         images = []
         for camera in self.camera_keys:
             path = directory/f'{camera}.png'
             Image.fromarray(self.obs[camera]).save(path)
             images.append(dict(camera=camera, path=str(path)))
-            if camera in depth_cameras():
-                images.append(depth_artifact(self.obs[depth_key(camera)], directory, camera))
         if calibration:
             for item in images:
                 camera = item.get('paired_rgb_camera', item['camera'])
                 item['camera_intrinsics'] = calibration[camera]
                 if geometry:
                     item['camera_geometry'] = geometry['cameras'][camera]
-                if dense:
-                    item['dense_geometry'] = dense[camera]
         self.observation_path = directory/'observation.json'
         packet = dict(episode_id=self.episode, step_id=self.tick, task=self.task,
             max_episode_steps=self.meta['max_episode_steps'],
-            instruction=self.obs['instruction'], remaining_steps=self.obs['remaining_steps'],
+            instruction=self.obs.get('detailed_instruction', self.obs['instruction']), remaining_steps=self.obs['remaining_steps'],
             require_native_termination=self.require_native_termination,
             current_state=self.obs['states'].tolist(), images=images,
             current_eef=self.current_eef(), robot_profile=self.profile,
@@ -209,21 +203,15 @@ class RoboDojoTools:
             previous_result=self.history[-1] if self.history else None,
             counters=dict(self.counters), result=result, rollout_finished=self.phase == 'done',
             next_call=self.next_call())
+        if self.meta.get('pixel_depth') == MODEL:
+            packet['pixel_depth'] = MODEL
         self.observation_packet = packet
         packet['grasp_feedback'] = grasp_teacher_packet(self.obs)
-        if 'grasp_feedback_json' in self.obs:
-            feedback_path = directory/'grasp_feedback.json'
-            feedback_path.write_text(str(self.obs['grasp_feedback_json']))
-            packet['grasp_feedback']['raw_path'] = str(feedback_path)
         if calibration:
             packet['camera_intrinsics'] = calibration
             packet['camera_intrinsics_note'] = INTRINSICS_NOTE
         if geometry:
             packet['camera_geometry'] = geometry
-        if dense:
-            packet['dense_geometry'] = dense
-        if depth_cameras():
-            packet['sensor_input_note'] = sensor_input_note()
         write_json(self.observation_path, packet)
         return packet
 
@@ -231,8 +219,11 @@ class RoboDojoTools:
         directory = self._check('robodojo_start', arguments)
         self.sim = self.rpc_factory('127.0.0.1', self.sim_port, timeout=600)
         self.meta = self.sim.request('metadata')
-        if depth_cameras() and self.meta.get('main_camera_input') != self.main_camera_input:
-            raise RuntimeError('Teacher requests RGBD but simulator is not capturing depth')
+        if (self.meta.get('main_camera_input', 'rgb') != 'rgb'
+                or self.meta.get('pixel_depth', MODEL) != MODEL
+                or self.meta.get('provides_measured_grasp_feedback')
+                or self.meta.get('provides_recorded_rgbd')):
+            raise RuntimeError('Expected the RGB simulator with opening-only monitoring and on-demand FT7 grounding')
         if self.meta['task'] != self.task:
             raise RuntimeError('Launched RoboDojo task differs from requested task')
         identity = self.student.metadata['checkpoint_sha256']
@@ -282,7 +273,7 @@ class RoboDojoTools:
             require_native_termination=self.require_native_termination,
             training_steps=0, training_bundle_ready=False)
         self.run['pi05_gripper_policy'] = self.gripper_hold.metadata()
-        write_json(self.output/'run.json', self.run)
+        write_json(self.audit_dir/'run.json', self.run)
         write_json(self.output/'history.json', self.history)
         self.phase = 'infer'
         return self._observation(directory)
@@ -318,7 +309,7 @@ class RoboDojoTools:
             execution_step_limits=self.execution_step_limits(),
             eef_waypoint_protocol='eef_waypoints_v1',
             eef_reachability_protocol='eef_reachability_v1',
-            gate_instruction=GATE_INSTRUCTION, task=self.task, instruction=self.obs['instruction'],
+            gate_instruction=GATE_INSTRUCTION, task=self.task, instruction=self.obs.get('detailed_instruction', self.obs['instruction']),
             sim_time_s=self.tick*self.meta['control_dt'],
             max_episode_steps=self.meta['max_episode_steps'],
             remaining_steps=self.obs['remaining_steps'],
@@ -333,15 +324,11 @@ class RoboDojoTools:
             previous_observation=previous_observation(self.preceding, self.history[-1]) if self.history else None,
             previous_result=self.history[-1] if self.history else None,
             counters=dict(self.counters), **self.prediction)
-        if depth_cameras():
-            self.request['sensor_input_note'] = sensor_input_note()
         if self.observation_packet.get('camera_intrinsics'):
             self.request['camera_intrinsics'] = self.observation_packet['camera_intrinsics']
             self.request['camera_intrinsics_note'] = INTRINSICS_NOTE
         if self.observation_packet.get('camera_geometry'):
             self.request['camera_geometry'] = self.observation_packet['camera_geometry']
-        if self.observation_packet.get('dense_geometry'):
-            self.request['dense_geometry'] = self.observation_packet['dense_geometry']
         write_json(self.output/f'request_{decision:03d}.json', self.request)
         self.phase = 'execute'
         # The correction gate is in the persistent workspace.
@@ -512,9 +499,8 @@ class RoboDojoTools:
             coverage = {}
             for row in valid:
                 for arm, channels in row.get('grasp_supervision', {}).get('coverage', {}).items():
-                    counts = coverage.setdefault(arm, dict(closed_steps=0, force_steps=0, width_steps=0))
+                    counts = coverage.setdefault(arm, dict(closed_steps=0, width_steps=0))
                     counts['closed_steps'] += 1
-                    counts['force_steps'] += int(channels['force'])
                     counts['width_steps'] += int(channels['width'])
             record['grasp_sensor_coverage'] = coverage
         if result.get('handover_block'):
@@ -580,8 +566,13 @@ class RoboDojoTools:
                      history_path=str(self.output/'history.json'),
                      debug_video_path=str(self.recorder.output/'debug_rollout.mp4'),
                      debug_video_manifest=str(self.recorder.output/'manifest.json'))
-        write_json(self.output/'result.json', final)
-        return final
+        write_json(self.audit_dir/'result.json', final)
+        # Only public outcome fields can enter observations, tool replies and history.
+        public = ('episode_id', 'step_id', 'success', 'terminated', 'truncated',
+                  'video_frames', 'control_dt', 'reason', 'complete', 'wall_seconds',
+                  'student_steps', 'edited_steps', 'recovery_steps', 'predictions',
+                  'decisions', 'context_version', 'training_bundle_ready', 'history_path')
+        return {key: final[key] for key in public if key in final}
 
     def close(self):
         try:

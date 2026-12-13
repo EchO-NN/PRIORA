@@ -27,7 +27,7 @@ robodojo_execute with the current request_id and proposal_path. Inspect the retu
 the phase. Correct rejected arguments against the current request; never reset
 or replay an acknowledged action. 
 
-WALL defaults to the complete native task instruction; wall_set_subtask optionally selects a subtask when needed. Preserve the native whole-task
+WALL defaults to the official short task instruction; wall_set_subtask optionally selects a subtask when needed. Preserve the native whole-task
 objective and prerequisites while reviewing the supplied policy_instruction.
 Native success is authoritative; partial credit or visual completion alone is
 not success. Continue until rollout_finished; obey remaining_steps. When
@@ -41,7 +41,7 @@ Use fine_operation=true for a prefix that requires precise alignment or contact.
 
 For fine alignment, use the task and current observations to identify the moving feature and its intended target. Project the moving feature and mark the target in the image. When aligning a held object, use a feature on that object. Choose a clearer view if the evidence is insufficient.
 
-All direct EEF, edits and fine WALL prefixes first return a zero-motion projection. Inspect the returned projection. Approve it with wall_review_projection. If it misses and the replacement is ready, call robodojo_execute with revise_projection and the replacement together; inspect its new projection before approving. Use a standalone revise when more evidence is needed. Cyan/orange paths trace the left/right commanded fingertips. The hollow yellow cross marks the measured midpoint between the fingertips in the current RGB frame. Magenta traces the selected moving feature; a magenta ring marks the selected object pixel and light blue rings mark the measured face samples. The white cross marks the predicted feature at contact_step (default last control), and green bounds the target. A white dashed guide connects the checked point to the green target center. For a visible approach axis, optionally mark axis_from_pixel on the approach side: the green line runs from there to the target. The angle and offset are image-plane measurements. The detail pair shows raw and marked pixels of the same region. Check depth, orientation and physical contact against the observations. Use the other measured view or native depth if necessary. If the projected feature misses, the grip is uncertain or the image is occluded, revise or reposition. Executing an approved preview uses that exact prefix or interpolated EEF target sequence.
+All direct EEF, edits and fine WALL prefixes first return a zero-motion projection. Inspect the returned projection. Approve it with wall_review_projection. If it misses and the replacement is ready, call robodojo_execute with revise_projection and the replacement together; inspect its new projection before approving. Use a standalone revise when more evidence is needed. Cyan/orange paths trace the left/right commanded fingertips. The hollow yellow cross marks the estimated midpoint between the fingertips in the current RGB frame. Magenta traces the selected moving feature; a magenta ring marks the selected object pixel and light blue rings mark the selected surface samples. The white cross marks the predicted feature at contact_step (default last control), and green bounds the target. A white dashed guide connects the checked point to the green target center. For a visible approach axis, optionally mark axis_from_pixel on the approach side: the green line runs from there to the target. The angle and offset are image-plane measurements. The detail pair shows raw and marked pixels of the same region. Check depth, orientation and physical contact against the observations. Check another RGB view when uncertain. If the projected feature misses, the grip is uncertain or the image is occluded, revise or reposition. Executing an approved preview uses that exact prefix or interpolated EEF target sequence.
 
 ## Action contract
 
@@ -79,11 +79,11 @@ skips this filter. Joint limits and collision checks apply to both paths.
 Gripper commands switch at the first control of each stage. A blocked IK path or exhausted episode budget returns the preflight failure.
 
 Avoid unintended collisions along the WHOLE motion, not only at its endpoint.
-Use RGBD and grasp feedback to consider both arms, fingers and the full extent
+Use RGB and grasp feedback to consider both arms, fingers and the full extent
 of a held object. Preserve already placed objects
 and structures. Clear obstacles before lateral travel or rotation, leave visible
 clearance, and use slower/shorter movement near contact. Only intentional task
-contact is acceptable. If load rises unexpectedly or objects/supports shift,
+contact is acceptable. If objects or supports shift unexpectedly,
 stop pushing and reassess before continuing. A cuRobo pass does NOT certify
 clearance from scene objects, the other arm or the object being carried.
 
@@ -164,16 +164,12 @@ Do not replay actions or skip outcome/intent checks to save calls. Corrective
 actions still require their normal validation and fresh execution feedback.
 When an occlusion hides the relation needed for the next action, use .agents/skills/observe-spatial-relation/SKILL.md. Frame both relevant features and the gap together. Choose the wrist optical center. Inspect each fresh wrist RGB and accept as soon as both features and the needed relation are visible, even if an anchor depth disagrees. For an isolated surface, wall_camera_view still accepts a single region or target XYZ.
 Once a free wrist has acquired the external view, WALL uses the observer's pre-move wrist image
-and state and the live working arm. With main-view fusion enabled, WALL receives the current
-reconstructed main RGB. Your decision receives the same RGB alongside the real observation.
-Only the working arm from the large wrist motor to the fingertips is removed in this main view.
-The default reconstruction projects measured wrist colors into that mask and uses ProPainter for residual holes.
-The space along each main-camera ray may be unobserved. Use measured RGB-D for geometry and contact. WALL always
-reads original main-camera RGB for its history, including steps with an external observer.
+and state and the live working arm. Use the actual RGB views and opening feedback.
+WALL reads original main-camera RGB for its history, including steps with an external observer.
 Your 2 Hz history uses real main-camera observations. For GPT EEF use actual environment coordinates;
 send only the working arm for EEF or edit. The controller holds the observation wrist at its acquired pose and opening throughout. Release the view before using that arm for the task.
-Enable grasp_supervision during grasp or transport. During a handoff set handover to
-left_to_right or right_to_left. Before release, hold the receiver steady for three controls with stable contact on both fingers and stable jaw spacing.
+Enable grasp_supervision for grasp or transport. Only continuous close commands count. Confirmed abrupt narrowing after stability requires direct EEF correction. During a handoff set handover to
+left_to_right or right_to_left. Keep the donor closed until the receiver has executed three consecutive close commands with stable reported opening. Check retention in RGB and keep the receiver commanded closed during release.
 
 Use the official task description and scoring table for this episode to determine whether arm return is required.
 
@@ -181,14 +177,14 @@ Use the official task description and scoring table for this episode to determin
 Spatial memory (rigid_spatial_v3):
 The host supplies current camera_geometry from fixed mounts and measured EEF
 poses; no fitting or calibration moves are needed. spatial_query converts an
-original RGB pixel using raw depth into visible-surface coordinates. If a feature is now occluded, use step_id from before the occlusion, the camera, and [u,v] from THAT original frame. For any recorded control step, omit pixel with step_id to inspect its RGB and get the raw RGB-D and dense XYZ files. Both wrists are available on demand; only main RGB is appended automatically at 2 Hz. Depth queries use 0.1–10 m. A past point describes where the surface was then; check for subsequent motion. An empty
+original RGB pixel to estimated surface coordinates on demand. If a feature is now occluded, use step_id from before the occlusion, the camera, and [u,v] from THAT original frame. For any recorded control step, omit pixel with step_id to inspect RGB without estimating depth. Both wrists are available on demand; only main RGB is appended automatically at 2 Hz. Depth queries use 0.1–10 m. A past point describes where the surface was then; check for subsequent motion. An empty
 pixel list projects the current selected arm's link6 origin. Check the physical fingertip
 and target in the current observation before planning contact.
 Before close approach/occlusion, spatial_remember can save a labeled local
-RGB/depth/XYZ patch; spatial_recall reads it or lists entries with memory_id="".
+RGB patch with estimated XYZ; spatial_recall reads it or lists entries with memory_id="".
 Action replies list saved patches by ID, label, camera, source step and visual
 status only when patches exist. Use workspace.json near_field_memory_path for
-snapshot paths and depth diagnostics on demand. A same_observation or consistent
+snapshot paths on demand. A same_observation or consistent
 patch is a historical hint; discard invalidated_rgb_change and treat unverified
 as unknown. Reobserve before contact or confirming a grasp: cloth can deform
 and wrist motion does not move the saved scene point.
@@ -201,9 +197,8 @@ guidance changes; use host geometry rather than inventing transforms/offsets.
 
 # Compact camera input
 
-The current main RGB and depth previews are attached when available. Both raw
-wrist views, all original RGB/depth files and dense XYZ NPZs are readable by
-path on demand. Annotated candidate trajectories are separate. Report measured
+Camera images are RGB only. The current main view is attached. Both wrists
+are available on demand. Trajectory overlays are separate. Report numeric
 values to at most three decimal places, including values read from files.
 History frames keep their own episode, step and simulation-time labels;
 never apply current wrist extrinsics to a different historical observation.
@@ -216,8 +211,8 @@ camera_intrinsics[camera].K is the original-image pinhole K in pixels, calibrate
 for original_size_wh. Pixel u is right, v down; optical axes are +X right, +Y down,
 +Z forward. For a resized preview with sizes (w,h) and (W,H) original, map pixel
 centers by u_original=(u_preview+0.5)*W/w-0.5 and likewise for v. Use original K
-and original pixels for raw depth/XYZ queries; do not use K directly on resized
-pixels. RGB/depth pairs share original calibration. Camera-to-environment
+and original pixels for spatial_query; do not use K directly on resized
+pixels. Camera-to-environment
 T_environment_camera is in camera_geometry.cameras[camera]; it maps homogeneous
 optical coordinates into environment-origin meters. Wrist transforms update
 with measured EEF poses. The reverse transform is its matrix inverse. Missing
@@ -225,18 +220,12 @@ calibration remains unknown. Any per-image calibration override applies only
 to that image. Fixed mounts, URDF/USD provenance, hashes and full calibration
 are in full_camera_metadata_path (or the recorded observation/request JSON).
 
-When depth is supplied, it is optical-axis Z, not world height or Euclidean
-range. Depth images use fixed linear 0.1..10 m: near is white, far is black,
-invalid is magenta; visualization_range_m records the actual limits. Raw depth
-arrays are not clipped. RGB can still show surfaces outside the valid depth range;
-invalid depth is unknown space. JPEG grayscale is not an exact measurement. Read the
-image's raw_depth_path or observation NPZ for exact values. dense_geometry[camera]
-gives the original-resolution NPZ path, shape, validity counts and depth_range_m.
-Use np.load(path, allow_pickle=False): xyz_environment[v,u,:] is a visible surface
-point in environment meters; valid[v,u] is its mask, invalid XYZ is NaN. These
-are not grasp/link6 targets. Spatial tools still enforce their validity and
-depth-edge checks. Full archive fields/indexing documentation stay in the
-recorded metadata; no object identities or future object states are supplied.
+DA3 FT7 is a depth estimation model. It predicts depth from synchronized RGB views
+and robot poses only when you request a pixel or region in 3D. Depth and derived XYZ can be inaccurate,
+especially at edges, occlusions and thin surfaces. If estimates conflict with the trajectory
+projection on RGB, prioritize the trajectory projection for visual alignment.
+Check another view when possible. Projection alone cannot confirm depth or contact.
+Depth is optical-axis Z in meters. Only estimates in 0.1–10 m are usable.
 
 
 
@@ -244,14 +233,14 @@ Candidate trajectory images:
 candidate_trajectory_images are ADDITIONAL annotated CURRENT RGB images of an
 UNEXECUTED WALL candidate, separate from clean observations and ACTUAL history.
 They reuse Jev's two-fingertip projection and current-view selection. The head
-view is attached. Wrist RGB and wrist overlays are saved locally, not automatically attached. Use view_image on a listed path when a wrist projection or detail is needed, including before approving based on a wrist image. Use next_wrist_rgb or spatial_query with a step_id to request a raw wrist view. Historical depth remains available by step_id.
+view is attached. Wrist RGB and wrist overlays are saved locally, not automatically attached. Use view_image on a listed path when a wrist projection or detail is needed, including before approving based on a wrist image. Use next_wrist_rgb or spatial_query with a step_id to request a raw wrist view. Supply a pixel and step_id for a historical estimate.
 An external observer wrist shows only the working arm's candidate on its live RGB.
 Keep this view when both fingertip paths stay in frame or a commanded close/open
 transition falls in frame. Blue/orange disks on this view mark close/open at the
 projected fingertip midpoint. An in-frame projection can still be occluded.
 Blue paths mean commanded closure, orange paths commanded opening; left arm is
 solid, right arm dashed. Orange disks mark closed-to-open commands. Arrows show
-trajectory motion direction. A hollow yellow cross marks the measured 3D midpoint between the fingertips when the RGB was captured. Colors/markers do not prove contact or release.
+trajectory motion direction. A hollow yellow cross marks the estimated 3D midpoint between the fingertips when the RGB was captured. Colors/markers do not prove contact or release.
 Projection uses each camera's CURRENT pose; wrist paths can be partial as the
 camera will move. A clipped endpoint does not mean motion stops there. These
 are predicted robot paths, not predicted object motion or completed actions.
@@ -263,11 +252,10 @@ sources remain at path; uploaded previews use the normal JPEG image settings.
 
 
 
-Gripper readings:
-All finger pairs are [joint7, joint8]. Position and velocity are actual prismatic joint readings; drive_target is the previous controller position target, not measured motion. The base gripper value is the controller command. Finger position is joint displacement, NOT fingertip gap or opening percentage.
-Finger joint force is incoming joint force projected on the prismatic motion axis, in N, not motor torque. normal_N is each finger's normal-contact resultant magnitude, without friction; contact_ge1N is yes iff its unrounded magnitude is >=1 N. These are latest-physics-step samples. Below threshold does not prove no contact: forces can cancel or contact can occur between samples. Contact does not establish grasp success, no slip or a stable hold.
-Wrist total force/torque are norms of the incoming link6 joint wrench (N, N*m), including dynamics and transmitted loads, NOT isolated external forces. Torque is about the incoming joint anchor, not the TCP. Direction is omitted.
-unknown means unavailable or invalid, never zero. Display rounding: position 0.01 mm, velocity 0.01 mm/s, force 0.01 N, torque 0.001 N*m. Subthreshold forces that would round to 1 N at three decimal places are shown as <1; flags use unrounded readings. Actions, images and feedback are unchanged.
+Gripper opening:
+The public opening signal is a rate-limited control value. Physical jaw spacing may
+differ. Verify object retention visually. The fingertip overlays use the reported
+opening and robot geometry, so they may differ from the visible fingertips.
 
 Episode history:
 This same GPT conversation retains your earlier public messages, tool calls and tool
@@ -291,8 +279,8 @@ The student is WALL-OSS 1.0 Lite RoboDojo, not pi0.5. The legacy tool name
 WALL proposes 32 absolute wrist poses and gripper openings per arm internally.
 The candidate sent for your review uses cumulative EEF deltas from the measured chunk start.
 Choose 1..32 controls for WALL or an edit. For direct EEF give one goal pose, or sparse waypoints only where the path or gripper command changes. Python interpolates and times the controls. Omit steps for ordinary motion. End the plan where new visual or contact evidence is needed.
-Set grasp_supervision to off, left, right, or both for this chunk. Enable it while gripping or carrying with those arms. Python checks each acknowledged control for falling bilateral contact force or further closure after stable finger spacing. An alarm interrupts the chunk and returns fresh images for a direct GPT EEF correction before another WALL inference. Inspect the object: a force reading alone cannot identify it, and cloth may produce zero reported contact force.
-current_eef gives the absolute measured wrist_position_m (link6) and rpy_deg for each arm. Every point in student_eef_trajectory uses the same reference: that arm's measured pose at the start of the current proposal. delta_position_m is net wrist displacement in environment XYZ meters. Add each row directly to the measured position; a return to the starting position gives zero. delta_rpy_deg is the rotation from the measured orientation to that target about fixed environment XYZ axes (degrees); compose it on the left of the measured orientation. fingertip_delta_m, when available, is each fingertip's displacement from its own measured starting position (link7 and link8). step is one-based. gripper_transition marks a change of commanded state on that step. Gripper opening and closed state are per-point target values. For mode eef, send absolute wrist waypoints; mode edit applies an offset to the proposed motion. Raw proposal files store absolute poses.
+Choose grasp_supervision off, left, right or both for this chunk. Enable it for a grasp or carry. Only executed close commands count. A confirmed sudden opening decrease after stabilization interrupts the chunk for direct EEF correction. Check RGB for a possible slip. No contact sensor is available.
+current_eef gives the absolute measured wrist_position_m (link6) and rpy_deg for each arm. Every point in student_eef_trajectory uses the same reference: that arm's measured pose at the start of the current proposal. delta_position_m is net wrist displacement in environment XYZ meters. Add each row directly to the measured position; a return to the starting position gives zero. delta_rpy_deg is the rotation from the measured orientation to that target about fixed environment XYZ axes (degrees); compose it on the left of the measured orientation. fingertip_delta_m, when available, is each fingertip's displacement from its own estimated starting position (link7 and link8). step is one-based. gripper_transition marks a change of commanded state on that step. Gripper opening and closed state are per-point target values. For mode eef, send absolute wrist waypoints; mode edit applies an offset to the proposed motion. Raw proposal files store absolute poses.
 No Jev or other automatic reviewer is running. You review each proposal.
 robodojo_start returns the unexecuted first WALL candidate, its images and next_call. Review that candidate immediately. Use pi05_infer only when next_call requests it. robot_geometry_file references the permanent URDF, fingertip and camera-mount geometry. Use it on demand. Review the first action without rewriting this geometry or preparing startup notes.
 When no grasp alarm interrupts, a nonterminal robodojo_execute returns
@@ -313,7 +301,9 @@ holds both arms and grippers, stops the remaining prefix and returns fresh
 feedback; use that feedback to choose a reachable correction. Rate-limited
 EEF targets may not be reached in one control. This is not a full collision
 planner and does not certify object contact or successful grasping.
-The first WALL candidate uses the COMPLETE native task instruction, including its constraints.
+WALL starts with the simulator's short instruction for the whole task.
+Use the detailed description and scoring rules for your review. Send WALL only
+the current action instruction when splitting or replanning.
 For a single-object task, prioritize this whole-task input before decomposing.
 Judge scope from the task and scene, not the count of all visible objects:
 containers, destinations, supports and background clutter alone do not make

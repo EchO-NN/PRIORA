@@ -62,7 +62,11 @@ def sandbox(argv, workspace, env):
     clean.update(HOME='/home/agent', USER='agent', LOGNAME='agent', SHELL='/bin/bash',
                  PATH=python_path+':/usr/local/bin:/usr/bin:/bin', CODEX_HOME=str(private), TMPDIR='/tmp')
     with tempfile.TemporaryDirectory(prefix='priora-host-only-') as host_canary:
-        probe = ['sh', '-ec', 'test -d "$1" && test ! -e "$2"', 'sh', str(agent), host_canary]
+        # The controller's legacy audit links must be dangling inside Codex.
+        probe = ['sh', '-ec',
+                 'test -d "$1" && test ! -e "$2" && test ! -e "$3/scheduler" '
+                 '&& test ! -e "$3/layout.json" && test ! -e "$3/sim"',
+                 'sh', str(agent), host_canary, str(controller.parent)]
         subprocess.run([*args, '--', *probe], env=clean, check=True, timeout=15)
     (workspace/'isolation.json').write_text(json.dumps(dict(private_codex_home=True, controller=str(controller))))
     return [*args,'--',*argv], clean

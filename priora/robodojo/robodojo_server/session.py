@@ -12,11 +12,13 @@ from PIL import Image
 from ..io import write_json, require, sha256
 from ..robodojo_server.decision_log import record_decision
 from .kinematics import DualKinematics
-from ..rgbd import main_camera_input, measured_depth, depth_cameras, depth_key, depth_range
+from ..grounding import MODEL
+from ..rgbd import main_camera_input
 from ..execution_limits import STUDENT_MAX_STEPS
-from ..grasp_feedback import capture as capture_grasp_feedback, VERSION as GRASP_VERSION
+
 from ..teacher_history import EpisodeImageArchive, VERSION as HISTORY_VERSION, recorded_rgbd
-from ..camera_intrinsics import capture as capture_intrinsics, VERSION as INTRINSICS_VERSION
+from ..camera_intrinsics import (CAMERA_ALIASES, from_observation as intrinsics,
+                                 key as intrinsic_key, VERSION as INTRINSICS_VERSION)
 from ..camera_geometry import (from_environment_config, capture as capture_geometry,
                                VERSION as GEOMETRY_VERSION)
 
@@ -66,58 +68,54 @@ class RoboDojoSession:
             supports_eef_waypoint_reachability=True,
             provides_camera_intrinsics=True, camera_intrinsics_version=INTRINSICS_VERSION,
             provides_camera_geometry=True, camera_geometry_version=GEOMETRY_VERSION,
-            provides_measured_grasp_feedback=True, grasp_feedback_version=GRASP_VERSION,
+            provides_measured_grasp_feedback=False,
             provides_teacher_episode_history=True, teacher_history_version=HISTORY_VERSION,
-            provides_recorded_rgbd=True,
+            provides_recorded_rgbd=False, provides_recorded_rgb=True,
+            main_camera_input=self.main_camera_input,
+            pixel_depth=MODEL,
             teacher_history_hz=2, teacher_history_scope='whole_episode',
             cameras=list(CAMERAS), gripper_semantics='continuous_0_closed_1_open')
         # Our recorder owns exactly one frame per actual control ACK. Disable
         # only upstream duplicate video capture, not its native task checks.
         env._stream_vision = lambda *args, **kwargs: None
-        if depth_cameras():
-            self.metadata['main_camera_input'] = self.main_camera_input
-            self.metadata['depth_cameras'] = list(depth_cameras())
-            self.metadata['depth_visualization_range_m'] = list(depth_range())
-            self.metadata['depth_sensor'] = dict(camera='cam_high', units='meters',
-                field=depth_key('cam_high'), type='distance_to_image_plane', aligned_with_rgb=True)
 
     def _check_identity(self, episode_id, step_id):
         require(not self.poisoned and episode_id == self.episode_id and step_id == self.step_id,
                 'Stale episode/tick or uncertain simulator state')
 
     def _observe(self, record=False):
-        aliases = dict(cam_high=('cam_high', 'cam_head', 'head_camera', 'top_camera'),
-                       cam_left_wrist=('cam_left_wrist', 'left_camera'),
-                       cam_right_wrist=('cam_right_wrist', 'right_camera'))
         raw = self.env.get_obs()
+        # Keep the simulator's matched instruction pair separate at the source.
+        short = raw.get('instruction')
+        require(isinstance(short, str) and bool(short.strip()) and '## Scoring' not in short,
+                'Missing or invalid official short instruction for WALL')
+        detail = raw.get('extra_info', {}).get('detailed_instruction')
+        require(isinstance(detail, str) and bool(detail.strip()), 'Missing official detailed_instruction')
         state = raw['state']
         states = np.concatenate([np.r_[state[f'{arm}_arm_joint_state'], state[f'{arm}_ee_joint_state']]
                                  for arm in ('left', 'right')]).astype(np.float32)
         require(states.shape == (14,) and np.isfinite(states).all(), 'Invalid native dual-arm state')
-        images, depths = {}, {}
-        for key, names in aliases.items():
+        images, matrices = {}, {}
+        for key, names in CAMERA_ALIASES.items():
             source = next((n for n in names if n in raw['vision']), None)
             require(source is not None, f'Missing {key}; native cameras={list(raw["vision"])}')
-            images[key] = np.asarray(raw['vision'][source]['color'], np.uint8)[..., :3]
-            if key in depth_cameras():
-                depths[depth_key(key)] = measured_depth(raw['vision'][source], images[key].shape)
+            view = raw['vision'][source]
+            images[key] = np.asarray(view['color'], np.uint8)[..., :3]
+            k = np.asarray(view['intrinsic_matrix'], dtype=np.float64)
+            require(k.shape == (3, 3) and not np.allclose(k, np.eye(3)), 'Missing camera calibration')
+            matrices[intrinsic_key(key)] = k
         poses = np.asarray([state[f'{arm}_ee_pose'] for arm in ('left', 'right')], np.float32)
         self.obs = dict(**images, states=states, eef_positions=poses[:, :3],
-            eef_quaternions_wxyz=poses[:, 3:], instruction=raw['instruction'],
+            eef_quaternions_wxyz=poses[:, 3:], instruction=short, detailed_instruction=detail,
             remaining_steps=max(0, self.metadata['max_episode_steps']-self.step_id))
-        self.obs.update(depths)
-        self.obs['grasp_feedback_json'] = capture_grasp_feedback(self.env,
-            episode_id=self.episode_id, step_id=self.step_id,
-            control_dt=self.metadata['control_dt'])
-        intrinsic_arrays, intrinsic_descriptions = capture_intrinsics(self.env, images)
-        self.obs.update(intrinsic_arrays)
-        self.metadata['camera_intrinsics'] = intrinsic_descriptions
+        self.obs.update(matrices)
+        self.metadata['camera_intrinsics'] = intrinsics(self.obs, required=True)
         if self.metadata.get('provides_camera_geometry', False):
             geometry_arrays, _ = capture_geometry(
                 self.camera_calibration, poses[:, :3], poses[:, 3:])
             self.obs.update(geometry_arrays)
         if record:
-            self.teacher_history.capture(self.step_id, images['cam_high'], depths.get(depth_key('cam_high')))
+            self.teacher_history.capture(self.step_id, images['cam_high'])
             directory = self.episode_dir/'observations'
             directory.mkdir(exist_ok=True)
             np.savez_compressed(directory/f'{self.step_id:06d}.npz', **self.obs)
@@ -171,10 +169,10 @@ class RoboDojoSession:
             evaluation_case=self.evaluation_identity, fields=fingerprints,
             scope='Recorded RGB, proprio, robot EEF and instruction; not a complete physics state',
             bitwise_physics_reproducibility_guaranteed=False))
-        self.metadata['instruction'] = self.obs['instruction']
+        self.metadata['instruction'] = self.obs['detailed_instruction']
         identity = hashlib.sha256(self.obs['states'].tobytes()).hexdigest()
         result = dict(episode_id=self.episode_id, step_id=0, initial_state_hash=identity,
-            instruction=self.obs['instruction'], metadata=dict(self.metadata, layout_id=seed,
+            instruction=self.obs['detailed_instruction'], metadata=dict(self.metadata, layout_id=seed,
             eval_seed=getattr(self.env, 'eval_seed', None), evaluation_case=self.evaluation_identity,
             initial_state_hash_scope='robot_proprio_only_not_complete_scene',
             policy_version=policy_version, native_reset_settling_not_counted_as_policy_controls=True))
@@ -254,8 +252,9 @@ class RoboDojoSession:
         data = {k: v for k, v in args.items() if k not in ('episode_id', 'step_id')}
         if op == 'teacher_observation':
             return self.obs  # Cached exact post-ACK observation; no hidden step/render.
-        if op == 'recorded_rgbd':
-            return recorded_rgbd(self.episode_dir, self.step_id, data['source_step'], data['camera'])
+        if op in ('recorded_rgb', 'recorded_rgbd'):
+            return recorded_rgbd(self.episode_dir, self.step_id, data['source_step'], data['camera'],
+                                 rgb_only=op == 'recorded_rgb' or getattr(self, 'main_camera_input', None) == 'rgb')
         if op == 'teacher_history':
             require(data['through_step'] == self.step_id, 'History must end at current acknowledged step')
             return self.teacher_history.page(data['cursor'], self.step_id)

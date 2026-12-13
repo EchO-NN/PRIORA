@@ -1,7 +1,7 @@
 """Localize observable surfaces inside one or two same-step image regions."""
 import numpy as np
 from scipy.ndimage import label, maximum_filter
-from ..grasp_feedback import measured_finger_joints
+from ..grasp_feedback import estimated_finger_joints
 from ..io import InputError
 from .occlusion import _rays, rendered_robot_depth, robot_surfaces
 
@@ -34,7 +34,7 @@ def locate(obs, urdfs, episode, tick, camera, box, confirm_camera=None, confirm_
         rectangle(obs,confirm_camera,confirm_box)
         if confirm_camera==camera:
             raise InputError('Use a different camera for the confirming region.')
-    fingers=measured_finger_joints(obs,episode,tick)
+    fingers=estimated_finger_joints(obs)
     if not all(a in fingers for a in ('left','right')):
         return dict(candidates=[],status='robot_geometry_unavailable')
     surfaces=list(robot_surfaces(urdfs,obs,fingers))

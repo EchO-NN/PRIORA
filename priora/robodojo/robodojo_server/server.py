@@ -118,9 +118,6 @@ def main():
             if os.environ.get('WALL_NATIVE_IK_ONLY') == '1':
                 from ..wall_oss.ik_only import install as install_native_ik
                 print(json.dumps(dict(event='native_ik_configuration', **install_native_ik())), flush=True)
-        # JustRUA's opt-in spawn hook must precede robot creation/physics reset.
-        from ..grasp_feedback import install as install_grasp_feedback
-        grasp_setup = install_grasp_feedback()
         root = Path(ENV_CONFIG_PATH)
         evaluation = load_yaml(str(root/'arx_x5.yml'))
         evaluation.update(task_name=args.task, num_envs=1, device_id=0, eval_batch=False,
@@ -159,7 +156,6 @@ def main():
                     'Native SeedManager resolved a different layout')
         from ..io import write_json
         args.output.mkdir(parents=True, exist_ok=True)
-        write_json(args.output/'grasp_sensor_setup.json', grasp_setup)
         write_json(args.output/'resolved_config.json', OmegaConf.to_container(cfg, resolve=True))
         session = RoboDojoSession(env, args.output, args.task,
             evaluation_identity=selected['identity'] if evaluation_case else None)

@@ -4,6 +4,7 @@ import pytest
 from .occlusion import fuse
 from .client import WallTools
 from .view_tools import candidate_camera_poses, goal_point
+from ..io import InputError
 from ..robodojo_server.action_edit_kinematics import transform
 
 
@@ -241,12 +242,25 @@ def test_view_move_uses_camera_mount_and_metric_depth():
              cam_high_T_environment_camera=eye,cam_left_wrist_T_environment_camera=eye,
              cam_left_wrist_T_eef_camera=eye.copy())
     obs['cam_left_wrist_T_eef_camera'][0,3]=.04
-    point=goal_point(obs,[0,0],[])
+    obs['cam_high_intrinsics_K'][:2, 2] = [2, 2]
+    point=goal_point(obs,[2,2],[])
+    np.testing.assert_allclose(point, [0, 0, .5])
     pose=next(candidate_camera_poses(obs,'left',point))
     camera=transform(pose['position'],pose['quaternion_wxyz'])@obs['cam_left_wrist_T_eef_camera']
     ray=point-camera[:3,3];ray/=np.linalg.norm(ray)
     assert camera[:3,2]@ray>.999
     assert np.linalg.norm(camera[:3,3]-point) == pytest.approx(.35)
+
+
+def test_view_target_needs_a_continuous_depth_patch():
+    depth = np.full((5, 5), .5)
+    obs = dict(cam_high_depth_m=depth, cam_high_intrinsics_K=np.eye(3),
+               cam_high_T_environment_camera=np.eye(4))
+    with pytest.raises(InputError, match='Uncertain depth'):
+        goal_point(obs, [0, 0], [])
+    depth[1, 2] = .8
+    with pytest.raises(InputError, match='Uncertain depth'):
+        goal_point(obs, [2, 2], [])
 
 
 @pytest.mark.parametrize('arm', ['left', 'right'])
@@ -421,7 +435,7 @@ def test_camera_move_requires_current_frame_surface_evidence(monkeypatch):
     obs = dict(cam_left_wrist_intrinsics_K=k, cam_left_wrist_depth_m=d,
                cam_left_wrist_T_environment_camera=np.eye(4))
     robot_depth = np.full(d.shape, np.inf)
-    monkeypatch.setattr(vv, 'measured_finger_joints', lambda *_: {'left': {}, 'right': {}})
+    monkeypatch.setattr(vv, 'estimated_finger_joints', lambda *_: {'left': {}, 'right': {}})
     monkeypatch.setattr(vv, 'robot_surfaces', lambda *_: ())
     monkeypatch.setattr(vv, 'rendered_robot_depth', lambda _, K, t, size, **kwargs: robot_depth[:size[0], :size[1]])
     def inspect(point):
@@ -447,7 +461,7 @@ def test_relation_checks_both_real_surfaces_and_leaves_empty_gap_alone(monkeypat
         obs[cam+'_intrinsics_K'] = k
         obs[cam+'_depth_m'] = np.full((41,61), np.nan)
     features = [dict(name='edge', xyz=[-.04,0,.5]), dict(name='tip', xyz=[.04,0,.5])]
-    monkeypatch.setattr(vv,'measured_finger_joints',lambda *_: dict(left={},right={}))
+    monkeypatch.setattr(vv,'estimated_finger_joints',lambda *_: dict(left={},right={}))
     monkeypatch.setattr(vv,'robot_surfaces',lambda *_: ())
     monkeypatch.setattr(vv,'rendered_robot_depth',lambda _,K,t,shape,**kwargs: np.full(shape,np.inf))
     for arm in ('left','right'):
@@ -604,7 +618,7 @@ def test_near_field_finger_blocks_farther_feature_even_inside_frame(monkeypatch)
     K = np.array([[100.,0,50],[0,100.,50],[0,0,1.]])
     depth = np.full((101,101), .4)
     obs = {cam+'_intrinsics_K':K, cam+'_T_environment_camera':np.eye(4), cam+'_depth_m':depth}
-    monkeypatch.setattr(vv,'measured_finger_joints',lambda *_: dict(left={},right={}))
+    monkeypatch.setattr(vv,'estimated_finger_joints',lambda *_: dict(left={},right={}))
     monkeypatch.setattr(vv,'robot_surfaces',lambda *_: ())
     def gripper(surfaces,k,pose,shape,*,near):
         assert near < .08
@@ -713,7 +727,7 @@ def test_two_native_pixels_resolve_in_one_move_without_guessing_at_depth_edges()
     np.testing.assert_allclose([p['xyz'] for p in xyz], [[0,0,.5],[.225,0,.5]])
     assert measured_relation(obs, xyz) == xyz
     obs['cam_left_wrist_depth_m'][4,6] = .8
-    with pytest.raises(InputError, match='continuous measured surface'):
+    with pytest.raises(InputError, match='continuous estimated surface'):
         measured_relation(obs, pair)
 
 
@@ -729,7 +743,7 @@ def test_observer_fallback_checks_before_exactly_one_execution(tmp_path, monkeyp
     r = SimpleNamespace(episode='trial', tick=12, phase='execute', output=tmp_path,
         obs=obs, request={'request_id':'r'}, subtask='inspect', meta={},
         current_eef=lambda: {}, next_call=lambda: {'output_dir':'out'}, proposal_path='proposal')
-    monkeypatch.setattr(vt,'measurements',lambda *a: {side:(0,0,1) for side in vt.ARMS})
+    monkeypatch.setattr(vt,'measurements',lambda *a: {side:1 for side in vt.ARMS})
     tried=[]
     def plan(r, arm, target, points, args, center, source, commands, remaining):
         tried.append(center.copy())
