@@ -644,7 +644,17 @@ figcaption.axis-title { text-align: center; }
   color: var(--muted);
   border-left: 1px solid #ccd6e7;
 }
-#runtime-plot { height: 278px; }
+.runtime-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+}
+.runtime-head > div:first-child { flex: 1 1 490px; }
+.runtime-head p { margin-top: 6px; }
+#runtime-plot { height: 552px; }
+#runtime-table :is(th, td) { padding-block: 6px; }
 .score-tick, .agent-tick { position: absolute; }
 .score-tick {
   left: 0;
@@ -899,7 +909,7 @@ figcaption.axis-title { text-align: center; }
   .agent-sources dl { grid-template-columns: 1fr; gap: 3px; }
   .agent-sources dd { margin-bottom: 8px; }
   .agent-plot { margin: 14px 10px 37px 25px; font-size: .69rem; height: 385px; }
-  #runtime-plot { height: 300px; }
+  #runtime-plot { height: 492px; }
   .agent-point { width: 12px; height: 12px; }
   .agent-point::before { border-width: 1px; }
   .agent-marker { width: 8px; height: 8px; margin-right: 6px; }
