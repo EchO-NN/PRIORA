@@ -265,7 +265,7 @@ function manipISA(model, cps, successes, scores, labelPosition) {
 const otherAgentCosts = [
   {
     name: 'KARD', rsi: true,
-    runs: [{ model: astra, cost: (55 * 10 + 1643) / 270 + 0.0517 * 50, score: 87.60, labelPosition: 'right' }],
+    runs: [{ model: astra, cost: (55 * 10 + 1643) / 270 + 0.0517 * 50, score: 87.60, labelPosition: 'above-right' }],
     url: 'https://arxiv.org/html/2612.01893v1',
     note: 'KnowinAgent with RSI. Table 5 reports $1.53 at the authors’ rates. We reprice 55M uncached and 1,643M cached tokens across 270 episodes, plus 51.7k output tokens per episode, at standard rates.',
   },
@@ -288,7 +288,7 @@ const otherAgentCosts = [
   {
     name: 'uni-robot-agent',
     runs: [
-      { model: astra, cost: 21.292319, score: 51.90, labelPosition: 'below-left' },
+      { model: astra, cost: 21.292319, score: 51.90, labelPosition: 'above' },
       { model: 'Qwen3.8-Flash-Next', cost: 1.090718, score: 31.39, labelPosition: 'below-right' },
       { model: 'DeepSeek-V4.1-Flash', cost: 0.942606, score: 27.11, labelPosition: 'below-right' },
     ],
@@ -325,7 +325,7 @@ function costStudies() {
   const just = {
     name: 'JustRUA', lowerBound: true,
     runs: [{ model: astra, score: 49.84375, cost: ((input - cached) * 10 + cached + output * 50) / 1e6 / episodes,
-      labelPosition: 'above-left' }],
+      labelPosition: 'left' }],
     url: 'https://github.com/ZefanW/robodojo-l3-dashboard',
     note: 'P50_111 coordinate solving, 85 episodes. The recorded cache hits give a lower bound. ' +
       '20 attempts have no token counts. The paper’s $12.53 estimate covers only the first round and assumes full cache reuse.',
