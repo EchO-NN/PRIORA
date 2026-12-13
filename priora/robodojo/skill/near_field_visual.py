@@ -41,11 +41,11 @@ def compare_patch(rgb, xyz_environment, valid, *, current_rgb, current_depth_m,
     xyz = np.asarray(xyz_environment, dtype=float)
     mask = np.asarray(valid, dtype=bool)
     current = np.asarray(current_rgb)
-    depth = None if current_depth_m is None else np.asarray(current_depth_m, dtype=float)
+    depth = np.asarray(current_depth_m, dtype=float)
     if (old.ndim != 3 or old.shape[-1] != 3 or old.dtype != np.uint8
             or xyz.shape != old.shape or mask.shape != old.shape[:2]
             or current.ndim != 3 or current.shape[-1] != 3 or current.dtype != np.uint8
-            or (depth is not None and depth.shape != current.shape[:2])
+            or depth.shape != current.shape[:2]
             or type(source_step) is not int or type(current_step) is not int
             or not 0 <= source_step <= current_step):
         raise ValueError('Invalid RGB memory comparison geometry or observation identity')
@@ -77,7 +77,7 @@ def compare_patch(rgb, xyz_environment, valid, *, current_rgb, current_depth_m,
     projected = camera_points @ k.T
     uv = np.full((n, 2), np.nan)
     uv[positive] = projected[positive, :2]/projected[positive, 2:3]
-    height, width = current.shape[:2]
+    height, width = depth.shape
     inside = (positive & np.isfinite(uv).all(axis=1)
               & (uv[:, 0] >= 0) & (uv[:, 0] <= width-1)
               & (uv[:, 1] >= 0) & (uv[:, 1] <= height-1))
@@ -101,8 +101,7 @@ def compare_patch(rgb, xyz_environment, valid, *, current_rgb, current_depth_m,
     coords, depths, colors = coords[chosen], depths[chosen], colors[chosen]
     sample_uv, source_indices = sample_uv[chosen], source_indices[chosen]
     depth_coords = np.rint(sample_uv).astype(int)
-    observed_depth = (depth[depth_coords[:, 1], depth_coords[:, 0]]
-                      if depth is not None else np.full(len(depth_coords), np.nan))
+    observed_depth = depth[depth_coords[:, 1], depth_coords[:, 0]]
     depth_valid = np.isfinite(observed_depth) & (observed_depth >= .1) & (observed_depth <= 10.)
     occluded = depth_valid & (observed_depth < depths-OCCLUSION_MARGIN_M)
     visible = ~occluded

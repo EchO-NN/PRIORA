@@ -8,7 +8,7 @@ from scipy.ndimage import maximum_filter, minimum_filter
 from scipy.spatial.transform import Rotation
 
 from ..camera_geometry import pose_matrix
-from ..grasp_feedback import estimated_finger_joints
+from ..grasp_feedback import measured_finger_joints
 from ..robodojo_server.kinematics import ArmFK
 from .interarm import _origin
 from .ray_visibility import covered_rays, EPS
@@ -332,7 +332,7 @@ def _main_render_intrinsics(surfaces, k, camera, depth):
 def reconstruct(obs, urdfs, arm, episode, tick, *, verify_main_ray=False):
     if arm not in ARMS:
         raise ValueError('Expected the left or right observing arm')
-    fingers = estimated_finger_joints(obs)
+    fingers = measured_finger_joints(obs,episode,tick)
     if any(a not in fingers for a in ARMS):
         raise ValueError('Same-step measured finger travel is unavailable')
     target, protected = [], []

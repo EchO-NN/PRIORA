@@ -7,7 +7,6 @@ from scipy.spatial.transform import Rotation
 
 from ..camera_geometry import backproject
 from ..execution_limits import WALL_MAX_STEPS
-from ..grounding import MODEL, depths, pixel_observation
 from ..io import InputError,write_json
 from ..robodojo_server.action_edit_kinematics import pose, transform
 from .grasp_supervisor import measurements
@@ -41,12 +40,9 @@ def goal_point(obs, pixel, xyz):
     if (len(pixel)!=2 or any(type(i) is not int for i in pixel)
             or not (0<=pixel[0]<depth.shape[1] and 0<=pixel[1]<depth.shape[0])):
         raise InputError('Expected original main image pixel')
-    u, v = pixel
-    neighborhood = depth[v-1:v+2, u-1:u+2]
-    if (neighborhood.shape != (3,3) or not np.isfinite(neighborhood).all()
-            or neighborhood.min() < .1 or neighborhood.max() > 10 or np.ptp(neighborhood) > .02):
-        raise InputError('Uncertain depth near the chosen pixel. Check RGB and choose a continuous surface.')
-    z = float(depth[v,u])
+    z = float(depth[pixel[1],pixel[0]])
+    if not .1<=z<=10:
+        raise InputError('Selected pixel lacks valid depth; provide estimated target XYZ.')
     p = backproject(obs['cam_high_intrinsics_K'],pixel,z)
     main = obs['cam_high_T_environment_camera']
     return main[:3,:3]@p + main[:3,3]
@@ -262,8 +258,8 @@ def observer_waypoints(source, destination, arm, remaining_steps, *, control_dt=
 
 def eligible(r, arm):
     i=ARMS.index(arm)
-    cmd = measurements(r.obs).get(arm)
-    if cmd is None or cmd < .5:
+    force,_,cmd = measurements(r.obs,r.episode,r.tick).get(arm,(None,None,None))
+    if cmd is None or cmd<.5 or force is None or force>=1:
         return False
     if r.external and r.external['arm']==arm:
         return True
@@ -376,14 +372,14 @@ def measured_relation(obs, features):
             continue
         cam = feature.get('camera')
         if cam not in CAMERAS or cam+'_depth_m' not in obs:
-            raise InputError('Choose a current calibrated RGB camera for each feature pixel.')
+            raise InputError('Choose a current RGB-D camera for each feature pixel.')
         depth = obs[cam+'_depth_m']
         h, w = depth.shape[:2]
         u, v = pixels(feature.get('pixel'), (w,h), 2)
         patch = depth[v-1:v+2, u-1:u+2]
         if (patch.shape[:2] != (3,3) or not np.isfinite(patch).all()
                 or patch.min() < .1 or patch.max() > 10 or np.ptp(patch) > .02):
-            raise InputError(f'{cam} pixel {u},{v} lacks a continuous estimated surface. Choose a visible surface on that feature.')
+            raise InputError(f'{cam} pixel {u},{v} lacks a continuous measured surface. Choose a visible surface on that feature.')
         point = backproject(obs[cam+'_intrinsics_K'], [u,v], depth[v,u].item())
         camera = obs[cam+'_T_environment_camera']
         resolved.append(dict(name=feature.get('name'), xyz=(camera[:3,:3] @ point + camera[:3,3]).tolist()))
@@ -426,10 +422,7 @@ def view_tool(r, operation, arm=None, main_pixel=None, target_xyz=None, reason='
             raise InputError('Move with relation_features alone after locating both features.')
         if not r.meta.get('view_relation_version'):
             raise InputError('This simulator does not support two-feature wrist observations.')
-        needs_pixels = isinstance(relation_features, list) and any(
-            isinstance(f, dict) and 'pixel' in f for f in relation_features)
-        frame = pixel_observation(r, 'observer_features') if needs_pixels else r.obs
-        relation_features = measured_relation(frame, relation_features)
+        relation_features = measured_relation(r.obs, relation_features)
         points = relation_points(relation_features)
         relation_args = dict(relation_features=relation_features)
     if operation=='locate' or (operation=='move' and region):
@@ -441,11 +434,8 @@ def view_tool(r, operation, arm=None, main_pixel=None, target_xyz=None, reason='
                 raise InputError('Choose a distinct confirmation camera.')
         if main_pixel or target_xyz:
             raise InputError('Choose image regions or an explicit point.')
-        estimates = {}
-        if r.meta.get('pixel_depth') == MODEL:
-            estimates['ft7'] = depths(r, r.tick, r.obs, 'observer_region')
         located=r._rpc('wall_locate_region',camera=reference_camera,box=region,
-                       confirm_camera=confirm_camera,confirm_box=confirm_region,**estimates)
+                       confirm_camera=confirm_camera,confirm_box=confirm_region)
         selection=(r.episode,r.tick,reference_camera,tuple(region),confirm_camera,tuple(confirm_region or ()))
         stale=surface_id is not None and getattr(r,'located_surface_selection',None)!=selection
         if operation=='locate' or stale or (surface_id is None and located['status']!='single_surface'):
@@ -509,8 +499,7 @@ def view_tool(r, operation, arm=None, main_pixel=None, target_xyz=None, reason='
         raise InputError('Move requires observed occlusion, a current candidate and no pending grasp recovery')
     if (r.external and r.external['arm']!=arm) or not eligible(r,arm):
         raise InputError('Wrist must be free, open and stationary or returning home')
-    frame = pixel_observation(r, 'observer_target') if main_pixel and not target_xyz else r.obs
-    target = points.mean(axis=0) if points is not None else goal_point(frame,main_pixel,target_xyz)
+    target = points.mean(axis=0) if points is not None else goal_point(r.obs,main_pixel,target_xyz)
     try:
         center = np.asarray(camera_center_xyz, dtype=float)
     except (TypeError, ValueError) as exc:
@@ -523,7 +512,7 @@ def view_tool(r, operation, arm=None, main_pixel=None, target_xyz=None, reason='
     snapshot = r.external
     if snapshot is None:
         i = ARMS.index(arm)
-        opening = measurements(r.obs)[arm]
+        opening = measurements(r.obs,r.episode,r.tick)[arm][2]
         snapshot = dict(arm=arm,start=r.tick,rgb=r.obs[camera].copy(),opening=float(opening),
                         state=r.obs['states'][7*i:7*i+7].copy(),p=r.obs['eef_positions'][i].copy(),
                         q=r.obs['eef_quaternions_wxyz'][i].copy())
@@ -575,7 +564,7 @@ def _observer_plan(r, arm, target, points, relation_args, center, source, cmds, 
     camera_pose[:3,:3] = optical_rotation(yaw, np.arctan2(aim[2], np.linalg.norm(aim[:2])))
     proposed = pose(camera_pose @ np.linalg.inv(r.obs[cam+'_T_eef_camera']))
     dst={a:dict(position=source[a]['position'],quaternion_wxyz=source[a]['quaternion_wxyz'],
-                gripper_closed=bool(cmds[a]<.5)) for a in ARMS}
+                gripper_closed=bool(cmds[a][2]<.5)) for a in ARMS}
     dst[arm].update(proposed)
     nodes = observer_waypoints(source, dst, arm, remaining,
                                control_dt=r.meta['control_dt'] if timed_move else None,
@@ -619,8 +608,8 @@ def _observer_plan(r, arm, target, points, relation_args, center, source, cmds, 
 
 def _move_observer_once(r, arm, target, points, relation_args, reason, snapshot, center):
     source = r.current_eef()
-    cmds = measurements(r.obs)
-    if any(cmds.get(a) is None for a in ARMS):
+    cmds = measurements(r.obs,r.episode,r.tick)
+    if any(cmds.get(a,(None,None,None))[2] is None for a in ARMS):
         raise InputError('Cannot hold both gripper commands')
     remaining = int(r.obs['remaining_steps'])
     if remaining < 1:
@@ -648,7 +637,7 @@ def _move_observer_once(r, arm, target, points, relation_args, reason, snapshot,
     features = np.asarray([target]) if points is None else points
     steps = sum(node['steps'] for node in nodes)
     response=dict(mode='eef',observer_arm=arm,request_id=r.request['request_id'],steps=steps,target=dst,waypoints=nodes if len(nodes)>1 else [],
-        reason=reason,grasp_supervision=next((a for a in ARMS if a!=arm and cmds[a]<.5),'off'),
+        reason=reason,grasp_supervision=next((a for a in ARMS if a!=arm and cmds[a][2]<.5),'off'),
         assessment=dict(current_subgoal=r.subtask or r.obs['instruction'],
             execution_status='uncertain' if start else 'not_started',execution_evidence=reason,
             expected_next_intent='Inspect the occluded region',predicted_next_intent='Observe',
@@ -660,7 +649,7 @@ def _move_observer_once(r, arm, target, points, relation_args, reason, snapshot,
         r.pending_view['main_clearance_floor'] = scope['main_clearance_floor']
     r.request['host_view_move']=True
     r.request['host_observer_arm']=arm
-    r.view_openings={a:float(cmds[a]) for a in ARMS}
+    r.view_openings={a:float(cmds[a][2]) for a in ARMS}
     request=r.request
     try:
         result=r.execute_and_propose(proposal_path=str(r.proposal_path),

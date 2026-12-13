@@ -1,7 +1,7 @@
 """Wrist target acquisition from calibrated optics, robot geometry and measured depth."""
 import numpy as np
 from ..io import InputError
-from ..grasp_feedback import estimated_finger_joints
+from ..grasp_feedback import measured_finger_joints
 from .occlusion import robot_surfaces, rendered_robot_depth
 
 
@@ -104,17 +104,11 @@ def relation_framing(camera, intrinsic, shape, points):
                 region_offset_px=offsets[1].tolist(), center_offset=float(max(errors)))
 
 
-def image_shape(obs, camera):
-    if camera in obs:
-        return obs[camera].shape[:2]
-    return obs[camera+'_depth_m'].shape
-
-
 def relation_evidence(obs, arm, features, urdfs, episode, tick, *, measured):
     points = relation_points(features)
     cam = f'cam_{arm}_wrist'
     framing = relation_framing(obs[cam+'_T_environment_camera'], obs[cam+'_intrinsics_K'],
-                               image_shape(obs, cam), points)
+                               obs[cam+'_depth_m'].shape, points)
     evidence = [dict(name=f['name'], **target_evidence(obs, arm, point, urdfs, episode, tick,
                                                       measured=measured, require_center=False))
                 for f, point in zip(features, points)]
@@ -138,10 +132,9 @@ def relation_evidence(obs, arm, features, urdfs, episode, tick, *, measured):
 def target_evidence(obs, arm, target, urdfs, episode, tick, *, measured, require_center=True):
     cam = f'cam_{arm}_wrist'
     k = obs[cam+'_intrinsics_K']
-    depth = obs.get(cam+'_depth_m')
-    height, width = image_shape(obs, cam)
+    depth = obs[cam+'_depth_m']
     camera = obs[cam+'_T_environment_camera']
-    result = projection(camera,k,(height,width),target)
+    result = projection(camera,k,depth.shape,target)
     result.pop('radius')
     result.update(acquired=False, reason='target_outside_working_field')
     if not result['framed']:
@@ -149,13 +142,13 @@ def target_evidence(obs, arm, target, urdfs, episode, tick, *, measured, require
     x,y = np.rint(result['pixel']).astype(int)
     # The camera sees a neighborhood of the requested 3D point, which can be
     # empty space inside a handle. Test the center ray and nearby real surfaces.
-    radius = min(7, x, y, width-1-x, height-1-y)
+    radius = min(7, x, y, depth.shape[1]-1-x, depth.shape[0]-1-y)
     x0,y0=x-radius,y-radius
     local_k=k.copy()
     local_k[0,2]-=x0
     local_k[1,2]-=y0
     shape=(2*radius+1,2*radius+1)
-    joints=estimated_finger_joints(obs)
+    joints=measured_finger_joints(obs,episode,tick)
     if not all(a in joints for a in ('left','right')):
         return dict(result,reason='finger_geometry_unavailable')
     # Target localization starts at 10 cm. The observer's own fingers can occlude

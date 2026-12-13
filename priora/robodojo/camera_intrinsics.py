@@ -13,9 +13,12 @@ INTRINSICS_NOTE = (
     'not the resized JPEG. K = [[fx,0,cx],[0,fy,cy],[0,0,1]] in pixel units; '
     'u increases right and v down, using continuous zero-based image coordinates. '
     'The optical CAMERA frame has +X right, +Y down and +Z forward. With the same '
-    'camera estimated optical-axis depth Z in meters, p_camera = Z * inverse(K) * [u,v,1]. '
-    'Use spatial_query on original pixels. DA3 FT7 estimates depth and can be inaccurate. '
-    'Use preview_to_original_pixel to convert resized images. Intrinsics alone cannot supply '
+    'camera raw optical-axis depth Z in meters, p_camera = Z * inverse(K) * [u,v,1]. '
+    'Read exact raw depth from raw_depth_path/observation.npz, not JPEG grayscale. '
+    'A resized attachment has its own codex_preview.camera_intrinsics.K and an '
+    'explicit preview_to_original_pixel mapping; convert preview pixels before '
+    'sampling original depth or calling spatial_query. RGB and '
+    'its paired depth use the same original K. Intrinsics do NOT give a camera '
     'position/orientation or a camera-to-EEF/world transform by themselves. When '
     'camera_geometry is supplied, its explicit fixed URDF/mount calibration and '
     'current measured EEF composition provide the camera-to-environment matrices. '
@@ -48,7 +51,7 @@ def descriptor(matrix, size):
         units='pixels', model='pinhole', distortion_coefficients=[0., 0., 0., 0., 0.],
         pixel_convention='continuous zero-based u right, v down',
         optical_frame='+X right, +Y down, +Z forward',
-        source='RoboDojo observation intrinsic_matrix',
+        source='runtime Isaac camera focal/aperture/resolution; checked against camera.get_intrinsics_matrix()',
         extrinsics_provided=False)
 
 
@@ -111,4 +114,4 @@ def preview_calibration(original, original_size, preview_size):
         preview_to_original_pixel=dict(scale_xy=[float(1/sx), float(1/sy)],
             offset_xy=[float((1/sx-1)/2), float((1/sy-1)/2)],
             formula='u_original=(u_preview+0.5)/sx-0.5; v_original=(v_preview+0.5)/sy-0.5'),
-        interpolation_note='Use spatial_query on original RGB pixels for estimated coordinates.')
+        interpolation_note='depth JPEG uses nearest resampling; sample original raw depth for metric values')

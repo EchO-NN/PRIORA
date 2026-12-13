@@ -31,7 +31,7 @@ from .candidate_preview import add_candidate_images, prepare_candidate_image, GU
 from .prompt_summary import EFFICIENCY_GUIDE, SPATIAL_GUIDE, VERSION as PROMPT_VERSION
 from .usage import write_usage
 from .quota import Quota
-from ..rgbd import main_camera_input
+from ..rgbd import main_camera_input, depth_cameras
 from .network_recovery import (NETWORK_CONTINUE_DELAYS, CAPACITY_CONTINUE_DELAYS,
                                NETWORK_RECOVERY_VERSION,
                                ACTIVE_TURN_GRACE_WINDOWS, active_turn,
@@ -61,7 +61,7 @@ def rejected_input(error, rollout, arguments, count):
         packet['retryable'] = False  # The same measured pixel cannot change within this frame.
         packet['depth_hint'] = error.depth_hint
         packet['correction'] = (
-            'Skip no_depth_boxes_xyxy in this camera/frame. Reuse an estimated point only for the same feature. '
+            'Skip no_depth_boxes_xyxy in this camera/frame. Reuse a measured point only for the same feature. '
             'Nearby pixels pass the depth test; check their identity on RGB before selecting one. '
             'If the feature lacks depth here, use another current view.')
     if getattr(error, 'waypoint_reachability', None) is not None:
@@ -147,12 +147,12 @@ def tool_specs(method='wall_plus_gpt'):
              observation_path=string, output_dir=string),
         spec('robodojo_execute', 'Validate and execute the current student/edit/EEF decision; return acknowledged motion and fresh observation. Follow the action contract for waypoint timing and reachability. Rejected input executes nothing; partial execution must not be replayed.',
              proposal_path=string, response=response_schema(), output_dir=string),
-        spec('spatial_query', 'Estimate a surface at an original RGB pixel [u,v] using DA3 FT7. Depth and XYZ may be inaccurate. Verify against RGB. Optional step_id selects a recorded step, including wrists. Omit pixel with step_id to view RGB only. pixel=[] projects the current EEF origin. No motion.',
+        spec('spatial_query', 'Read a visible surface at original pixel [u,v]. Optional step_id selects the exact recorded control step, including wrist views. With step_id, omit pixel to see that frame and get raw RGB-D/XYZ paths. With no step_id use the current observation; pixel=[] projects the current EEF origin. No motion.',
              optional=('observation_path', 'pixel', 'step_id'), step_id={'type': 'integer', 'minimum': 0},
              observation_path=string, camera={'type': 'string', 'enum': list(SpatialCameras)},
              arm={'type': 'string', 'enum': ['left', 'right']}, landmark=dict(type='string', pattern='^[A-Za-z0-9_-]{1,64}$'),
              pixel={'type': 'array', 'items': {'type': 'number'}, 'maxItems': 2}),
-        spec('spatial_remember', 'Save a local RGB patch and estimated XYZ from DA3 FT7 before occlusion. Estimates can be inaccurate. Historical evidence, not a future grasp target. No motion.',
+        spec('spatial_remember', 'Save a named current local RGB/depth/XYZ patch before occlusion; use original pixels and valid 0.1..10 m depth. Historical evidence, not a future grasp target. No motion.',
              observation_path=string, camera={'type': 'string', 'enum': list(SpatialCameras)},
              label=dict(type='string', pattern='^[A-Za-z0-9_-]{1,64}$'),
              pixel={'type': 'array', 'items': {'type': 'number'}, 'minItems': 2, 'maxItems': 2},
@@ -165,20 +165,12 @@ def tool_specs(method='wall_plus_gpt'):
 def content_items(packet, *, images, max_image_edge=DEFAULT_CODEX_IMAGE_MAX_EDGE):
     # This boundary is downstream of observation capture and policy inference.
     # Copy metadata only: never change packet, source PNG/NPZ or policy arrays.
-    hidden = {'dense_geometry', 'sensor_input_note', 'raw_depth_path', 'grasp_feedback_json'}
-    visible_packet = {k: v for k, v in packet.items() if k not in hidden}
-    # Archived descriptors may include a depth companion even for an RGB image.
-    if 'images' in packet:
-        visible_packet['images'] = [
-            {k: v for k, v in item.items() if k not in hidden}
-            for item in packet['images'] if item.get('modality') != 'depth'
-            and not item.get('camera', '').endswith('_depth') and 'paired_rgb_camera' not in item]
+    visible_packet = packet
     attachments = []
     if images:
-        rgb_items = visible_packet.get('images', [])
-        visible_packet['images'] = []
-        for item in rgb_items:
-            if item.get('recorded_rgb') or item.get('recorded_rgbd'):
+        visible_packet = dict(packet, images=[])
+        for item in packet.get('images', []):
+            if item.get('recorded_rgbd'):
                 visible_packet['images'].append(dict(item))
                 attachments.append(dict(type='inputText', text=f"RECORDED RGB | {item['camera']} | control step={item['step_id']} | original resolution"))
                 attachments.append(dict(type='inputImage', imageUrl='data:image/png;base64,' +
@@ -196,7 +188,7 @@ def content_items(packet, *, images, max_image_edge=DEFAULT_CODEX_IMAGE_MAX_EDGE
                     base64.b64encode(payload).decode('ascii')))
                 continue
             if packet.get('memory_tool') == 'get_images' and 'content' in item:
-                # Memory retrieval already enforced native resolution,
+                # Memory retrieval already enforced native resolution, PNG depth,
                 # exact bytes and per-query limits. Do not re-encode those bytes.
                 payload = item['content']
                 descriptor = {key: value for key, value in item.items() if key != 'content'}

@@ -73,7 +73,7 @@ def test_native16_ack_and_goal_scope(tmp_path,monkeypatch):
     assert r.history[0]['executed_gripper_closed']==[dict(left=True,right=True)]*2
 
 
-def test_teacher_reads_opening_based_and_candidate_fingertips(tmp_path, monkeypatch):
+def test_teacher_reads_measured_and_candidate_fingertips(tmp_path, monkeypatch):
     from ..skill.run import content_items
 
     geometry = dict(gripper_scale=[0., .04], gripper_sign=1, base_joint='joint7',
@@ -92,7 +92,6 @@ def test_teacher_reads_opening_based_and_candidate_fingertips(tmp_path, monkeypa
             if op == 'teacher_observation':
                 result['eef_positions'] = np.array([[1., 2., 3.], [-1., 2., 3.]])
                 result['eef_quaternions_wxyz'][:] = [np.sqrt(.5), 0., 0., np.sqrt(.5)]
-                result['states'][6] = .5
                 result['grasp_feedback_json'] = json.dumps(dict(
                     schema='justrua-gripper-v1', version='fixture', status='available', text='',
                     episode_id='episode', step_id=self.tick if self.tick == 0 else self.tick-1,
@@ -111,8 +110,8 @@ def test_teacher_reads_opening_based_and_candidate_fingertips(tmp_path, monkeypa
     start = invoke(tools)
     measured = wire(start)['current_eef']
     assert 'position' not in measured['left'] and 'position' not in measured['right']
-    assert measured['left']['fingertips_m'] == {'link7': [.97, 2.1, 3.], 'link8': [1.03, 2.1, 3.]}
-    assert measured['right']['fingertips_m'] is not None
+    assert measured['left']['fingertips_m'] == {'link7': [.968, 2.1, 3.], 'link8': [1.021, 2.1, 3.]}
+    assert measured['right']['fingertips_m'] is None
     # The observed wrist remains available at full precision to the control/IK code.
     np.testing.assert_allclose(start['current_eef']['left']['position'], [1., 2., 3.])
     packet = invoke(tools)
@@ -127,7 +126,7 @@ def test_teacher_reads_opening_based_and_candidate_fingertips(tmp_path, monkeypa
                 'link7': [.1, round(dy, 3), 0.], 'link8': [.1, -round(dy, 3), 0.]}
     assert wire({'previous_observation': start})['previous_observation']['current_eef'] == measured
     acknowledgement = wire(invoke(tools, response=response(tools.request)))
-    assert acknowledgement['current_eef']['left']['fingertips_m'] is not None  # stale sensor sample is ignored
+    assert acknowledgement['current_eef']['left']['fingertips_m'] is None  # stale sensor sample
 
 
 def test_full_chunk_edit(tmp_path, monkeypatch):
@@ -258,40 +257,6 @@ def test_initial_observation_uses_native_instruction_without_task_notes(tmp_path
     assert json.loads((tmp_path/'run.json').read_text())['context_version'] == 'v5'
 
 
-def test_policy_uses_only_short_instruction_or_active_subtask(tmp_path, monkeypatch):
-    monkeypatch.setenv('ROLLOUT_MAIN_CAMERA_INPUT', 'rgb')
-    monkeypatch.delenv('WALL_REQUIRE_WHOLE_TASK_TRIAL', raising=False)
-    detail = '## Description\nArrange the digits.\n## Scoring\n' + 'criteria ' * 100
-
-    class PairedSim(WallSim):
-        def request(self, op, **kwargs):
-            result = super().request(op, **kwargs)
-            if op == 'teacher_observation':
-                result['detailed_instruction'] = detail
-            return result
-
-    student = Student()
-    r = WallTools(tmp_path, 'arrange_largest_number', student, rpc_factory=PairedSim)
-    kwargs = r.next_call().copy()
-    kwargs.pop('tool')
-    first = r.start_and_propose(**kwargs)
-    assert first['instruction'] == detail
-    short = 'Arrange the digits.'
-    assert student.prompt == short
-    assert r._policy_observation()['instruction'] == short
-    assert 'detailed_instruction' not in r._policy_observation()
-    for goal in ('Move the left digit.', 'Move the right digit.'):
-        revised = r.set_subtask(goal)
-        assert student.prompt == revised['policy_instruction'] == goal
-        assert r._policy_observation()['instruction'] == goal
-        assert r.request['instruction'] == detail
-    with pytest.raises(InputError):
-        r.set_subtask('Other goal\n## Scoring\n- 100')
-    assert r.set_subtask(detail)['policy_instruction'] == short
-    assert r.request['instruction'] == detail
-    assert student.prompt == short
-
-
 def test_whole_task_is_actual_default_without_initial_subtask_call(tmp_path,monkeypatch):
     monkeypatch.setenv('ROLLOUT_MAIN_CAMERA_INPUT','rgb')
     student=Student();r=WallTools(tmp_path,'arrange_largest_number',student,rpc_factory=WallSim,max_decisions=0)
@@ -360,6 +325,8 @@ def test_no_jev_and_account_thread_contract(tmp_path,monkeypatch):
         def close(self):pass
     monkeypatch.setenv('ROLLOUT_AUTH_PROFILE','desktop_chatgpt')
     monkeypatch.setattr(run.subprocess,'run',lambda *a,**k:SimpleNamespace(stdout='test'))
+    monkeypatch.setattr('priora.robodojo.wall_oss.client.load_card',
+                        lambda path, task: dict(text='Official task detail and scoring.'))
     monkeypatch.setenv('PRIORA_TASK_CARD', 'test.json')
     monkeypatch.setenv('PRIORA_TASK', 'build_tower')
     policy=WallCodexPolicy(tmp_path/'audit','unused',transport_factory=Transport)
@@ -372,9 +339,7 @@ def test_no_jev_and_account_thread_contract(tmp_path,monkeypatch):
         assert 'WALL H32' in payload['developerInstructions'] and '1..32' in payload['developerInstructions']
         assert 'H50' not in payload['developerInstructions']
         instructions=payload['developerInstructions']
-        assert 'official detailed instruction supplied by robodojo_start' in instructions
-        assert 'DA3 FT7' in instructions and 'can be inaccurate' in instructions
-        assert 'prioritize the trajectory projection for visual alignment' in instructions
+        assert instructions.endswith('Official task detail and scoring.\n')
         policy_material = '\n'.join([instructions, json.dumps(payload['dynamicTools']),
                                      *(p.read_text() for p in policy.agent_workspace.rglob('*.md'))]).lower()
         for hint in ('task_context','requires_arm_return','prong and slot','plug tip','peg tip','socket opening','for a hole',

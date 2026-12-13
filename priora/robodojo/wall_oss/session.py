@@ -6,7 +6,6 @@ from pathlib import Path
 
 import numpy as np
 
-from ..grounding import CAMERAS, MODEL
 from ..io import require, write_json
 from ..robodojo_server.session import RoboDojoSession
 from .view_tools import main_fusion_enabled, main_view_mode
@@ -20,7 +19,7 @@ class WallSession(RoboDojoSession):
     def __init__(self,*args,**kwargs):
         super().__init__(*args,**kwargs)
         self.metadata.update(student_backend='WALL-OSS/native-EEF',student_action_dim=16,
-            student_action_horizon=32,student_max_steps=32, handover_version=2, external_view_version=1, grasp_supervisor_version=1,native_eef_ik_enabled=True)
+            student_action_horizon=32,student_max_steps=32, handover_version=1, external_view_version=1, grasp_supervisor_version=1,native_eef_ik_enabled=True)
         self.shared_curobo = os.environ.get('WALL_SHARED_CUROBO') == '1'
         self.metadata['automatic_eef_timing'] = self.shared_curobo
         self.metadata['segmented_observer'] = self.shared_curobo
@@ -57,7 +56,6 @@ class WallSession(RoboDojoSession):
     def reset(self, **kwargs):
         self.handover = Handover()
         result = super().reset(**kwargs)
-        self.handover.observe(self.obs, self.episode_id, self.step_id)
         self.grasp_supervisor = GraspSupervisor()
         self._pending_correction = None
         if self.shared_curobo:
@@ -75,6 +73,12 @@ class WallSession(RoboDojoSession):
         if os.environ.get('WALL_NATIVE_IK_ONLY') == '1':
             import torch
             torch.cuda.empty_cache()
+
+    def _observe(self, record=False):
+        obs = super()._observe(record=record)
+        if record and hasattr(self, 'handover'):
+            self.handover.observe(obs, self.episode_id, self.step_id)
+        return obs
 
     def _fused_frame(self, row, tick, arm):
         require(main_fusion_enabled(), 'Main-view fusion is disabled for this episode')
@@ -137,24 +141,12 @@ class WallSession(RoboDojoSession):
             result['completion_unavailable'] = str(error)
         return result
 
-    @staticmethod
-    def _issued_gripper_commands(commands, guard):
-        """A solver hold is not an intentional gripper command, even at a small gap."""
-        if not guard:
-            return commands
-        if guard.get('blocked'):
-            return {}
-        hold = guard.get('stationary_substitution') or {}
-        if hold.get('applied'):
-            return {arm: value for arm, value in commands.items() if arm != hold['arm']}
-        return commands
-
-    def _release_block(self, action, indices, guard=None):
+    def _release_block(self, action, indices):
         handover = getattr(self, 'handover', None)
         if handover is None:
             return None
-        commands = dict(left=float(action[indices[0]]), right=float(action[indices[1]]))
-        return handover.check(self._issued_gripper_commands(commands, guard), self.episode_id, self.step_id)
+        return handover.check(dict(zip(('left','right'),map(float,action[list(indices)]))),
+                              self.episode_id,self.step_id)
 
     def _observer_main_guard(self, arm, points, floor=None):
         from .main_view_guard import MainViewGuard
@@ -181,15 +173,7 @@ class WallSession(RoboDojoSession):
             from .view_region import locate
             self._check_identity(args['episode_id'],args['step_id'])
             urdfs={a:r.urdf_path for a,r in self.kinematics.robots.items()}
-            frame = self.obs
-            if self.metadata.get('pixel_depth') == MODEL:
-                estimated = args.get('ft7', {})
-                require(set(estimated) == {c+'_depth_m' for c in CAMERAS}
-                        and all(estimated[c+'_depth_m'].shape == self.obs[c].shape[:2]
-                                and estimated[c+'_depth_m'].dtype == np.float32 for c in CAMERAS),
-                        'Expected FT7 estimates for the selected region')
-                frame = {**frame, **estimated}
-            return locate(frame,urdfs,self.episode_id,self.step_id,args['camera'],args['box'],
+            return locate(self.obs,urdfs,self.episode_id,self.step_id,args['camera'],args['box'],
                           args.get('confirm_camera'),args.get('confirm_box'))
         if op == 'wall_view_visibility':
             from .view_visibility import check_wrist_pose, relation_evidence, target_evidence
@@ -213,14 +197,11 @@ class WallSession(RoboDojoSession):
                     cam=f'cam_{a}_wrist'
                     obs[cam+'_T_environment_camera']=t @ obs[cam+'_T_eef_camera']
             urdfs={a:r.urdf_path for a,r in self.kinematics.robots.items()}
-            has_depth = f'cam_{arm}_wrist_depth_m' in obs
             if 'relation_features' in args:
                 evidence = relation_evidence(obs,arm,args['relation_features'],urdfs,self.episode_id,
-                                             self.step_id,measured=joints is None and has_depth)
+                                             self.step_id,measured=joints is None)
             else:
-                evidence = target_evidence(obs,arm,args['target'],urdfs,self.episode_id,self.step_id,measured=joints is None and has_depth)
-            if not has_depth:
-                evidence['geometry_only'] = True
+                evidence = target_evidence(obs,arm,args['target'],urdfs,self.episode_id,self.step_id,measured=joints is None)
             evidence = check_wrist_pose(evidence, obs[f'cam_{arm}_wrist_T_environment_camera'], args['target'],
                                         close_inspection=args.get('close_inspection', False))
             if self.shared_curobo:
@@ -238,8 +219,14 @@ class WallSession(RoboDojoSession):
             require(target.shape == (3,) and np.isfinite(target).all(), 'Invalid observation point')
             from .view_visibility import relation_points
             points = relation_points(args['relation_features']) if 'relation_features' in args else None
-            from .occlusion import _array_intrinsics
+            from .occlusion import _array_intrinsics, _main_render_intrinsics, robot_surfaces
+            from ..grasp_feedback import measured_finger_joints
             k = _array_intrinsics(self.obs['cam_high_intrinsics_K'])
+            fingers = measured_finger_joints(self.obs,self.episode_id,self.step_id)
+            if not np.isclose(k[0,0],k[1,1]) and all(a in fingers for a in ('left','right')):
+                urdfs = {a:r.urdf_path for a,r in self.kinematics.robots.items()}
+                surfaces = list(robot_surfaces(urdfs,self.obs,fingers))
+                k = _main_render_intrinsics(surfaces,k,self.obs['cam_high_T_environment_camera'],self.obs['cam_high_depth_m'])
             return dict(poses=joint_view_candidates(self.kinematics, self.obs, args['arm'], target, points),
                         main_render_intrinsics=k.tolist(),physical_steps=0, episode_id=self.episode_id, step_id=self.step_id)
         if op == 'wall_fused_view':
@@ -310,18 +297,11 @@ class WallSession(RoboDojoSession):
         return dict(version=VERSION, blocked=not all(v['passed'] for v in arms.values()), arms=arms)
 
     def _check_grip(self, row, action, indices):
-        if not row.get('measurement_available'):
-            return
-        commands = dict(left=float(action[indices[0]]), right=float(action[indices[1]]))
-        issued = self._issued_gripper_commands(commands, row.get('motion_guard'))
-        handover = getattr(self, 'handover', None)
-        if handover is not None:
-            handover.observe(self.obs, self.episode_id, row['step_id'], issued)
         monitor = getattr(self, 'grasp_supervisor', None)
-        if not monitor or not monitor.active:
+        if monitor is None or not monitor.active or not row.get('measurement_available'):
             return
-        reading = monitor.after_step(self.obs, self.episode_id, row['step_id'], commands,
-                                     held=commands.keys() - issued.keys())
+        reading = monitor.after_step(self.obs, self.episode_id, row['step_id'],
+            dict(left=float(action[indices[0]]), right=float(action[indices[1]])))
         row['grasp_supervision'] = reading
         if reading.get('alarm'):
             alarm = dict(reading['alarm'], **self.grasp_decision,
@@ -331,26 +311,38 @@ class WallSession(RoboDojoSession):
             write_json(self.episode_dir/f"grasp_alarm_{row['step_id']:06d}.json", alarm)
 
     def chunk_step(self, actions, *, observer_review=None, **kwargs):
+        if len(actions)==1:
+            blocked = self._release_block(np.asarray(actions[0]), (6,13))
+            if blocked:
+                self._pending_correction = None
+                return dict(episode_id=self.episode_id,step_id=self.step_id,steps=[],handover_block=blocked)
+        if not self.guarded_ik:
+            monitor = getattr(self, 'grasp_supervisor', None)
+            if not monitor or not monitor.active:
+                return super().chunk_step(actions, **kwargs)
+            # GPT EEF/edit issue one joint control at a time.
+            require(len(actions) == 1, 'A monitored joint control requires one acknowledged step')
+            result = super().chunk_step(actions, **kwargs)
+            for row in result['steps']:
+                self._check_grip(row, row['executed_action'], (6, 13))
+            return result
         a = np.asarray(actions, np.float32)
         require(a.ndim == 2 and a.shape[1] == 14 and 1 <= len(a) <= 32 and
-                np.isfinite(a).all(), 'Invalid joint action')
+                np.isfinite(a).all(), 'Invalid guarded joint action')
         require(np.all((a[:, [6, 13]] >= 0) & (a[:, [6, 13]] <= 1)), 'Invalid gripper opening')
         rows = []
-        pending = self._pending_correction if self.guarded_ik else None
+        pending = self._pending_correction
         if self.shared_curobo and self.source in ('gpt_eef', 'gpt_joint'):
             require(pending is not None and pending['step_id'] == self.step_id and len(a) == 1 and
                     np.array_equal(a[0], np.asarray(pending['action'], np.float32)),
                     'GPT correction must use the current shared-cuRobo target')
         self._pending_correction = None
         for requested in a:
-            guard = self._joint_path_report(requested) if self.guarded_ik else None
+            guard = self._joint_path_report(requested)
             if pending is not None:
                 guard['solver_report'] = pending['motion_guard']
                 guard['blocked'] |= pending['motion_guard']['blocked']
-            actual = np.asarray(self.obs['states'], np.float32) if guard and guard['blocked'] else requested
-            blocked = self._release_block(actual, (6, 13), guard)
-            if blocked:
-                return dict(episode_id=self.episode_id, step_id=self.step_id, steps=rows, handover_block=blocked)
+            actual = np.asarray(self.obs['states'], np.float32) if guard['blocked'] else requested
             result = super().chunk_step([actual], **kwargs)
             if self.shared_curobo and result['steps']:
                 # Commit exactly the acknowledged command, including a forced
@@ -359,19 +351,16 @@ class WallSession(RoboDojoSession):
                 self.kinematics.commit_commands({arm:acknowledged[offset:offset+6]
                     for arm,offset in (('left',0),('right',7))})
             for row in result['steps']:
-                if guard is not None:
-                    row['motion_guard'] = guard
                 self._check_grip(row, row['executed_action'], (6, 13))
+                row['motion_guard'] = guard
                 write_json(self.episode_dir/f"action_{row['step_id']-1:06d}.json", dict(row,
                     executed_action=np.asarray(row['executed_action']).tolist(),
                     requested_joint_action=requested.tolist(),
                     obs=dict(states=np.asarray(row['obs']['states']).tolist())))
             rows.extend(result['steps'])
-            if (guard and guard['blocked']) or any(r.get('grasp_alarm') or r['terminated'] or r['truncated'] for r in result['steps']):
+            if guard['blocked'] or any(r.get('grasp_alarm') or r['terminated'] or r['truncated'] for r in result['steps']):
                 break
-        reply = dict(episode_id=self.episode_id, step_id=self.step_id, steps=rows)
-        if guard is not None:
-            reply['motion_guard'] = guard
+        reply = dict(episode_id=self.episode_id, step_id=self.step_id, steps=rows, motion_guard=guard)
         if observer_review and rows:
             from .view_tools import wrist_review_ready
             reply['observer_review_ready'] = wrist_review_ready(self.obs, observer_review['arm'], observer_review['points'])
@@ -427,7 +416,7 @@ class WallSession(RoboDojoSession):
                     target = pose(self.kinematics.root(arm) @ self.kinematics.fk[arm].matrix(q))
                     action[offset:offset+7] = target['position']+target['quaternion_wxyz']
                     action[offset+7] = opening
-            blocked = self._release_block(action, (7, 15), guard)
+            blocked = self._release_block(action, (7,15))
             if blocked:
                 return dict(episode_id=self.episode_id,step_id=self.step_id,steps=rows,handover_block=blocked)
             before = int(self.env.take_action_cnt[0]); begin = time.perf_counter_ns()
