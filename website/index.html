@@ -13,9 +13,9 @@
     <meta property="og:title" content="PRIORA · Integrating Learned Action Priors into Generalist Robot Agents" />
     <meta property="og:description" content="Explore 210 RoboDojo episodes with synchronized camera views and control timelines." />
     <meta property="og:image" content="https://echo-nn.github.io/PRIORA/media/posters/play_Xylophone--standard--1.jpg" />
-    <link rel="stylesheet" href="styles.css?v=heatmap-2" />
+    <link rel="stylesheet" href="styles.css?v=results-3" />
     <link rel="preload" href="assets/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin />
-    <script defer src="app.js?v=heatmap-2"></script>
+    <script defer src="app.js?v=results-3"></script>
   </head>
   <body>
     <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -143,21 +143,40 @@
         </dl>
         <p class="protocol">The final selection includes retries and seven rescored episodes, including a modified xylophone criterion and an independent coin replay. The original outcomes on the same selection gave 83.33% success. Reference methods use separate evaluation protocols.</p>
         <p class="downloads"><a href="https://github.com/EchO-NN/PRIORA/blob/main/docs/evaluation.md">Scoring details</a> · <a href="data/tasks.csv" download>Task results ↓</a> · <a href="data/episodes.csv" download>Episode results ↓</a></p>
-        <div class="section-head">
+        <section id="agent-cost" aria-labelledby="cost-title">
+          <div class="section-head">
+            <h3 id="cost-title">Agent cost vs. score</h3>
+            <p>Average API cost per episode and mean progress score across five RoboDojo dimensions.</p>
+          </div>
+          <div class="cost-panel">
+            <figure aria-label="Mean score versus average API cost. Higher and further left means a higher score at lower cost." aria-describedby="cost-note">
+              <div class="axis-title">Mean score <span>/ 100</span></div>
+              <div id="cost-plot" aria-hidden="true"></div>
+              <figcaption class="axis-title">API cost per episode <span>· USD, log scale</span></figcaption>
+            </figure>
+            <table id="cost-table" aria-describedby="cost-note">
+              <caption class="sr-only">Agent configurations, API costs in US dollars and mean scores</caption>
+              <thead><tr><th scope="col">Agent / model</th><th scope="col">USD / ep.</th><th scope="col">Score</th></tr></thead>
+              <tbody id="cost-rows"></tbody>
+            </table>
+          </div>
+          <p id="cost-note" class="footnote">Each point pairs cost and score from the same evaluation. Models, API rates and layouts vary across studies. Costs exclude training, practice and local compute.</p>
+          <details class="cost-sources">
+            <summary>Cost estimates and sources <svg class="icon" aria-hidden="true"><use href="#down"/></svg></summary>
+            <p>Each evaluation covers 42 tasks. Scores include partial progress and weight all five dimensions equally. The success rates below may come from different runs.</p>
+            <dl id="cost-references"></dl>
+          </details>
+        </section>
+        <div class="section-head comparison-head" id="comparison">
           <div>
             <h3>Method comparison</h3>
-            <p>
-              Success rate (%) across five RoboDojo dimensions. Select a column heading to change
-              the order.
-            </p>
+            <p>Success rate (%) · <span id="method-count"></span> · Five equally weighted dimensions</p>
           </div>
+          <span class="best-key">Highest in column</span>
         </div>
-
-        <div class="table-wrap" tabindex="0" role="region" aria-label="Comparison by method">
+        <div class="table-wrap comparison-wrap" tabindex="0" role="region" aria-label="Comparison by method">
           <table id="summary" aria-describedby="method-key stats-note">
-            <caption class="sr-only">
-              Five-dimension average and individual success rates
-            </caption>
+            <caption class="sr-only">Success rates by method. Select a column heading to sort.</caption>
           </table>
         </div>
         <p id="method-key" class="footnote">

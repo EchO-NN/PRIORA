@@ -250,16 +250,137 @@ function header(thead, cols, active, desc, change) {
   }
   thead.append(row);
 }
+// Cost and score must describe the same run. The success-rate table uses its own snapshot.
+const astra = 'GPT-6 Astra';
+function manipISA(model, cps, successes, scores, labelPosition) {
+  // Table 1 reports total token spend per success and an episode-weighted score.
+  // Reconstruct cost per attempt and the equally weighted mean used here.
+  return {
+    model, cost: cps * successes / 126,
+    score: scores.reduce((sum, score) => sum + score, 0) / scores.length,
+    labelPosition,
+  };
+}
+const costStudies = [
+  {
+    name: 'KARD',
+    runs: [{ model: astra, cost: 1.53, score: 87.60, labelPosition: 'left' }],
+    url: 'https://arxiv.org/html/2612.01893v1',
+    note: 'KnowinAgent with RSI, 270 episodes. Table 5 uses $1.25, $0.125 and $10 per million uncached input, cached input and output tokens.',
+  },
+  {
+    name: 'ManipISA',
+    runs: [
+      manipISA(astra, 17.8981, 72, [66.67, 41.88, 67.50, 66.67, 62.50], 'above'),
+      manipISA('Claude Fable 5.2', 11.0996, 69, [60.83, 76.88, 55.62, 50, 62.50], 'above'),
+      manipISA('Qwen3.8-Flash-Next', 0.6509, 31, [18.06, 24.82, 33.70, 52.78, 31.25], 'below-left'),
+    ],
+    url: 'https://arxiv.org/html/2612.05002v1#S4.T1',
+    note: '126 episodes per model. We multiply cost per success by the number of successes and divide by 126 (Table 1, Eq. 5). We average the five reported dimension scores.',
+  },
+  {
+    name: 'PyRUA-Lean',
+    runs: [{ model: astra, cost: 2.40, score: 58.20, labelPosition: 'left' }],
+    url: 'https://arxiv.org/pdf/2610.01939#page=11',
+    note: 'RGB only, 2,100 episodes. The authors estimate the cost at their model gateway in Section 4.3. Table 7 gives the score.',
+  },
+  {
+    name: 'uni-robot-agent',
+    runs: [
+      { model: astra, cost: 21.292319, score: 51.90, labelPosition: 'below-left' },
+      { model: 'Qwen3.8-Flash-Next', cost: 1.090718, score: 31.39, labelPosition: 'below' },
+      { model: 'DeepSeek-V4.1-Flash', cost: 0.942606, score: 27.11, labelPosition: 'below' },
+    ],
+    url: 'https://openrua.ai/uni-robot-agent',
+    note: '252 episodes per model. Figure 13 gives token costs at reference API prices and the five-dimension scores from Table 1.',
+  },
+  {
+    name: 'The Harness',
+    runs: [{ model: 'DeepSeek V4.1 Flash', cost: 0.006, score: 39.59, labelPosition: 'above-right' }],
+    url: 'https://web.eecs.umich.edu/~stellayu/publication/doc/2026harnessCoRLL.pdf#page=2',
+    note: 'The Harness with Simate-beta, 2,100 episodes. Table 1 reports the language model cost. It excludes the local VLA.',
+  },
+  {
+    name: 'EmbodiedEvo',
+    runs: [{ model: astra, cost: 5.732, score: 38.64, labelPosition: 'left' }],
+    url: 'https://arxiv.org/pdf/2610.18867#page=17',
+    note: 'Skills and Lessons, 210 development episodes. Table 8 reports the cost of test execution, including failures. The full leaderboard run uses different layouts.',
+  },
+];
+
+function initCosts() {
+  const plot = $('cost-plot');
+  const logPosition = cost => 100 * Math.log(cost / 0.003) / Math.log(40 / 0.003) + '%';
+  for (const tick of [0, 20, 40, 60, 80, 100]) {
+    const line = make('span', 'score-tick');
+    line.style.bottom = tick + '%';
+    line.append(make('span', '', String(tick)));
+    plot.append(line);
+  }
+  for (const tick of [0.01, 0.1, 1, 10]) {
+    const line = make('span', 'cost-tick');
+    line.style.left = logPosition(tick);
+    line.append(make('span', '', '$' + tick));
+    plot.append(line);
+  }
+
+  for (const { name, runs, url, note } of costStudies) {
+    const point = make('span', 'cost-point');
+    point.append(make('span', '', name));
+    plot.append(point);
+    const row = $('cost-rows').insertRow();
+    const th = make('th');
+    th.scope = 'row';
+    th.append(name);
+    const price = make('td');
+    const score = make('td');
+    row.append(th, price, score);
+    const source = make('dt');
+    source.append(safeLink(name + ' ↗', url));
+    $('cost-references').append(source, make('dd', '', note));
+
+    function show(run) {
+      price.textContent = '$' + run.cost.toFixed(run.cost < 0.01 ? 3 : 2);
+      score.textContent = pct(run.score);
+      point.dataset.position = run.labelPosition;
+      point.style.left = logPosition(run.cost);
+      point.style.bottom = run.score + '%';
+      point.title = [name, run.model, price.textContent + ' per episode', score.textContent + ' / 100'].join(' · ');
+    }
+    if (runs.length > 1) {
+      const select = make('select');
+      select.setAttribute('aria-label', name + ' model');
+      runs.forEach((run, i) => select.add(new Option(run.model, String(i))));
+      select.onchange = () => show(runs[select.selectedIndex]);
+      th.append(select);
+    } else {
+      th.append(make('span', '', runs[0].model));
+    }
+    show(runs[0]);
+    function highlight(active) {
+      point.classList.toggle('highlight', active);
+      row.classList.toggle('highlight', active);
+    }
+    for (const element of [point, row]) {
+      element.onpointerenter = () => highlight(true);
+      element.onpointerleave = () => highlight(false);
+    }
+    th.onfocusin = () => highlight(true);
+    th.onfocusout = () => highlight(false);
+  }
+}
+
 function renderStats() {
   const t = $('summary');
   t.replaceChildren(t.querySelector('caption'));
   const head = t.createTHead();
-  const cols = [['name', 'Method'], ['avg', 'Five-dim. mean'], ...dimensions.map((d) => [d, d])],
+  const cols = [['name', 'Method'], ['avg', 'Mean SR'], ...dimensions.map((d) => [d, d])],
     get = (m, k) => (k === 'name' ? m.name : k === 'avg' ? m.avg : m.dims[k]);
   header(head, cols, state.statsSort, state.statsDesc, (k) => {
     state.statsDesc = k === state.statsSort ? !state.statsDesc : k !== 'name';
     state.statsSort = k;
     renderStats();
+    t.querySelector('th[aria-sort] button').focus({ preventScroll: true });
   });
   const body = t.createTBody(),
     best = {};
@@ -267,16 +388,28 @@ function renderStats() {
     best[k] = Math.max(...methods.map((m) => get(m, k)).filter(Number.isFinite));
   for (const m of order(methods, state.statsSort, state.statsDesc, get)) {
     const row = body.insertRow();
+    row.dataset.method = m.id;
     if (m.id === 'priora') row.className = 'ours';
     const th = make('th');
-    th.append(methodLabel(m));
+    th.append(methodLabel(m, true));
     th.scope = 'row';
     row.append(th);
     for (const [k] of cols.slice(1)) {
       const v = get(m, k);
-      row.append(make('td', v != null && Math.abs(v - best[k]) < 0.005 ? 'best' : '', pct(v)));
+      const winner = Number.isFinite(v) && v === best[k];
+      const cell = make('td', winner ? 'best' : '');
+      if (winner) cell.setAttribute('aria-label', pct(v) + '%, highest in column');
+      if (k === 'avg' && Number.isFinite(v)) {
+        const track = make('span', 'mean-track');
+        track.style.setProperty('--rate', v + '%');
+        track.setAttribute('aria-hidden', 'true');
+        cell.append(track);
+      }
+      cell.append(make('span', 'rate-value', pct(v)));
+      row.append(cell);
     }
   }
+  $('method-count').textContent = countLabel(methods.length, 'method');
   $('stats-note').textContent =
     'PRIORA pools the final outcome for each evaluated layout, including designated reruns and adjudicated outcomes. Each dimension averages its task-family rates. The five-dimension mean weights dimensions equally.';
 }
@@ -831,12 +964,13 @@ async function main() {
   initViewer();
   renderGallery();
   renderStats();
+  initCosts();
   initMatrix();
   renderSources();
   initNavigation();
   initPreviews();
   // The tables and gallery insert content above these anchors after the first paint.
-  if (['#results', '#heatmap'].includes(location.hash)) {
+  if (['#results', '#agent-cost', '#comparison', '#heatmap'].includes(location.hash)) {
     $(location.hash.slice(1)).scrollIntoView({ behavior: 'instant' });
   }
 }
