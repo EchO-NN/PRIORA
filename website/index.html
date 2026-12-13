@@ -13,9 +13,9 @@
     <meta property="og:title" content="PRIORA · Integrating Learned Action Priors into Generalist Robot Agents" />
     <meta property="og:description" content="Explore 210 RoboDojo episodes with synchronized camera views and control timelines." />
     <meta property="og:image" content="https://echo-nn.github.io/PRIORA/media/posters/play_Xylophone--standard--1.jpg" />
-    <link rel="stylesheet" href="styles.css?v=project-1" />
+    <link rel="stylesheet" href="styles.css?v=heatmap-2" />
     <link rel="preload" href="assets/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin />
-    <script defer src="app.js?v=project-1"></script>
+    <script defer src="app.js?v=heatmap-2"></script>
   </head>
   <body>
     <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -167,37 +167,38 @@
         </p>
         <p id="stats-note" class="footnote"></p>
       </section>
-      <section id="heatmap" class="band">
+      <section id="heatmap" class="band" aria-labelledby="heat-title">
         <div class="wrap section">
-          <div class="section-head">
+          <div class="gallery-head">
             <div>
-              <h2>Success rate heatmap</h2>
-              <p>
-                Compare the same task across methods. Select a task name to open its recordings.
-              </p>
+              <h2 id="heat-title">Success rate heatmap</h2>
+              <p id="heat-count" role="status"></p>
             </div>
-          </div>
-          <div class="heat-tools">
-            <div class="segmented" id="granularity" aria-label="Heatmap granularity">
-              <button data-level="family" aria-pressed="true">Task families</button
-              ><button data-level="variant" aria-pressed="false">Separate variants</button>
+            <div class="heat-tools toolbar">
+              <div class="segmented" id="granularity" role="group" aria-label="Heatmap granularity">
+                <button data-level="family" aria-pressed="true">Task families</button>
+                <button data-level="variant" aria-pressed="false">Separate variants</button>
+              </div>
+              <label class="select">
+                <select id="heat-dimension" aria-label="Heatmap dimension"></select>
+                <svg class="icon" aria-hidden="true"><use href="#down"/></svg>
+              </label>
+              <label class="heat-values">
+                <input type="checkbox" id="heat-values" role="switch" />
+                Show values
+              </label>
             </div>
-            <label
-              >Dimension
-              <select id="heat-dimension"></select
-            ></label>
-            <div class="scale"><span>0%</span><i></i><span>100%</span></div>
           </div>
           <div class="table-wrap heat-wrap" tabindex="0" role="region" aria-label="Comparison by task">
-            <table id="matrix">
+            <table id="matrix" aria-describedby="heat-note">
               <caption class="sr-only">
-                Success rate by task and method
+                Success rate (%) by task and method. Use the arrow keys to move between values.
               </caption>
             </table>
           </div>
-          <p class="footnote">
-            * marks task-specific skills or RSI. A dash marks a rate unavailable at the selected
-            granularity. Published family rates are displayed at family level.
+          <p class="footnote" id="heat-note">
+            Select a task to watch its episodes or a column to sort within each dimension.
+            * marks task-specific skills or RSI. Evaluation protocols vary across methods.
           </p>
         </div>
       </section>

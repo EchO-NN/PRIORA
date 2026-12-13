@@ -48,9 +48,10 @@ function taskRate(group) {
     ? 'Success rate: ' + Number(group.rate.toFixed(2)) + '%'
     : 'Success rate unavailable';
 }
-function methodLabel(method) {
+function methodLabel(method, compact = false) {
   const label = document.createDocumentFragment();
-  label.append(method.name);
+  const parts = compact && method.name.match(/^(.+) \((.+)\)$/);
+  label.append(parts ? parts[1] : method.name);
   if (method.adaptations?.length) {
     const mark = make('sup', 'method-star', '*');
     mark.title = method.adaptations
@@ -59,6 +60,7 @@ function methodLabel(method) {
     mark.setAttribute('aria-label', mark.title);
     label.append(mark);
   }
+  if (parts) label.append(make('span', 'configuration', ' ' + parts[2]));
   return label;
 }
 function order(list, key, desc, get) {
@@ -249,7 +251,6 @@ function header(thead, cols, active, desc, change) {
   thead.append(row);
 }
 function renderStats() {
-  methods = data.methods;
   const t = $('summary');
   t.replaceChildren(t.querySelector('caption'));
   const head = t.createTHead();
@@ -278,77 +279,172 @@ function renderStats() {
   }
   $('stats-note').textContent =
     'PRIORA pools the final outcome for each evaluated layout, including designated reruns and adjudicated outcomes. Each dimension averages its task-family rates. The five-dimension mean weights dimensions equally.';
-  renderMatrix();
 }
+
+// The legend and the cells use the same absolute scale for every dimension.
 const heatStops = [
-  [244, 247, 252],
-  [204, 222, 244],
-  [145, 183, 230],
-  [80, 126, 196],
-  [36, 61, 135],
+  [236, 241, 248],
+  [188, 224, 240],
+  [109, 193, 220],
+  [54, 154, 209],
+  [37, 102, 192],
+  [29, 59, 148],
 ];
 function tint(v) {
-  const k = Math.min(4, Math.max(0, v / 25)),
+  const last = heatStops.length - 1,
+    k = Math.min(last, Math.max(0, v * last / 100)),
     lo = Math.floor(k),
-    hi = Math.min(4, lo + 1);
+    hi = Math.min(last, lo + 1);
   return heatStops[lo].map((c, i) => Math.round(c + (heatStops[hi][i] - c) * (k - lo)));
+}
+function heatLegend() {
+  const legend = make('div', 'heat-scale');
+  legend.setAttribute('aria-hidden', 'true');
+  const ramp = make('i');
+  ramp.style.background = 'linear-gradient(to right, ' + heatStops.map(c => 'rgb(' + c + ')').join(',') + ')';
+  legend.append(ramp, make('span', '', '0%'), make('span', '', '50%'), make('span', '', '100%'));
+  if (state.level === 'variant') legend.append(make('span', 'missing-key', 'Not reported'));
+  return legend;
+}
+function heatCell(method, task) {
+  const value = method[state.level][task.id];
+  const cell = make('td');
+  const rate = Number.isFinite(value) ? pct(value) + '%' : 'Not reported';
+  const name = task.name + (task.variant ? ' · ' + labelFor(task.variant) : '');
+  cell.setAttribute('aria-label', name + '\n' + method.name + ' · ' + rate);
+  cell.tabIndex = -1;
+  if (Number.isFinite(value)) {
+    const rgb = tint(value);
+    cell.style.backgroundColor = 'rgb(' + rgb + ')';
+    cell.style.color = rgb[1] < 121 ? 'white' : 'black';
+    cell.append(make('span', '', String(Number(value.toFixed(1)))));
+  } else {
+    cell.className = 'missing';
+    cell.textContent = '—';
+  }
+  return cell;
 }
 function renderMatrix() {
   const table = $('matrix');
   table.replaceChildren(table.querySelector('caption'));
+  table.parentElement.scrollTop = 0;
+  // Keep PRIORA next to the task labels, then follow the five-dimension ranking.
+  const ranked = order(methods, 'avg', true, (m) => m.avg);
+  const columns = [ranked.find(m => m.id === 'priora'), ...ranked.filter(m => m.id !== 'priora')];
+  table.style.setProperty('--references', columns.length - 1);
   const head = table.createTHead();
-  const cols = [['task', 'Task'], ...methods.map((m) => [m.id, methodLabel(m)])];
+  const cols = [['task', 'Task'], ...columns.map((m) => [m.id, methodLabel(m, true)])];
   header(head, cols, state.heatSort, state.heatDesc, (k) => {
     state.heatDesc = k === state.heatSort ? !state.heatDesc : k !== 'task';
     state.heatSort = k;
     renderMatrix();
+    table.querySelector('th[aria-sort] button').focus({ preventScroll: true });
   });
-  const level = state.level,
-    which = $('heat-dimension').value;
-  const list =
-    level === 'family'
-      ? data.families.map((f) => ({ key: f.id, id: f.id, name: f.name, dimension: f.dimension }))
-      : groups.map((g) => ({ ...g, key: g.id }));
-  const lookup = (r, k) =>
-    k === 'task'
-      ? r.name + (r.variant || '')
-      : (methods.find((m) => m.id === k)?.[level]?.[r.key] ?? null);
-  const body = table.createTBody();
-  for (const r of order(
-    list.filter((r) => !which || r.dimension === which),
-    state.heatSort,
-    state.heatDesc,
-    lookup,
-  )) {
-    const row = body.insertRow(),
-      th = make('th');
-    th.scope = 'row';
-    const link = button(r.name, () => openGroup(r.key), 'row-link');
-    th.append(link);
-    if (r.variant) th.append(make('span', 'variant', r.variant));
-    row.append(th);
-    for (const m of methods) {
-      const v = lookup(r, m.id),
-        td = make(
-          'td',
-          v == null ? 'missing' : '',
-          v == null ? '—' : Number(v.toFixed(1)).toString(),
-        );
-      if (v != null) {
-        const c = tint(v);
-        td.style.backgroundColor = 'rgb(' + c.join(',') + ')';
-        td.style.color = c[1] < 145 ? 'white' : '#172744';
-      }
-      td.title =
-        m.name +
-        ' · ' +
-        r.name +
-        (r.variant ? ' · ' + r.variant : '') +
-        ' · ' +
-        (v == null ? 'Not reported' : pct(v) + '%');
-      row.append(td);
+  head.querySelector('th').prepend(heatLegend());
+  const which = $('heat-dimension').value;
+  const list = state.level === 'family' ? data.families : groups;
+  const noun = state.level === 'family' ? 'task' : 'variant';
+  const sortMethod = methods.find(m => m.id === state.heatSort);
+  const lookup = r => sortMethod ? sortMethod[state.level][r.id] : r.name;
+  let total = 0;
+  for (const dimension of which ? [which] : dimensions) {
+    const tasks = list.filter(r => r.dimension === dimension);
+    total += tasks.length;
+    const body = table.createTBody();
+    const label = make('th');
+    label.scope = 'rowgroup';
+    label.colSpan = cols.length;
+    const title = make('span', '', dimension);
+    title.append(make('small', '', countLabel(tasks.length, noun)));
+    label.append(title);
+    body.insertRow().append(label);
+    for (const task of order(tasks, state.heatSort, state.heatDesc, lookup)) {
+      const row = body.insertRow();
+      const th = make('th');
+      th.scope = 'row';
+      const link = button(task.name, () => openGroup(task.id), 'row-link');
+      if (task.variant) link.append(make('span', 'variant', labelFor(task.variant)));
+      th.append(link);
+      row.append(th, ...columns.map(m => heatCell(m, task)));
     }
   }
+  $('heat-count').textContent = countLabel(total, noun) + ' · ' + countLabel(columns.length, 'method');
+  table.querySelector('td').tabIndex = 0;
+}
+
+function initMatrix() {
+  const table = $('matrix');
+  const tip = make('div', 'heat-tip');
+  tip.hidden = true;
+  tip.setAttribute('aria-hidden', 'true');
+  $('heatmap').append(tip);
+  let active;
+  function clear() {
+    if (!active) return;
+    active.classList.remove('pointed');
+    table.querySelector('th.pointed')?.classList.remove('pointed');
+    tip.hidden = true;
+    active = null;
+  }
+  function inspect(cell) {
+    if (cell === active) return;
+    clear();
+    if (!cell) return;
+    active = cell;
+    cell.classList.add('pointed');
+    table.tHead.rows[0].cells[cell.cellIndex].classList.add('pointed');
+    tip.textContent = cell.getAttribute('aria-label');
+    tip.hidden = false;
+    const rect = cell.getBoundingClientRect();
+    const x = rect.left + (rect.width - tip.offsetWidth) / 2;
+    tip.style.left = Math.max(8, Math.min(x, innerWidth - tip.offsetWidth - 8)) + 'px';
+    tip.style.top = (rect.bottom + tip.offsetHeight + 8 < innerHeight
+      ? rect.bottom + 5 : rect.top - tip.offsetHeight - 5) + 'px';
+  }
+  table.onpointerover = e => inspect(e.target.closest('td'));
+  table.onpointerleave = e => { if (e.pointerType !== 'touch') clear(); };
+  table.onfocusin = event => {
+    const cell = event.target.closest('td');
+    if (cell && cell.tabIndex === -1) {
+      table.querySelector('td[tabindex="0"]').tabIndex = -1;
+      cell.tabIndex = 0;
+    }
+    // Keyboard focus can scroll both the matrix and the page before the next paint.
+    if (cell) requestAnimationFrame(() => {
+      if (document.activeElement === cell) inspect(cell);
+    });
+  };
+  table.onfocusout = clear;
+  table.parentElement.onscroll = clear;
+  window.addEventListener('scroll', clear, { passive: true });
+  window.addEventListener('resize', clear);
+  document.addEventListener('pointerdown', e => { if (!e.target.closest('#matrix td')) clear(); });
+  table.onkeydown = e => {
+    if (e.key === 'Escape') return clear();
+    const cell = e.target.closest('td');
+    if (!cell || !e.key.startsWith('Arrow')) return;
+    e.preventDefault();
+    const rows = [...table.querySelectorAll('tbody tr')].filter(r => r.cells.length > 1);
+    const y = rows.indexOf(cell.parentElement) + (e.key === 'ArrowDown') - (e.key === 'ArrowUp');
+    const x = cell.cellIndex + (e.key === 'ArrowRight') - (e.key === 'ArrowLeft');
+    const next = rows[y]?.cells[x];
+    if (!next || !x) return;
+    next.focus();
+  };
+  $('heat-values').onchange = () => table.classList.toggle('show-values', $('heat-values').checked);
+  $('heat-values').onchange();
+  for (const d of ['', ...dimensions])
+    $('heat-dimension').add(new Option(d || 'All dimensions', d));
+  $('heat-dimension').onchange = renderMatrix;
+  $('granularity').onclick = (e) => {
+    const b = e.target.closest('button[data-level]');
+    if (!b) return;
+    state.level = b.dataset.level;
+    for (const child of $('granularity').children)
+      child.setAttribute('aria-pressed', String(child === b));
+    renderMatrix();
+  };
+  renderMatrix();
 }
 function renderSources() {
   const list = make('dl');
@@ -693,7 +789,8 @@ async function main() {
   const r = await fetch('data/catalog.json?v=dec210-20261213');
   if (!r.ok) throw Error(r.status);
   data = await r.json();
-  const rates = data.methods.find((m) => m.id === 'priora').variant;
+  methods = data.methods;
+  const rates = methods.find((m) => m.id === 'priora').variant;
   groups = data.families.flatMap((f) =>
     f.variants.map((v) => ({
       id: f.id + '__' + v,
@@ -732,19 +829,9 @@ async function main() {
   })).sort((a, b) => rank(a.id) - rank(b.id));
   initGallery();
   initViewer();
-  for (const d of ['', ...dimensions])
-    $('heat-dimension').add(new Option(d || 'All dimensions', d));
-  $('heat-dimension').onchange = renderMatrix;
-  $('granularity').onclick = (e) => {
-    const b = e.target.closest('button[data-level]');
-    if (!b) return;
-    state.level = b.dataset.level;
-    for (const child of $('granularity').children)
-      child.setAttribute('aria-pressed', String(child === b));
-    renderMatrix();
-  };
   renderGallery();
   renderStats();
+  initMatrix();
   renderSources();
   initNavigation();
   initPreviews();
