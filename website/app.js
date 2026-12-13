@@ -282,14 +282,14 @@ const otherAgentRuns = [
   {
     name: 'PyRUA-Lean',
     runs: [{ model: astra, cost: 2.40, score: 58.20, labelPosition: 'right',
-      runtime: 12.7, approximate: true, timePosition: 'right' }],
+      runtime: 12.7, approximate: true, timePosition: 'below-right', zoomPosition: 'below' }],
     url: 'https://arxiv.org/pdf/2610.01939#page=11',
     timeNote: 'RGB only, no RSI. Section 4.3 reports about 12.7 minutes per episode across 2,100 episodes. Table 7 reports the score.',
     note: 'RGB only, 2,100 episodes. The authors estimate the cost at their model gateway in Section 4.3. Table 7 gives the score.',
   },
   {
     name: 'Agent-as-Policy',
-    runs: [{ model: astra, score: 63.63, runtime: 8.6, approximate: true, timePosition: 'above' }],
+    runs: [{ model: astra, score: 63.63, runtime: 8.6, approximate: true, timePosition: 'above-right', zoomPosition: 'below' }],
     url: 'https://yifank.github.io/post-astra-robotics/',
     timeNote: 'Figure 7 reports about 8.6 minutes of wall time per episode across the 2,100 seed-0 episodes. The released logs exclude simulator startup.',
     scoreUrl: 'https://huggingface.co/datasets/Agent-as-Policy/agent-as-policy-sim/blob/robodojo-seed0-v1/results/seed0/_summary.md',
@@ -318,14 +318,59 @@ const otherAgentRuns = [
   },
 ];
 
+// Table 3 is a separate evaluation, including for methods in the cost chart.
+function aogDevelopment(name, runtime, score, timePosition, rsi, label) {
+  return {
+    name, label, rsi, cohort: 'AoG dev',
+    runs: [{ model: astra, runtime, score, timePosition }],
+    url: 'https://arxiv.org/html/2611.30101v1#S4.T3',
+    sourceGroup: 'AoG dev',
+    timeNote: 'Agent on Guard, Table 3 compares AoG, EmbodiedEvo, PhysicalRSI 1.0 and GPT-6 Astra on the same 210 development episodes. Times exclude RSI training.',
+  };
+}
+
+const timingStudies = [
+  {
+    name: 'Kinex',
+    runs: [
+      { model: 'GPT-6.2 Astra', score: 67.916667, runtime: 10.304474, timePosition: 'above-right', zoomPosition: 'above' },
+      { model: astra, score: 46.375, runtime: 9.993691, timePosition: 'right', zoomPosition: 'below' },
+    ],
+    url: 'https://huggingface.co/datasets/stacx-lab/kinex-benchmark-robodojo-robocasa/blob/main/v10/robodojo-v114-seed0/presentation/data.json',
+    timeNote: 'We averaged wall time across the v10 logs and gave each of the five dimensions equal weight for score. Both runs used medium reasoning effort. GPT-6.2 used kinex-sim (84 episodes) and GPT-6 used rosbridge (42 episodes).',
+  },
+  {
+    name: 'Auriga',
+    runs: [{ model: astra, score: 64, runtime: 18.8, timePosition: 'right', zoomPosition: 'above-right' }],
+    url: 'https://arxiv.org/html/2611.01112v1',
+    timeNote: 'Tables 4, 11 and 16 report the score and average wall time over 6,299 scored episodes on 42 tasks.',
+  },
+  aogDevelopment('Agent on Guard', 20.2, 58.92, 'right', true, 'AoG'),
+  {
+    name: 'StageCraft', cohort: 'mini',
+    runs: [{ model: astra, score: 53.91, runtime: 5336.4 / 46, timePosition: 'left' }],
+    url: 'https://arxiv.org/html/2612.04330v1',
+    timeNote: 'Mini evaluation on 34 non-Open tasks, one layout and one seed. We averaged the 46 durations in Appendix A, Table 4, including tools, simulation and waiting. Table 1 gives the four-dimension mean score.',
+  },
+  aogDevelopment('EmbodiedEvo', 83.9, 44.52, 'above', true),
+  aogDevelopment('PhysicalRSI 1.0', 60.1, 36.37, 'above', true),
+  {
+    name: 'Astra (Zhou et al.)', label: 'Astra · Zhou',
+    runs: [{ model: astra, score: 35.17, runtime: 28.43, timePosition: 'right', zoomPosition: 'left' }],
+    url: 'https://arxiv.org/html/2610.28259v1',
+    timeNote: 'Zhou et al. report the RoboDojo score in Figure 8e and the average execution time in Figure 15. Their evaluation covers 42 tasks with 10 trials each.',
+  },
+  aogDevelopment('Astra (AoG)', 103, 29.03, 'left', false, 'Astra · AoG'),
+];
+
 // Both plots use the same two 170-episode PRIORA runs, regardless of the task selector.
 function agentStudies() {
-  const priora = (key, name, labelPosition, timePosition) => {
+  const priora = (key, name, labelPosition, timePosition, zoomPosition) => {
     const run = data.runs[key][0];
     return {
       name, key, url: 'data/priora-runs.csv?v=time-1',
       runs: [{ model: 'GPT-6.3 Astra', cost: run.cost, score: run.meanScore, labelPosition,
-        runtime: run.meanRuntimeSeconds / 60, timePosition }],
+        runtime: run.meanRuntimeSeconds / 60, timePosition, zoomPosition }],
       timeNote: run.episodes + ' episodes on 34 tasks. Median controller runtime was ' +
         (run.medianRuntimeSeconds / 60).toFixed(2) + ' minutes. Mean end-to-end time was ' +
         (run.meanElapsedSeconds / 60).toFixed(2) + ' minutes per episode.',
@@ -343,14 +388,17 @@ function agentStudies() {
       '20 attempts have no token counts. The paper’s $12.53 estimate covers only the first round and assumes full cache reuse.',
   };
   return [
-    priora('full', 'PRIORA Full', 'above-right', 'above-left'),
-    priora('track', 'PRIORA Track', 'below', 'below-left'),
+    priora('full', 'PRIORA Full', 'above-right', 'above-right', 'above-left'),
+    priora('track', 'PRIORA Track', 'below', 'right', 'below-left'),
     {
-      name: 'HexaShell', runs: [{ model: 'GPT-6.2 Astra', score: 89.0,
-        runtime: 1056 / 60, timePosition: 'left',
-        cost: 1.115 * (0.79 * 8 + 0.21 * 0.4) + 0.006668 * 40, labelPosition: 'below-right' }],
+      name: 'HexaShell',
+      runs: [
+        { model: 'GPT-6.2 Astra', score: 89.0, runtime: 1056 / 60, timePosition: 'below', zoomPosition: 'left',
+          cost: 1.115 * (0.79 * 8 + 0.21 * 0.4) + 0.006668 * 40, labelPosition: 'below-right' },
+        { model: astra, score: 79.0, runtime: 1414 / 60, timePosition: 'right', zoomPosition: 'below-left' },
+      ],
       url: 'https://github.com/HexaFuture/HexaShell/blob/7988c6a321778d7b22c32c79ce22443964425926/hexashell_paper.pdf#page=46',
-      timeNote: 'Authors’ evaluation without skills. Tables 1 and 24 report the matching score and a mean of 1,056 seconds per episode, including failed requests and retry waits. The median was 749 seconds.',
+      timeNote: 'Agent Track runs without skills on 34 tasks. Tables 1 and 24 report 1,056 seconds for GPT-6.2 Astra and 1,414 seconds for GPT-6 Astra. Both means include failed requests and retry waits.',
       note: 'Author evaluation without skills, 34 tasks. Tables 1 and 24 report the score and the average usage per episode (1.115M input tokens, 21% cached, and 6,668 output tokens). The separate leaderboard score of 89.80 has no matching token report.',
     },
     ...otherAgentRuns,
@@ -366,8 +414,8 @@ function renderAgentChart(metric, studies) {
   plot.replaceChildren();
   rows.replaceChildren();
   references.replaceChildren();
-  const maxX = timing ? 30 : 25;
-  const minScore = timing ? 40 : 0;
+  let maxX = timing ? 120 : 25;
+  const minScore = timing ? 20 : 0;
   const xPosition = value => 100 * value / maxX + '%';
   const scorePosition = score => 100 * (score - minScore) / (100 - minScore) + '%';
   for (let tick = minScore; tick <= 100; tick += timing ? 10 : 20) {
@@ -376,20 +424,26 @@ function renderAgentChart(metric, studies) {
     line.append(make('span', '', String(tick)));
     plot.append(line);
   }
-  for (let tick = 0; tick <= maxX; tick += 5) {
+  const ticks = [];
+  const positionPoints = [];
+  const intervals = timing ? 6 : 5;
+  for (let i = 0; i <= intervals; i++) {
     const line = make('span', 'agent-tick');
-    line.style.left = xPosition(tick);
-    line.append(make('span', '', (timing ? '' : '$') + tick));
+    line.style.left = (100 * i / intervals) + '%';
+    const tick = make('span');
+    ticks.push(tick);
+    line.append(tick);
     plot.append(line);
   }
 
+  const cited = new Set();
   for (const study of studies) {
     const runs = study.runs.filter(run => Number.isFinite(run[metric]));
     if (!runs.length) continue;
     const { name, key, url, rsi } = study;
     const lowerBound = !timing && study.lowerBound;
     const point = make('span', 'agent-point');
-    point.append(make('span', '', name));
+    point.append(make('span', '', study.label || name));
     plot.append(point);
     const row = rows.insertRow();
     if (key) {
@@ -406,20 +460,34 @@ function renderAgentChart(metric, studies) {
     const value = make('td');
     const score = make('td');
     row.append(th, value, score);
-    const source = make('dt');
-    source.append(safeLink(name + ' ↗', url));
-    const description = make('dd', '', timing ? study.timeNote : study.note);
-    if (study.scoreUrl) description.append(' ', safeLink('Score report ↗', study.scoreUrl));
-    references.append(source, description);
+    const sourceName = study.sourceGroup || name;
+    if (!cited.has(sourceName)) {
+      const source = make('dt');
+      source.append(safeLink(sourceName + ' ↗', url));
+      const description = make('dd', '', timing ? study.timeNote : study.note);
+      if (study.scoreUrl) description.append(' ', safeLink('Score report ↗', study.scoreUrl));
+      references.append(source, description);
+      cited.add(sourceName);
+    }
 
+    let current = runs[0];
+    function position() {
+      const zoom = timing && maxX === 30;
+      point.hidden = row.hidden = current[metric] > maxX;
+      point.dataset.position = timing
+        ? (zoom && current.zoomPosition) || current.timePosition
+        : current.labelPosition;
+      point.style.left = xPosition(current[metric]);
+      point.style.bottom = scorePosition(current.score);
+    }
+    positionPoints.push(position);
     function show(run) {
+      current = run;
       value.textContent = timing
         ? (run.approximate ? '≈ ' + run.runtime.toFixed(1) : run.runtime.toFixed(2))
         : (lowerBound ? '≥ $' : '$') + run.cost.toFixed(run.cost < 0.01 ? 3 : 2);
       score.textContent = pct(run.score);
-      point.dataset.position = timing ? run.timePosition : run.labelPosition;
-      point.style.left = xPosition(run[metric]);
-      point.style.bottom = scorePosition(run.score);
+      position();
       const unit = timing ? ' min per episode' : ' per episode';
       point.title = [name, run.model, value.textContent + unit, score.textContent + ' / 100'].join(' · ');
     }
@@ -430,7 +498,7 @@ function renderAgentChart(metric, studies) {
       select.onchange = () => show(runs[select.selectedIndex]);
       th.append(select);
     } else {
-      th.append(make('span', '', runs[0].model));
+      th.append(make('span', '', [runs[0].model, study.cohort].filter(Boolean).join(' · ')));
     }
     show(runs[0]);
     function highlight(active) {
@@ -444,6 +512,20 @@ function renderAgentChart(metric, studies) {
     th.onfocusin = () => highlight(true);
     th.onfocusout = () => highlight(false);
   }
+  function setRange(limit) {
+    maxX = limit;
+    ticks.forEach((tick, i) => { tick.textContent = (timing ? '' : '$') + i * maxX / intervals; });
+    positionPoints.forEach(position => position());
+    if (timing) {
+      for (const button of $('runtime-range').children) {
+        button.setAttribute('aria-pressed', String(Number(button.value) === maxX));
+      }
+    }
+  }
+  if (timing) {
+    for (const button of $('runtime-range').children) button.onclick = () => setRange(Number(button.value));
+  }
+  setRange(maxX);
 }
 
 const resultDimensions = () => state.withOpen ? dimensions : dimensions.slice(0, 4);
@@ -1136,7 +1218,7 @@ async function main() {
   initResults();
   const studies = agentStudies();
   renderAgentChart('cost', studies);
-  renderAgentChart('runtime', studies);
+  renderAgentChart('runtime', [...studies, ...timingStudies].sort((a, b) => b.runs[0].score - a.runs[0].score));
   initMatrix();
   renderSources();
   initNavigation();
