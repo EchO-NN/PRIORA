@@ -666,16 +666,6 @@ figcaption.axis-title { text-align: center; }
 }
 .cost-point.full, .cost-point.track { background: var(--run); color: var(--run); }
 .cost-point.lower-bound { background: white; border: 2px solid #536a90; }
-.cost-point.lower-bound::after {
-  content: "→";
-  position: absolute;
-  top: 50%;
-  left: 100%;
-  line-height: 1;
-  transform: translateY(-54%);
-  font-size: 1.15rem;
-  color: #536a90;
-}
 .cost-point[data-position='below-right'] span { top: 13px; left: 10px; }
 .cost-point[data-position='above-left'] span { right: 10px; bottom: 13px; }
 .cost-point[data-position='left'] span { right: 17px; top: 50%; transform: translateY(-50%); }
@@ -683,7 +673,7 @@ figcaption.axis-title { text-align: center; }
 .cost-point[data-position='above-right'] span { bottom: 12px; left: 10px; }
 .cost-point[data-position='below-left'] span { top: 12px; right: 10px; }
 .cost-point[data-position='below'] span { top: 17px; left: 50%; transform: translateX(-50%); }
-.cost-point.highlight { color: var(--blue); box-shadow: 0 0 0 7px #2356ce29; z-index: 1; }
+.cost-point.highlight { color: var(--run, var(--blue)); box-shadow: 0 0 0 7px #2356ce29; z-index: 1; }
 #cost-table {
   width: 100%;
   font-size: .91rem;
@@ -701,7 +691,7 @@ figcaption.axis-title { text-align: center; }
 #cost-table tbody :is(.track, .full) { color: var(--run); }
 #cost-table td { white-space: nowrap; }
 #cost-table tbody tr > * { border-top: 1px solid #e6ebf3; }
-#cost-table tbody tr.highlight > * { background: var(--pale); color: var(--deep); }
+#cost-table tbody tr.highlight > * { background: var(--tint, var(--pale)); color: var(--run, var(--deep)); }
 #cost-table td:last-child { font-weight: 700; }
 #cost-table tbody th span, #cost-table select {
   display: block;
@@ -867,6 +857,7 @@ figcaption.axis-title { text-align: center; }
   .cost-sources dl { grid-template-columns: 1fr; gap: 3px; }
   .cost-sources dd { margin-bottom: 8px; }
   #cost-plot { margin: 14px 6px 37px 25px; font-size: .69rem; height: 330px; }
+  .all-tasks .cost-point { width: 10px; height: 10px; border-width: 1px; box-shadow: 0 0 0 2px #2356ce17; }
   .cost-point span { font-size: .71rem; }
   .cost-point[data-position='above'] span { left: 9px; transform: translateX(-80%); }
   .cost-point[data-position='below-left'] span { top: 11px; right: 0; }
