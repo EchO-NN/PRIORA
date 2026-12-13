@@ -265,7 +265,7 @@ function manipISA(model, cps, successes, scores, labelPosition) {
 const allTaskCosts = [
   {
     name: 'KARD', rsi: true,
-    runs: [{ model: astra, cost: (55 * 10 + 1643) / 270 + 0.0517 * 50, score: 87.60, labelPosition: 'left' }],
+    runs: [{ model: astra, cost: (55 * 10 + 1643) / 270 + 0.0517 * 50, score: 87.60, labelPosition: 'below-left' }],
     url: 'https://arxiv.org/html/2612.01893v1',
     note: 'KnowinAgent with RSI. Table 5 reports $1.53 at the authors’ rates. We reprice 55M uncached and 1,643M cached tokens across 270 episodes, plus 51.7k output tokens per episode, at standard rates.',
   },
@@ -359,7 +359,7 @@ function renderCosts() {
   $('cost-note').textContent = (open
     ? 'The five-dimension view only includes runs with Open results and corresponding costs. '
     : 'HexaShell uses the authors’ GPT-6.2 Astra run. The leaderboard run has no published cost. ') +
-    '≥ marks a lower bound. PyRUA-RSI uses fixed code with no LLM calls at test time, so it falls outside the log scale.';
+    'An open circle and ≥ mark a cost lower bound. PyRUA-RSI uses fixed code with no LLM calls at test time, so it falls outside the log scale.';
   const minCost = open ? 0.003 : 1.8, maxCost = open ? 40 : 26;
   const logPosition = cost => 100 * Math.log(cost / minCost) / Math.log(maxCost / minCost) + '%';
   const minScore = open ? 0 : 40;
@@ -1073,7 +1073,7 @@ function initViewer() {
   };
 }
 async function main() {
-  const r = await fetch('data/catalog.json?v=track-1');
+  const r = await fetch('data/catalog.json?v=track-2');
   if (!r.ok) throw Error(r.status);
   data = await r.json();
   methods = data.methods;
@@ -1124,7 +1124,9 @@ async function main() {
   initPreviews();
   // The tables and gallery insert content above these anchors after the first paint.
   if (['#results', '#agent-cost', '#comparison', '#heatmap'].includes(location.hash)) {
-    $(location.hash.slice(1)).scrollIntoView({ behavior: 'instant' });
+    const anchor = location.hash;
+    await document.fonts?.ready;
+    if (location.hash === anchor) $(anchor.slice(1)).scrollIntoView({ behavior: 'instant' });
   }
 }
 main().catch(() => {
