@@ -719,6 +719,18 @@ figcaption.axis-title { text-align: center; }
 .agent-point[data-position='above'] span { bottom: 19px; left: 50%; transform: translateX(-50%); }
 .agent-point[data-position='above-right'] span { bottom: 15px; left: 11px; }
 .agent-point[data-position='below'] span { top: 20px; left: 50%; transform: translateX(-50%); }
+#runtime-plot .agent-point[data-position='above-right'] span { bottom: 17px; }
+.agent-point[data-position='callout'] span { bottom: 24px; left: 32px; }
+.agent-point[data-position='callout']::after {
+  content: '';
+  position: absolute;
+  left: calc(50% + 7px);
+  top: calc(50% - 6px);
+  width: 23px;
+  border-top: 1px solid #8296b4;
+  transform-origin: left;
+  transform: rotate(-37deg);
+}
 .agent-point.highlight { color: var(--run, var(--blue)); z-index: 1; }
 .agent-point.highlight::before { box-shadow: 0 0 0 6px #2356ce29; }
 .agent-table {
@@ -910,6 +922,7 @@ figcaption.axis-title { text-align: center; }
   .agent-sources dd { margin-bottom: 8px; }
   .agent-plot { margin: 14px 10px 37px 25px; font-size: .69rem; height: 385px; }
   #runtime-plot { height: 492px; }
+  #runtime-plot .track[data-position='below-left'] span { top: 24px; }
   .agent-point { width: 12px; height: 12px; }
   .agent-point::before { border-width: 1px; }
   .agent-marker { width: 8px; height: 8px; margin-right: 6px; }
