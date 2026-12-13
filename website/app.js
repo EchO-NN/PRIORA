@@ -262,10 +262,10 @@ function manipISA(model, cps, successes, scores, labelPosition) {
     labelPosition,
   };
 }
-const allTaskCosts = [
+const otherAgentCosts = [
   {
     name: 'KARD', rsi: true,
-    runs: [{ model: astra, cost: (55 * 10 + 1643) / 270 + 0.0517 * 50, score: 87.60, labelPosition: 'below-left' }],
+    runs: [{ model: astra, cost: (55 * 10 + 1643) / 270 + 0.0517 * 50, score: 87.60, labelPosition: 'right' }],
     url: 'https://arxiv.org/html/2612.01893v1',
     note: 'KnowinAgent with RSI. Table 5 reports $1.53 at the authors’ rates. We reprice 55M uncached and 1,643M cached tokens across 270 episodes, plus 51.7k output tokens per episode, at standard rates.',
   },
@@ -274,14 +274,14 @@ const allTaskCosts = [
     runs: [
       manipISA(astra, 17.8981, 72, [66.67, 41.88, 67.50, 66.67, 62.50], 'above'),
       manipISA('Claude Fable 5.2', 11.0996, 69, [60.83, 76.88, 55.62, 50, 62.50], 'above'),
-      manipISA('Qwen3.8-Flash-Next', 0.6509, 31, [18.06, 24.82, 33.70, 52.78, 31.25], 'below-left'),
+      manipISA('Qwen3.8-Flash-Next', 0.6509, 31, [18.06, 24.82, 33.70, 52.78, 31.25], 'above-right'),
     ],
     url: 'https://arxiv.org/html/2612.05002v1#S4.T1',
     note: '126 episodes per model. We multiply cost per success by the number of successes and divide by 126 (Table 1, Eq. 5). We average the five reported dimension scores.',
   },
   {
     name: 'PyRUA-Lean',
-    runs: [{ model: astra, cost: 2.40, score: 58.20, labelPosition: 'left' }],
+    runs: [{ model: astra, cost: 2.40, score: 58.20, labelPosition: 'right' }],
     url: 'https://arxiv.org/pdf/2610.01939#page=11',
     note: 'RGB only, 2,100 episodes. The authors estimate the cost at their model gateway in Section 4.3. Table 7 gives the score.',
   },
@@ -289,8 +289,8 @@ const allTaskCosts = [
     name: 'uni-robot-agent',
     runs: [
       { model: astra, cost: 21.292319, score: 51.90, labelPosition: 'below-left' },
-      { model: 'Qwen3.8-Flash-Next', cost: 1.090718, score: 31.39, labelPosition: 'below' },
-      { model: 'DeepSeek-V4.1-Flash', cost: 0.942606, score: 27.11, labelPosition: 'below' },
+      { model: 'Qwen3.8-Flash-Next', cost: 1.090718, score: 31.39, labelPosition: 'below-right' },
+      { model: 'DeepSeek-V4.1-Flash', cost: 0.942606, score: 27.11, labelPosition: 'below-right' },
     ],
     url: 'https://openrua.ai/uni-robot-agent',
     note: '252 episodes per model. Figure 13 gives token costs at reference API prices and the five-dimension scores from Table 1.',
@@ -303,81 +303,70 @@ const allTaskCosts = [
   },
   {
     name: 'EmbodiedEvo', rsi: true,
-    runs: [{ model: astra, cost: 5.732, score: 38.64, labelPosition: 'left' }],
+    runs: [{ model: astra, cost: 5.732, score: 38.64, labelPosition: 'right' }],
     url: 'https://arxiv.org/pdf/2610.18867#page=17',
     note: 'Skills and Lessons, 210 development episodes. Table 8 reports the cost of test execution, including failures. The full leaderboard run uses different layouts.',
   },
 ];
 
-function costSelection() {
-  const open = state.withOpen;
+// Use the same two 170-episode cohorts throughout the page's cost comparison.
+// Other studies contribute one matched price and score per model, at their reported coverage.
+function costStudies() {
   const priora = (key, name, labelPosition) => {
-    const run = data.runs[key][Number(open)];
+    const run = data.runs[key][0];
     return {
       name, key, url: 'data/priora-runs.csv',
       runs: [{ model: 'GPT-6.3 Astra', cost: run.cost, score: run.meanScore, labelPosition }],
-      note: run.episodes + ' selected episodes. The estimate covers GPT calls for the selected attempts. The project uses $8, $0.40 and $40 per million uncached input, cached input and output tokens.',
+      note: run.episodes + ' episodes on 34 tasks. The estimate covers the GPT calls for the selected attempts.',
     };
   };
-  // Observed use in the authors’ P50_111 coordinate-solving manifests.
-  // Cache hits are included in input. Missing attempts stay outside the estimate.
-  const [input, cached, output, episodes, missing, score] = open
-    ? [1137594117, 1061195648, 1098789, 111, 21, 50.3125]
-    : [988910406, 922633856, 946660, 85, 20, 49.84375];
+  // Cache hits are included in the input total. Missing attempts stay outside the estimate.
+  const [input, cached, output, episodes] = [988910406, 922633856, 946660, 85];
   const just = {
     name: 'JustRUA', lowerBound: true,
-    runs: [{ model: astra, score, cost: ((input - cached) * 10 + cached + output * 50) / 1e6 / episodes,
-      labelPosition: open ? 'left' : 'above-left' }],
+    runs: [{ model: astra, score: 49.84375, cost: ((input - cached) * 10 + cached + output * 50) / 1e6 / episodes,
+      labelPosition: 'above-left' }],
     url: 'https://github.com/ZefanW/robodojo-l3-dashboard',
-    note: 'P50_111 coordinate solving, ' + episodes + ' episodes. The recorded cache hits give a lower bound. ' +
-      missing + ' attempts have no token counts. The paper’s $12.53 estimate covers only the first round and assumes full cache reuse.',
+    note: 'P50_111 coordinate solving, 85 episodes. The recorded cache hits give a lower bound. ' +
+      '20 attempts have no token counts. The paper’s $12.53 estimate covers only the first round and assumes full cache reuse.',
   };
-  if (open) return [priora('full', 'PRIORA Full', 'above-left'), ...allTaskCosts, just];
   return [
     priora('full', 'PRIORA Full', 'above-right'),
     priora('track', 'PRIORA Track', 'below'),
     {
       name: 'HexaShell', runs: [{ model: 'GPT-6.2 Astra', score: 89.0,
         cost: 1.115 * (0.79 * 8 + 0.21 * 0.4) + 0.006668 * 40, labelPosition: 'below-right' }],
-      url: 'https://github.com/HexaFuture/HexaShell/blob/7988c6a321778d7b22c32c79ce22443964425926/hexashell_paper.pdf',
-      note: 'Authors’ no-skills evaluation, 1,019 episodes. Tables 1 and 24 give the score and 1.115M input tokens (21% cached) and 6,668 output tokens per episode. We use $8, $0.40 and $40 per million tokens. The leaderboard run has a separate score of 89.80 and no matching token report.',
+      url: 'https://github.com/HexaFuture/HexaShell/blob/7988c6a321778d7b22c32c79ce22443964425926/hexashell_paper.pdf#page=46',
+      note: 'Author evaluation without skills, 34 tasks. Tables 1 and 24 report the score and the average usage per episode (1.115M input tokens, 21% cached, and 6,668 output tokens). The separate leaderboard score of 89.80 has no matching token report.',
     },
+    ...otherAgentCosts,
     just,
   ];
 }
 
 function renderCosts() {
-  const open = state.withOpen;
   const plot = $('cost-plot');
-  plot.classList.toggle('all-tasks', open);
-  const costStudies = costSelection();
+  const studies = costStudies();
   plot.replaceChildren();
   $('cost-rows').replaceChildren();
   $('cost-references').replaceChildren();
-  $('cost-scope').textContent = (open ? '42 tasks including Open' : '34 tasks excluding Open') +
-    ' · Estimated API cost per episode and mean progress score';
-  $('cost-note').textContent = (open
-    ? 'The five-dimension view only includes runs with Open results and corresponding costs. '
-    : 'HexaShell uses the authors’ GPT-6.2 Astra run. The leaderboard run has no published cost. ') +
-    'An open circle and ≥ mark a cost lower bound. PyRUA-RSI uses fixed code with no LLM calls at test time, so it falls outside the log scale.';
-  const minCost = open ? 0.003 : 1.8, maxCost = open ? 40 : 26;
-  const logPosition = cost => 100 * Math.log(cost / minCost) / Math.log(maxCost / minCost) + '%';
-  const minScore = open ? 0 : 40;
-  const scorePosition = score => (score - minScore) * 100 / (100 - minScore) + '%';
-  for (let tick = minScore; tick <= 100; tick += open ? 20 : 10) {
+  const maxCost = 25;
+  const costPosition = cost => 100 * cost / maxCost + '%';
+  const scorePosition = score => score + '%';
+  for (let tick = 0; tick <= 100; tick += 20) {
     const line = make('span', 'score-tick');
     line.style.bottom = scorePosition(tick);
     line.append(make('span', '', String(tick)));
     plot.append(line);
   }
-  for (const tick of open ? [0.01, 0.1, 1, 10] : [2, 4, 8, 16]) {
+  for (let tick = 0; tick <= maxCost; tick += 5) {
     const line = make('span', 'cost-tick');
-    line.style.left = logPosition(tick);
+    line.style.left = costPosition(tick);
     line.append(make('span', '', '$' + tick));
     plot.append(line);
   }
 
-  for (const { name, key, runs, url, note, lowerBound, rsi } of costStudies) {
+  for (const { name, key, runs, url, note, lowerBound, rsi } of studies) {
     const point = make('span', 'cost-point');
     point.append(make('span', '', name));
     plot.append(point);
@@ -389,7 +378,9 @@ function renderCosts() {
     if (lowerBound) point.classList.add('lower-bound');
     const th = make('th');
     th.scope = 'row';
-    th.append(name);
+    const symbol = make('i', 'cost-marker' + (lowerBound ? ' lower-bound' : ''));
+    symbol.setAttribute('aria-hidden', 'true');
+    th.append(symbol, name);
     if (rsi) th.append(' ', make('b', 'flag rsi', 'RSI'));
     const price = make('td');
     const score = make('td');
@@ -402,7 +393,7 @@ function renderCosts() {
       price.textContent = (lowerBound ? '≥ $' : '$') + run.cost.toFixed(run.cost < 0.01 ? 3 : 2);
       score.textContent = pct(run.score);
       point.dataset.position = run.labelPosition;
-      point.style.left = logPosition(run.cost);
+      point.style.left = costPosition(run.cost);
       point.style.bottom = scorePosition(run.score);
       point.title = [name, run.model, price.textContent + ' per episode', score.textContent + ' / 100'].join(' · ');
     }
@@ -456,7 +447,7 @@ function renderRuns() {
     const metrics = make('dl');
     for (const [name, value] of [
       ['Mean SR', pct(run.meanSR) + '%'], ['Score / 100', pct(run.meanScore)],
-      ['USD / ep.', '$' + pct(run.cost)], ['Successes', run.successes + ' / ' + run.episodes],
+      ['Successes', run.successes + ' / ' + run.episodes],
     ]) {
       const metric = make('div');
       metric.append(make('dt', '', name), make('dd', '', value));
@@ -478,7 +469,6 @@ function initResults() {
       for (const b of group.children)
         b.setAttribute('aria-pressed', String(b.dataset.open === String(state.withOpen)));
     renderRuns();
-    renderCosts();
     renderStats();
   }
   for (const group of switches) {
@@ -492,7 +482,7 @@ function initResults() {
           state.statsDesc = true;
         }
         update();
-        // Keep the control under the pointer when the chart above it changes height.
+        // Keep the control under the pointer when the result cards above it change height.
         const delta = group.getBoundingClientRect().top - before;
         if (delta) window.scrollBy({ top: delta, behavior: 'instant' });
       });
@@ -1118,6 +1108,7 @@ async function main() {
   initViewer();
   renderGallery();
   initResults();
+  renderCosts();
   initMatrix();
   renderSources();
   initNavigation();
