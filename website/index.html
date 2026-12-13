@@ -3,106 +3,138 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#f7f8fc" />
+    <meta name="theme-color" content="#ffffff" />
     <meta
       name="description"
       content="Explore PRIORA's robot episodes, compare task success rates, and replay WALL proposals and GPT corrections on RoboDojo."
     />
-    <link rel="icon" href="data:," />
-    <title>PRIORA · RoboDojo experiments</title>
-    <link rel="stylesheet" href="styles.css?v=dec210-20261213" />
+    <link rel="icon" href="assets/mark.svg" type="image/svg+xml" />
+    <title>PRIORA · Integrating Learned Action Priors into Generalist Robot Agents</title>
+    <meta property="og:title" content="PRIORA · Integrating Learned Action Priors into Generalist Robot Agents" />
+    <meta property="og:description" content="Explore 210 RoboDojo episodes with synchronized camera views and control timelines." />
+    <meta property="og:image" content="https://echo-nn.github.io/PRIORA/media/posters/play_Xylophone--standard--1.jpg" />
+    <link rel="stylesheet" href="styles.css?v=project-1" />
     <link rel="preload" href="assets/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin />
-    <script defer src="app.js?v=dec210-20261213"></script>
+    <script defer src="app.js?v=project-1"></script>
   </head>
   <body>
-    <a class="skip" href="#gallery">Skip to task library</a>
+    <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <symbol id="github" viewBox="0 0 24 24">
+        <path fill="currentColor" stroke="none" d="M12 .7a11.6 11.6 0 0 0-3.66 22.61c.58.1.79-.25.79-.56v-2.18c-3.23.7-3.91-1.37-3.91-1.37-.53-1.34-1.29-1.7-1.29-1.7-1.06-.72.08-.7.08-.7 1.17.08 1.78 1.2 1.78 1.2 1.04 1.78 2.72 1.26 3.39.96.11-.75.41-1.27.74-1.56-2.57-.29-5.28-1.29-5.28-5.74 0-1.27.45-2.3 1.2-3.11-.12-.3-.52-1.48.11-3.07 0 0 .98-.31 3.19 1.19a11 11 0 0 1 5.81 0c2.21-1.5 3.19-1.19 3.19-1.19.63 1.59.23 2.77.11 3.07.74.81 1.19 1.84 1.19 3.11 0 4.46-2.71 5.44-5.29 5.73.42.36.79 1.07.79 2.16v3.2c0 .31.21.67.8.56A11.6 11.6 0 0 0 12 .7Z"/>
+      </symbol>
+      <symbol id="play" viewBox="0 0 24 24"><path d="M6 4.8a1 1 0 0 1 1.5-.86l12 7.2a1 1 0 0 1 0 1.72l-12 7.2a1 1 0 0 1-1.5-.86Z" fill="currentColor" stroke="none"/></symbol>
+      <symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4"/></symbol>
+      <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+      <symbol id="chart" viewBox="0 0 24 24"><path d="M3 3v18h18M8 16v-4m5 4V6m5 10V9" stroke-width="2.2"/></symbol>
+      <symbol id="book" viewBox="0 0 24 24"><path d="M12 6c-3-2-6-2-10-1v14c4-1 7-1 10 1 3-2 6-2 10-1V5c-4-1-7-1-10 1Zm0 0v14"/></symbol>
+      <symbol id="magnifier" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></symbol>
+      <symbol id="expand" viewBox="0 0 24 24"><path d="M14 4h6v6m-6 0 6-6M4 14v6h6m-6 0 6-6"/></symbol>
+      <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+      <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+    </svg>
+    <a class="skip" href="#gallery">Skip to episode gallery</a>
     <header class="mast">
       <nav class="wrap nav" aria-label="Main navigation">
-        <a class="brand" href="#overview">PRIORA</a>
+        <a class="brand" href="#overview"><img src="assets/mark.svg" width="30" height="30" alt=""/>PRIORA</a>
         <div class="navlinks">
-          <a href="#gallery">Episodes</a><a href="#results">Comparison</a
-          ><a href="#heatmap">Heatmap</a
-          ><a class="repo" href="https://github.com/EchO-NN/PRIORA">GitHub&nbsp; ↗</a>
+          <a href="#overview" aria-current="location">Overview</a>
+          <a href="#pipeline">Method</a>
+          <a href="#gallery">Episodes</a>
+          <a href="#results">Results</a>
+          <a href="#heatmap">Heatmap</a>
         </div>
+        <a class="repo" href="https://github.com/EchO-NN/PRIORA" aria-label="PRIORA on GitHub">
+          <svg class="icon" aria-hidden="true"><use href="#github"/></svg><span>GitHub</span><svg class="icon" aria-hidden="true"><use href="#external"/></svg>
+        </a>
       </nav>
     </header>
     <main>
-      <section class="hero" id="overview">
-        <div class="wrap hero-grid">
-          <div class="intro">
-            <p class="kicker">RoboDojo experiments</p>
-            <h1>PRIORA</h1>
-            <p class="subtitle">Integrating Learned Action Priors into Generalist Robot Agents</p>
-            <p class="lead">
-              WALL proposes a bimanual trajectory. GPT inspects it before execution and can release
-              the proposal, edit it, or take over with its own waypoints.
-            </p>
-            <div class="actions">
-              <a class="primary" href="#gallery">Explore episodes</a
-              ><a class="textlink" href="#results">Compare methods</a>
-            </div>
+      <section class="hero" id="overview" aria-labelledby="title">
+        <div class="intro">
+          <h1 id="title">
+            <span class="wordmark">PRIORA</span>
+            Integrating <em>Learned Action Priors</em><br class="title-break" /> into Generalist Robot Agents
+          </h1>
+          <div class="actions">
+            <a href="https://github.com/EchO-NN/PRIORA"><svg class="icon" aria-hidden="true"><use href="#github"/></svg>Code</a>
+            <a class="primary" href="#gallery"><svg class="icon" aria-hidden="true"><use href="#play"/></svg>Episodes</a>
+            <a href="#results"><svg class="icon" aria-hidden="true"><use href="#chart"/></svg>Results</a>
           </div>
-          <figure class="hero-frame">
-            <img
-              src="assets/tower-main.png"
-              width="640"
-              height="360"
-              alt="RoboDojo tower-building scene with two robot grippers facing a table of blocks and boards"
-            />
-            <figcaption><span>Build tower</span><span>Main camera · RoboDojo</span></figcaption>
-          </figure>
         </div>
+        <figure class="wrap examples" aria-label="Featured RoboDojo episodes">
+          <div class="reel">
+            <button class="demo" type="button" data-task="play_Xylophone" aria-label="Watch Play xylophone" disabled>
+              <video muted playsinline loop preload="none" width="640" height="360" aria-hidden="true"
+                poster="media/posters/play_Xylophone--standard--1.jpg?v=dec210-20261213"></video>
+              <span><svg class="icon" aria-hidden="true"><use href="#play"/></svg>Play xylophone<svg class="icon" aria-hidden="true"><use href="#expand"/></svg></span>
+            </button>
+            <button class="demo" type="button" data-task="fold_clothes" aria-label="Watch Fold clothes" disabled>
+              <video muted playsinline loop preload="none" width="640" height="360" aria-hidden="true"
+                poster="media/posters/fold_clothes--standard--1.jpg?v=dec210-20261213"></video>
+              <span><svg class="icon" aria-hidden="true"><use href="#play"/></svg>Fold clothes<svg class="icon" aria-hidden="true"><use href="#expand"/></svg></span>
+            </button>
+            <button class="demo" type="button" data-task="play_tic_tac_toe" aria-label="Watch Play tic-tac-toe" disabled>
+              <video muted playsinline loop preload="none" width="640" height="360" aria-hidden="true"
+                poster="media/posters/play_tic_tac_toe--standard--1.jpg?v=dec210-20261213"></video>
+              <span><svg class="icon" aria-hidden="true"><use href="#play"/></svg>Play tic-tac-toe<svg class="icon" aria-hidden="true"><use href="#expand"/></svg></span>
+            </button>
+          </div>
+          <figcaption>
+            <span><strong>RoboDojo</strong> <span class="dot">·</span> 42 tasks <span class="dot">·</span> 210 episodes</span>
+            <button id="preview-toggle" type="button" hidden>
+              <svg class="icon" aria-hidden="true"><use href="#pause"/></svg><span>Pause previews · 2×</span>
+            </button>
+          </figcaption>
+        </figure>
       </section>
-      <div class="wrap pipeline" id="pipeline">
-        <div>
-          <p class="kicker">Method</p>
-          <h2>Agent pipeline</h2>
-          <a href="https://github.com/EchO-NN/PRIORA/blob/main/docs/architecture.md"
-            >Read the architecture</a
-          >
-        </div>
+      <section class="wrap section pipeline" id="pipeline" aria-labelledby="method-title">
+        <h2 id="method-title">How PRIORA works</h2>
+        <p class="lead">
+          WALL proposes a bimanual trajectory. Before the robot moves, GPT inspects the proposal
+          and can release a prefix, edit it, or supply its own waypoints.
+          Both models use the next observation to decide how to continue.
+        </p>
         <figure id="pipeline-figure">
           <a href="assets/priora-pipeline.svg" aria-label="Open the full-size PRIORA pipeline">
-            <img src="assets/priora-pipeline.png" width="973" height="507" alt="PRIORA pipeline showing action proposal, evidence preparation, and the agent loop." />
+            <img src="assets/priora-pipeline.png" width="973" height="507" loading="lazy"
+              alt="PRIORA pipeline showing action proposal, evidence preparation, and the agent loop." />
           </a>
+          <figcaption>
+            <a href="https://github.com/EchO-NN/PRIORA/blob/main/docs/architecture.md"><svg class="icon" aria-hidden="true"><use href="#book"/></svg>Architecture</a>
+            <a href="assets/priora-pipeline.svg"><svg class="icon" aria-hidden="true"><use href="#expand"/></svg>Full figure</a>
+          </figcaption>
         </figure>
-      </div>
-      <section class="band" id="gallery">
+      </section>
+      <section class="band" id="gallery" aria-labelledby="gallery-title">
         <div class="wrap section">
-          <p class="kicker">Rollouts</p>
-          <div class="section-head">
+          <div class="gallery-head">
             <div>
-              <h2>Task library</h2>
-              <p>
-                Choose a task variant to replay its full episodes. Switch cameras or follow the control timeline to see when GPT changed a WALL proposal.
-              </p>
+              <h2 id="gallery-title">Episode gallery</h2>
+              <p id="gallery-count" role="status">42 tasks · 210 episodes</p>
             </div>
-            <span class="counter" id="gallery-count"></span>
+            <div class="toolbar">
+              <label class="search">
+                <svg class="icon" aria-hidden="true"><use href="#magnifier"/></svg>
+                <input id="search" type="search" placeholder="Search tasks" aria-label="Search tasks" />
+              </label>
+              <label class="select">
+                <select id="variant" aria-label="Task variant">
+                  <option value="">All variants</option>
+                  <option value="standard">Standard</option>
+                  <option value="random">Random</option>
+                </select>
+                <svg class="icon" aria-hidden="true"><use href="#down"/></svg>
+              </label>
+            </div>
           </div>
-          <div class="toolbar">
-            <label class="search"
-              ><span aria-hidden="true">⌕</span
-              ><input
-                id="search"
-                type="search"
-                placeholder="Search tasks"
-                aria-label="Search task names" /></label
-            ><label
-              >Variant
-              <select id="variant">
-                <option value="">All variants</option>
-                <option>standard</option>
-                <option>random</option>
-              </select></label
-            >
-          </div>
-          <div id="dimension-filters" class="filters" aria-label="Filter task dimension"></div>
-          <div id="gallery-grid" class="gallery-grid" aria-live="polite"></div>
-          <div id="gallery-pager" class="pager"></div>
+          <div id="dimension-filters" class="filters" role="group" aria-label="Task dimension"></div>
+          <div id="gallery-grid" class="gallery-grid"></div>
+          <nav id="gallery-pager" class="pager" aria-label="Gallery pages"></nav>
         </div>
       </section>
-      <section id="results" class="wrap section">
-        <p class="kicker">December evaluation · WALL + GPT-6.3 Astra</p>
+      <section id="results" class="wrap section" aria-labelledby="results-title">
+        <h2 id="results-title">RoboDojo results</h2>
+        <p class="lead">December evaluation · WALL-OSS 1.0 Lite + GPT-6.3 Astra</p>
         <dl class="priora-results">
           <div><dt>Overall success</dt><dd>86.19%</dd></div>
           <div><dt>Mean score</dt><dd>89.95<span> / 100</span></dd></div>
@@ -113,7 +145,7 @@
         <p class="downloads"><a href="https://github.com/EchO-NN/PRIORA/blob/main/docs/evaluation.md">Scoring details</a> · <a href="data/tasks.csv" download>Task results ↓</a> · <a href="data/episodes.csv" download>Episode results ↓</a></p>
         <div class="section-head">
           <div>
-            <h2>Method comparison</h2>
+            <h3>Method comparison</h3>
             <p>
               Success rate (%) across five RoboDojo dimensions. Select a column heading to change
               the order.
@@ -121,7 +153,7 @@
           </div>
         </div>
 
-        <div class="table-wrap">
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Comparison by method">
           <table id="summary" aria-describedby="method-key stats-note">
             <caption class="sr-only">
               Five-dimension average and individual success rates
@@ -137,7 +169,6 @@
       </section>
       <section id="heatmap" class="band">
         <div class="wrap section">
-          <p class="kicker">Per-task results</p>
           <div class="section-head">
             <div>
               <h2>Success rate heatmap</h2>
@@ -157,7 +188,7 @@
             ></label>
             <div class="scale"><span>0%</span><i></i><span>100%</span></div>
           </div>
-          <div class="table-wrap heat-wrap">
+          <div class="table-wrap heat-wrap" tabindex="0" role="region" aria-label="Comparison by task">
             <table id="matrix">
               <caption class="sr-only">
                 Success rate by task and method
@@ -171,15 +202,17 @@
         </div>
       </section>
       <section class="wrap section sources">
-        <h2>Evaluation sources</h2>
-        <p>The published methods use different evaluation protocols and model versions.</p>
-        <div id="source-list"></div>
+        <details>
+          <summary>Evaluation sources <svg class="icon" aria-hidden="true"><use href="#down"/></svg></summary>
+          <p>The published methods use different evaluation protocols and model versions.</p>
+          <div id="source-list"></div>
+        </details>
       </section>
       <div class="wrap" id="load-error" role="alert" hidden></div>
     </main>
     <footer>
       <div class="wrap">
-        <a class="brand" href="#overview">PRIORA</a>
+        <a class="brand" href="#overview"><img src="assets/mark.svg" width="30" height="30" alt=""/>PRIORA</a>
         <div>
           <a href="https://github.com/EchO-NN/PRIORA">Repository</a
           ><a href="https://robodojo-benchmark.com/leaderboard?bench=sim">RoboDojo leaderboard</a>
@@ -193,7 +226,7 @@
           <h2 id="viewer-title"></h2>
           <p id="viewer-rate" class="viewer-rate"></p>
         </div>
-        <button id="close-viewer" class="close" aria-label="Close episode viewer">×</button>
+        <button id="close-viewer" class="close" aria-label="Close episode viewer"><svg class="icon" aria-hidden="true"><use href="#close"/></svg></button>
       </div>
       <div class="viewer-grid">
         <div class="player-section">
@@ -271,11 +304,12 @@
         </div>
         <aside class="episode-side">
           <div class="drawer-header">
-            <h3>Examples</h3>
+            <h3>Episodes</h3>
           </div>
+          <div id="viewer-variants" class="segmented" role="group" aria-label="Episode variant" hidden></div>
           <div id="episode-list"></div>
           <p class="outcome-note">
-            Each example follows one episode from its initial observation through its final outcome.
+            Each recording runs from the initial observation to the final outcome.
           </p>
         </aside>
       </div>
