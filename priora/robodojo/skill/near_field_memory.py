@@ -15,6 +15,7 @@ from PIL import Image
 
 from ..camera_geometry import validate_transform
 from ..camera_intrinsics import CAMERA_ALIASES, key as intrinsics_key, validate_k
+from ..grounding import MODEL, depths
 from ..io import InputError, sha256, write_json
 from .near_field_visual import compare_patch
 
@@ -24,7 +25,7 @@ MAX_SNAPSHOTS = 32
 MAX_PATCHES = 64
 DEPTH_RANGE_M = (.1, 10.)
 WARNING = (
-    'Configured valid optical depth is 0.1..10 m. A finite raw depth below 0.1 m '
+    'Configured valid optical depth is 0.1..10 m. A depth estimate below 0.1 m '
     'is excluded from current XYZ; RGB may still show the surface. Invalid depth '
     'does not prove empty space, absence of cloth, or a failed sensor. Historical '
     'patches are prior observations only, not current geometry or grasp targets. '
@@ -94,6 +95,18 @@ class NearFieldMemory:
             with np.load(arrays, allow_pickle=False) as data:
                 for camera in CAMERAS:
                     rgb = data[camera]
+                    if packet.get('pixel_depth') == MODEL:
+                        desc = packet['camera_intrinsics'][camera]
+                        k = validate_k(desc['K'])
+                        t = validate_transform(geometry['cameras'][camera]['T_environment_camera'])
+                        if (rgb.shape != (*reversed(desc['original_size_wh']), 3) or rgb.dtype != np.uint8
+                                or not np.allclose(data[intrinsics_key(camera)], k, atol=1e-7, rtol=0)):
+                            raise ValueError('RGB and calibration mismatch')
+                        cameras[camera] = dict(K=k.tolist(), T_environment_camera=t.tolist(),
+                            original_size_wh=list(desc['original_size_wh']), depth_source=MODEL,
+                            source=copy.deepcopy(geometry['cameras'][camera].get('source')))
+                        loaded[camera] = (rgb, None, k, t, None)
+                        continue
                     depth = np.asarray(data[camera+'_depth_m'], dtype=np.float64)
                     if depth.ndim == 3 and depth.shape[-1] == 1:
                         depth = depth[..., 0]
@@ -212,7 +225,7 @@ class NearFieldMemory:
         return dict(version=VERSION, index_path=str(self.path),
             episode_id=snapshot['episode_id'], step_id=snapshot['step_id'], rig_id=snapshot['rig_id'],
             configured_depth_range_m=list(DEPTH_RANGE_M),
-            depth_counts={camera: desc['depth_counts'] for camera, desc in snapshot['cameras'].items()},
+            depth_counts={camera: desc['depth_counts'] for camera, desc in snapshot['cameras'].items() if 'depth_counts' in desc},
             snapshot_count=len(self.state['snapshots']), memory_count=len(self.state['memories']),
             snapshot_limit=MAX_SNAPSHOTS, memory_index_limit=MAX_PATCHES,
             snapshots=[dict(episode_id=s['episode_id'], step_id=s['step_id'],
@@ -241,7 +254,7 @@ class NearFieldMemory:
         snapshot, _ = self._observe(packet)
         return self._summary(snapshot)
 
-    def remember(self, packet, *, camera, label, pixel, radius=8):
+    def remember(self, packet, *, camera, label, pixel, radius=8, rollout=None):
         if camera not in CAMERAS:
             raise InputError('Unknown camera')
         if not isinstance(label, str) or not re.fullmatch(r'[A-Za-z0-9_-]{1,64}', label):
@@ -256,12 +269,16 @@ class NearFieldMemory:
             raise InputError('pixel must be finite original-resolution [u,v]')
         snapshot, loaded = self._observe(packet)
         rgb, depth, k, t, valid = loaded[camera]
-        h, w = depth.shape
+        h, w = rgb.shape[:2]
         if np.any(uv < 1) or uv[0] >= w-1 or uv[1] >= h-1:
             raise InputError('Patch center requires a one-pixel image margin')
         u, v = (int(value) for value in np.rint(uv))
         if not (1 <= u < w-1 and 1 <= v < h-1):
             raise InputError('Patch center requires a one-pixel image margin')
+        if depth is None:
+            with np.load(snapshot['arrays_path'], allow_pickle=False) as frame:
+                depth = depths(rollout, snapshot['step_id'], frame, 'spatial_remember')[camera+'_depth_m']
+            valid = np.isfinite(depth) & (depth >= .1) & (depth <= 10.)
         neighborhood = depth[v-1:v+2, u-1:u+2]
         if not valid[v-1:v+2, u-1:u+2].all():
             raise InputError('Patch center has invalid/out-of-range depth (configured 0.1..10 m); preobserve from a valid view')
@@ -295,11 +312,14 @@ class NearFieldMemory:
             observed_center_optical_depth_m=float(depth[v, u]),
             valid_count=int(mask.sum()), invalid_count=int(mask.size-mask.sum()),
             **self._history_flags(snapshot['step_id'], snapshot['step_id']))
+        if packet.get('pixel_depth') == MODEL:
+            metadata.update(depth_source=MODEL, warning='DA3 FT7 depth and XYZ are estimates and may be inaccurate. ' + WARNING)
         if archive.exists() or image.exists():
             raise InputError('Immutable patch file already exists without an index entry; refusing overwrite')
         try:
             with archive.open('xb') as stream:
-                np.savez_compressed(stream, rgb=rgb[y0:y1, x0:x1].copy(), raw_depth_m=z.astype(np.float32),
+                key = 'estimated_depth_m' if metadata.get('depth_source') == MODEL else 'raw_depth_m'
+                np.savez_compressed(stream, rgb=rgb[y0:y1, x0:x1].copy(), **{key:z.astype(np.float32)},
                     xyz_environment=xyz, valid=mask, K=k, T_environment_camera=t,
                     metadata_json=np.asarray(json.dumps(metadata, sort_keys=True, allow_nan=False)))
             with image.open('xb') as stream:

@@ -3,14 +3,15 @@ import argparse
 from contextlib import ExitStack
 import json
 import os
+import re
 from pathlib import Path
 import shutil
 import subprocess
 import sys
 import tempfile
 import time
+import uuid
 
-from .cards import fetch, load_card
 from .robodojo.evaluation import case_identity, read_panel, verify_assets
 from .robodojo.io import write_json
 
@@ -23,6 +24,38 @@ def select(panel, case_id):
         if case['case_id'] == case_id:
             return case
     raise ValueError(f'Unknown case {case_id}. Use "priora cases" to list layout IDs.')
+
+
+def allocate_episode(output, case_id):
+    """Keep the scheduler's named output as a relative link to a fresh, opaque run."""
+    output = Path(output).absolute()
+    output.parent.mkdir(parents=True, exist_ok=True)
+    parent = output.parent.resolve(strict=True)
+    # A queue may pass work/<case>/attempt_01, or a caller may pass runs/<case>.
+    # Use the physical anonymous path for both the simulator and the controller.
+    # This also covers path.resolve(), simulator ACKs and the sandbox mount table.
+    root = parent
+    for part in (parent, *parent.parents):
+        if case_id in part.name or re.search(r'__g[0-9]+__l[0-9]+', part.name):
+            root = part.parent
+    store = root / '.episodes'
+    store.mkdir(mode=0o700, exist_ok=True)
+    if store.is_symlink():
+        raise ValueError('Episode storage must be a real directory')
+    run = store / ('attempt_' + uuid.uuid4().hex)
+    run.mkdir(mode=0o700)
+    try:
+        output.symlink_to(os.path.relpath(run, parent), target_is_directory=True)
+    except BaseException:
+        run.rmdir()
+        raise
+    # Only controller/ is mounted for Codex. Legacy readers on the host can
+    # still open controller/{run,result}.json through these relative links.
+    (run/'scheduler').mkdir(mode=0o700)
+    (run/'controller').mkdir(mode=0o700)
+    for name in ('run.json', 'result.json'):
+        (run/'controller'/name).symlink_to(Path('..')/'scheduler'/name)
+    return run
 
 
 def launch_sim(args, panel, case, run, stack):
@@ -40,8 +73,8 @@ def launch_sim(args, panel, case, run, stack):
             del env[key]
     env.update(PYTHONPATH=os.pathsep.join(map(str, [PACKAGE.parent,native,native/'XPolicyLab',native/'third_party/curobo'])),
                WALL_NATIVE_IK_ONLY='1', WALL_SHARED_CUROBO='1', WALL_MOTION_SMOOTHING='1',
-               WALL_IK_CUDA_GRAPH='0' if case['task'] in ('imitate_sorting_sequence','make_kong') else '1',
-               ROLLOUT_MAIN_CAMERA_INPUT='rgbd_all', ROLLOUT_RPC_IDLE_TIMEOUT_SECONDS='86400',
+               WALL_IK_CUDA_GRAPH='0',
+               ROLLOUT_MAIN_CAMERA_INPUT='rgb', PRIORA_EXTERNAL_MAIN_VIEW='raw', ROLLOUT_RPC_IDLE_TIMEOUT_SECONDS='86400',
                ROLLOUT_PI05_GRIPPER_MODE='hold_closed', PYTHONUNBUFFERED='1')
     command = [python, '-m', 'priora.robodojo.robodojo_server.server',
                '--kit_args=--/app/hangDetector/enabled=false','--student-backend','wall_oss',
@@ -90,17 +123,10 @@ def run_episode(args, panel, case):
             raise ValueError('PRIORA_API_KEY is required for the chosen Responses endpoint')
     elif not (Path(os.environ.get('CODEX_HOME', Path.home()/'.codex'))/'auth.json').is_file():
         raise ValueError('Sign in to the Codex CLI first')
-    run = args.output.resolve()
-    run.mkdir(parents=True, exist_ok=False)
+    run = allocate_episode(args.output, case['case_id'])
     try:
-        card = args.card
-        if card is None:
-            card = run/'official_card.json'
-            fetch(case['task'], card)
-        load_card(card, case['task'])
         controller = run/'controller'
-        os.environ.update(PRIORA_TASK_CARD=str(card.resolve()), PRIORA_TASK=case['task'],
-                          WALL_PRIVATE_CONTROLLER=str(controller), ROLLOUT_MAIN_CAMERA_INPUT='rgbd_all',
+        os.environ.update(WALL_PRIVATE_CONTROLLER=str(controller), ROLLOUT_MAIN_CAMERA_INPUT='rgb', PRIORA_EXTERNAL_MAIN_VIEW='raw',
                           ROLLOUT_PI05_GRIPPER_MODE='hold_closed',
                           WALL_REQUIRE_WHOLE_TASK_TRIAL='1' if args.whole_task_first else '0')
         with ExitStack() as resources:
@@ -109,11 +135,13 @@ def run_episode(args, panel, case):
             student = WallPolicyClient(args.policy_port)
             resources.callback(student.close)
             launch_sim(args, panel, case, run, resources)
+            # Close the model before replay generation reads the host-only outcome.
+            tools = WallTools(controller, case['runtime_task'], student, sim_port=args.sim_port,
+                              seed=case['layout_id'], max_decisions=0, audit_dir=run/'scheduler')
+            resources.callback(tools.close)
             policy = WallCodexPolicy(controller/'codex_workspace', codex)
             resources.callback(policy.close)
-            tools = WallTools(controller, case['runtime_task'], student, sim_port=args.sim_port,
-                              seed=case['layout_id'], max_decisions=0, prompt_sha256=policy.prompt_sha256)
-            resources.callback(tools.close)
+            tools.prompt_sha256 = policy.prompt_sha256
 
             def keepalive():
                 student.rpc.request('metadata')
@@ -140,7 +168,6 @@ def main():
             p.add_argument('--case', required=True)
             p.add_argument('--robodojo', required=True, type=Path)
         if name == 'run':
-            p.add_argument('--card', type=Path, help='Local pinned official card, otherwise fetch from RoboDojo')
             p.add_argument('--sim-python', help='Isaac Sim 5.1 interpreter (default: current Python)')
             p.add_argument('--output', required=True, type=Path, help='Fresh episode directory')
             p.add_argument('--codex', default='codex')

@@ -16,6 +16,7 @@ from scipy.ndimage import maximum_filter, minimum_filter
 
 from ..camera_intrinsics import key as intrinsics_key, validate_k
 from ..camera_geometry import from_observation as geometry_from_observation
+from ..grounding import MODEL, depths
 from ..dense_geometry import write_dense_geometry
 from ..io import InputError, write_json
 from ..teacher_history import recorded_rgbd
@@ -31,6 +32,8 @@ SURFACE_WARNING = (
     'target or an EEF target. Contact offsets, approach direction, object identity, '
     'occlusion and reachability must be checked separately.'
 )
+ESTIMATE_WARNING = ('DA3 FT7 estimates depth from RGB. XYZ may be inaccurate, especially near '
+                    'occlusion and edges. For visual alignment, prioritize the trajectory projection on RGB.')
 ORIGIN_WARNING = (
     'This projects the measured link6/EEF coordinate origin, not a visible fingertip '
     'or gripper surface. In-frame projection does not establish visibility: another '
@@ -335,20 +338,32 @@ class RigidSpatial:
             raise InputError(f'{camera}: invalid dense coordinate archive') from error
         return cached
 
-    def _surface(self, arrays, camera, pixel, frame, eef, packet, landmark, *, historical=False):
+    def _surface(self, arrays, camera, pixel, frame, eef, packet, landmark, *, historical=False, rollout=None):
         try:
             uv = np.asarray(pixel, dtype=float)
         except (ValueError, TypeError) as error:
             raise InputError('pixel must contain finite original-resolution [u,v]') from error
         if uv.shape != (2,) or not np.isfinite(uv).all():
             raise InputError('pixel must contain finite original-resolution [u,v]')
+        predicted = packet.get('pixel_depth') == MODEL
+        w, h = frame['size']
+        if np.any(uv < 1) or uv[0] >= w-1 or uv[1] >= h-1:
+            raise InputError('Surface pixel must have a one-pixel image margin')
+        u, v = np.rint(uv).astype(int)
+        if not (1 <= u < w-1 and 1 <= v < h-1):
+            raise InputError('Surface pixel must have a one-pixel image margin')
         with np.load(arrays, allow_pickle=False) as data:
-            if camera not in data or camera+'_depth_m' not in data or intrinsics_key(camera) not in data:
-                raise InputError('Raw aligned RGBD and archived camera intrinsics are required')
+            if camera not in data or intrinsics_key(camera) not in data:
+                raise InputError('Archived RGB and camera intrinsics are required')
             rgb = data[camera]
-            depth = data[camera+'_depth_m']
             if not np.allclose(data[intrinsics_key(camera)], frame['K'], atol=1e-7, rtol=0):
-                raise InputError('Archived depth/RGB camera intrinsics disagree with observation')
+                raise InputError('Archived RGB camera intrinsics disagree with observation')
+            if predicted:
+                depth = depths(rollout, packet['step_id'], data, 'spatial_query')[camera+'_depth_m']
+            elif camera+'_depth_m' in data:
+                depth = data[camera+'_depth_m']
+            else:
+                raise InputError('Raw aligned depth missing from archive without FT7 provider')
         h, w = rgb.shape[:2]
         if list(frame['size']) != [w, h]:
             raise InputError('RGB geometry differs from calibrated original resolution')
@@ -356,11 +371,6 @@ class RigidSpatial:
             depth = depth[..., 0]
         if depth.shape != (h, w):
             raise InputError('RGB/depth image geometry mismatch')
-        if np.any(uv < 1) or uv[0] >= w-1 or uv[1] >= h-1:
-            raise InputError('Surface pixel must have a one-pixel image margin')
-        u, v = np.rint(uv).astype(int)
-        if not (1 <= u < w-1 and 1 <= v < h-1):
-            raise InputError('Surface pixel must have a one-pixel image margin')
         if historical:
             coverage = SurfaceCoverage(depth)
         else:
@@ -380,8 +390,10 @@ class RigidSpatial:
         z = float(depth[v, u])
         camera_point = z * np.linalg.solve(frame['K'], [u, v, 1])
         environment_point = point(frame['T_environment_camera'], camera_point)
-        dense = self._dense_descriptor(packet, arrays, camera, frame)
-        if dense is not None:
+        dense = None if predicted else self._dense_descriptor(packet, arrays, camera, frame)
+        if predicted:
+            source = dict(kind='estimated_depth_backprojection', model=MODEL, step_id=packet['step_id'])
+        elif dense is not None:
             environment_point = self._cached_point(dense, frame, camera, u, v, environment_point)
             source = dict(kind='cached_dense_xyz', path=dense['path'], xyz_key=dense['xyz_key'],
                           valid_key=dense['valid_key'], matrix_index_vu=[int(v), int(u)],
@@ -396,12 +408,12 @@ class RigidSpatial:
             overview['no_depth_boxes_xyxy'] = coverage.empty_boxes
             coverage.sent_overview = True
         return dict(**overview, requested_pixel=uv.tolist(), sampled_pixel=[int(u), int(v)],
-                    pixel_sampling='nearest original-resolution raw depth pixel; backprojection uses sampled_pixel',
+                    pixel_sampling='nearest original pixel; backprojection uses sampled_pixel',
                     optical_depth_m=z, camera_position_m=camera_point.tolist(),
                     environment_position_m=environment_point.tolist(),
                     eef_positions_m={arm: point(inverse(eef[arm][0]), environment_point).tolist() for arm in ARMS},
                     depth_patch_span_m=float(np.ptp(patch)), geometry_source=source,
-                    warning=SURFACE_WARNING)
+                    warning=ESTIMATE_WARNING if predicted else SURFACE_WARNING)
 
     def summary(self, packet):
         frames, eef = self._geometry(packet)
@@ -417,7 +429,7 @@ class RigidSpatial:
             registered_landmarks=list(self.state['landmarks']),
             note='Camera mounting transforms and intrinsics are fixed for this episode. Wrist poses are recomputed '
                  'from the current measured EEF poses. No online affine calibration is fitted.',
-            origin_warning=ORIGIN_WARNING, surface_warning=SURFACE_WARNING)
+            origin_warning=ORIGIN_WARNING, surface_warning=ESTIMATE_WARNING if packet.get('pixel_depth') == MODEL else SURFACE_WARNING)
         if 'dense_geometry' in packet:
             arrays = Path(packet['arrays_path']).resolve()
             if not arrays.is_relative_to(self.output/'observations'):
@@ -438,7 +450,7 @@ class RigidSpatial:
         packet, _ = self._packet(rollout, observation_path)
         self._geometry(packet)
         return self.near_field.remember(packet, camera=camera, label=label,
-                                        pixel=pixel, radius=radius)
+                                        pixel=pixel, radius=radius, rollout=rollout)
 
     def recall(self, rollout, *, observation_path, memory_id):
         """Read dated evidence without promoting it to current sensor geometry."""
@@ -450,12 +462,19 @@ class RigidSpatial:
         directory = self.directory/'history'/f'{step:06d}'/camera
         manifest = directory/'frame.json'
         arrays, rgb = directory/'rgbd.npz', directory/'rgb.png'
+        predicted = current.get('pixel_depth') == MODEL
+        if predicted:
+            arrays = directory/'rgb_frames.npz'
         if manifest.is_file():
             packet = json.loads(manifest.read_text())
+            if packet.get('pixel_depth') != current.get('pixel_depth'):
+                raise InputError('Recorded frame has a different depth source')
             if (packet['episode_id'], packet['step_id'], packet['camera']) != (rollout.episode, step, camera):
                 raise InputError('Recorded frame identity mismatch')
             return packet, arrays, rgb, manifest
-        if rollout.meta.get('provides_recorded_rgbd'):
+        if predicted:
+            receipt = rollout._rpc('recorded_rgb', source_step=step, camera=camera)
+        elif rollout.meta.get('provides_recorded_rgbd'):
             receipt = rollout._rpc('recorded_rgbd', source_step=step, camera=camera)
         else:
             # Older simulator builds already wrote these files in the shared episode directory.
@@ -480,10 +499,16 @@ class RigidSpatial:
             packet = dict(episode_id=rollout.episode, step_id=step, camera=camera, camera_geometry=geometry,
                           camera_intrinsics=intrinsics, current_eef=poses)
             self._geometry(packet, read_only=True)
-            packet['dense_geometry'] = write_dense_geometry(directory, obs, intrinsics, geometry, cameras=(camera,))
+            if predicted:
+                packet['pixel_depth'] = MODEL
+            else:
+                packet['dense_geometry'] = write_dense_geometry(directory, obs, intrinsics, geometry, cameras=(camera,))
         except (KeyError, IndexError, TypeError, ValueError) as error:
-            raise InputError(f'Invalid recorded RGB-D geometry: {error}') from error
-        np.savez_compressed(arrays, **{k: obs[k] for k in (camera, camera+'_depth_m', intrinsics_key(camera))})
+            raise InputError(f'Invalid recorded camera geometry: {error}') from error
+        directory.mkdir(parents=True, exist_ok=True)
+        fields = ((*CAMERAS, 'eef_positions', 'eef_quaternions_wxyz', intrinsics_key(camera)) if predicted
+                  else (camera, camera+'_depth_m', intrinsics_key(camera)))
+        np.savez_compressed(arrays, **{k: obs[k] for k in fields})
         Image.fromarray(obs[camera]).save(rgb)
         write_json(manifest, packet)
         return packet, arrays, rgb, manifest
@@ -492,7 +517,7 @@ class RigidSpatial:
         if pixel is not None and (not isinstance(pixel, list) or len(pixel) not in (0, 2)):
             raise InputError('pixel must be [] for EEF-origin projection or [u,v] for a visible surface')
         if pixel is None and step_id is None:
-            raise InputError('Supply pixel, or specify a step_id to inspect the recorded RGB-D frame')
+            raise InputError('Supply pixel, or specify a step_id to inspect the recorded RGB frame')
         if step_id is not None and (type(step_id) is not int or not 0 <= step_id <= rollout.tick):
             raise InputError('step_id must be an acknowledged control step from this episode')
         if pixel or pixel is None:
@@ -508,14 +533,20 @@ class RigidSpatial:
             packet, arrays, rgb, manifest = self._recorded_frame(rollout, packet, step_id, camera)
             frames, eef = self._geometry(packet, read_only=True)
             evidence = dict(episode_id=rollout.episode, step_id=step_id, current_step_id=rollout.tick,
-                camera=camera, source_frame_path=str(manifest), rgb_path=str(rgb), rgbd_path=str(arrays),
-                raw_depth_key=camera+'_depth_m', dense_xyz_path=packet['dense_geometry'][camera]['path'],
+                camera=camera, source_frame_path=str(manifest), rgb_path=str(rgb),
                 original_size_wh=frames[camera]['size'])
+            if packet.get('pixel_depth') == MODEL:
+                if pixel is None:
+                    return dict(evidence, kind='recorded_rgb_frame', images=[dict(camera=camera, path=str(rgb),
+                        step_id=step_id, recorded_rgb=True)])
+            else:
+                evidence.update(rgbd_path=str(arrays), raw_depth_key=camera+'_depth_m',
+                                dense_xyz_path=packet['dense_geometry'][camera]['path'])
             if pixel is None:
                 return dict(evidence, kind='recorded_rgbd_frame', images=[dict(camera=camera, path=str(rgb),
                     step_id=step_id, recorded_rgbd=True)])
-            surface = self._surface(arrays, camera, pixel, frames[camera], eef, packet, landmark, historical=True)
-            surface['warning'] = 'Visible surface and EEF frames at the source step. Verify that the object has stayed put before using this coordinate now.'
+            surface = self._surface(arrays, camera, pixel, frames[camera], eef, packet, landmark, historical=True, rollout=rollout)
+            surface['warning'] += ' Visible surface and EEF frames at the source step. Verify that the object has stayed put before using this coordinate now.'
             return dict(evidence, usable=True, kind='historical_visible_surface_point', **surface)
         frames, eef = self._geometry(packet)
         frame = frames[camera]
@@ -524,7 +555,7 @@ class RigidSpatial:
             rig_id=self.state['calibration']['rig_id'], observation_path=str(observation_path))
         if pixel:
             return dict(identity, usable=True, kind='visible_surface_point',
-                        **self._surface(arrays, camera, pixel, frame, eef, packet, landmark))
+                        **self._surface(arrays, camera, pixel, frame, eef, packet, landmark, rollout=rollout))
         result = dict(identity, kind='measured_eef_origin_projection', arm=arm,
             environment_position_m=eef[arm][0][:3, 3].tolist(),
             **self._projection(frame, eef[arm][0][:3, 3]), warning=ORIGIN_WARNING)

@@ -35,17 +35,18 @@ def sample_step(index, control_dt):
     return int(math.floor(index / (2 * control_dt) + .5))
 
 
-def recorded_rgbd(episode_dir, latest_step, source_step, camera):
-    """Read one exact acknowledged frame; return only the selected camera and robot geometry."""
+def recorded_rgbd(episode_dir, latest_step, source_step, camera, *, rgb_only=False):
+    """Read one acknowledged step. FT7 needs synchronized RGBs and the original two poses."""
     if type(source_step) is not int or not 0 <= source_step <= latest_step or camera not in CAMERA_ALIASES:
         return dict(available=False, reason='Invalid source step or camera')
-    keys = (camera, camera+'_depth_m', camera+'_intrinsics_K', 'eef_positions',
+    views = tuple(CAMERA_ALIASES) if rgb_only else (camera, camera+'_depth_m')
+    keys = (*views, camera+'_intrinsics_K', 'eef_positions',
             'eef_quaternions_wxyz', 'states', *OBSERVATION_KEYS)
     try:
         with np.load(episode_dir/'observations'/f'{source_step:06d}.npz', allow_pickle=False) as data:
             arrays = {k: data[k] for k in keys}
     except (OSError, KeyError, ValueError, EOFError, zipfile.BadZipFile):
-        return dict(available=False, reason='No complete recorded RGB-D and pose for that step and camera')
+        return dict(available=False, reason='No complete recorded observation and pose for that step and camera')
     return dict(available=True, episode_id=episode_dir.name, step_id=source_step, camera=camera, arrays=arrays)
 
 
