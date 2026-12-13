@@ -251,7 +251,7 @@ function header(thead, cols, active, desc, change) {
   }
   thead.append(row);
 }
-// Cost and score must describe the same run. The success-rate table uses its own snapshot.
+// Keep each score paired with the cost and timing from the same evaluation.
 const astra = 'GPT-6 Astra';
 function manipISA(model, cps, successes, scores, labelPosition) {
   // Table 1 reports total token spend per success and an episode-weighted score.
@@ -262,7 +262,7 @@ function manipISA(model, cps, successes, scores, labelPosition) {
     labelPosition,
   };
 }
-const otherAgentCosts = [
+const otherAgentRuns = [
   {
     name: 'KARD', rsi: true,
     runs: [{ model: astra, cost: (55 * 10 + 1643) / 270 + 0.0517 * 50, score: 87.60, labelPosition: 'above-right' }],
@@ -281,9 +281,18 @@ const otherAgentCosts = [
   },
   {
     name: 'PyRUA-Lean',
-    runs: [{ model: astra, cost: 2.40, score: 58.20, labelPosition: 'right' }],
+    runs: [{ model: astra, cost: 2.40, score: 58.20, labelPosition: 'right',
+      runtime: 12.7, approximate: true, timePosition: 'right' }],
     url: 'https://arxiv.org/pdf/2610.01939#page=11',
+    timeNote: 'RGB only, no RSI. Section 4.3 reports about 12.7 minutes per episode across 2,100 episodes. Table 7 reports the score.',
     note: 'RGB only, 2,100 episodes. The authors estimate the cost at their model gateway in Section 4.3. Table 7 gives the score.',
+  },
+  {
+    name: 'Agent-as-Policy',
+    runs: [{ model: astra, score: 63.63, runtime: 8.6, approximate: true, timePosition: 'above' }],
+    url: 'https://yifank.github.io/post-astra-robotics/',
+    timeNote: 'Figure 7 reports about 8.6 minutes of wall time per episode across the 2,100 seed-0 episodes. The released logs exclude simulator startup.',
+    scoreUrl: 'https://huggingface.co/datasets/Agent-as-Policy/agent-as-policy-sim/blob/robodojo-seed0-v1/results/seed0/_summary.md',
   },
   {
     name: 'uni-robot-agent',
@@ -309,14 +318,17 @@ const otherAgentCosts = [
   },
 ];
 
-// Use the same two 170-episode cohorts throughout the page's cost comparison.
-// Other studies contribute one matched price and score per model, at their reported coverage.
-function costStudies() {
-  const priora = (key, name, labelPosition) => {
+// Both plots use the same two 170-episode PRIORA runs, regardless of the task selector.
+function agentStudies() {
+  const priora = (key, name, labelPosition, timePosition) => {
     const run = data.runs[key][0];
     return {
-      name, key, url: 'data/priora-runs.csv',
-      runs: [{ model: 'GPT-6.3 Astra', cost: run.cost, score: run.meanScore, labelPosition }],
+      name, key, url: 'data/priora-runs.csv?v=time-1',
+      runs: [{ model: 'GPT-6.3 Astra', cost: run.cost, score: run.meanScore, labelPosition,
+        runtime: run.meanRuntimeSeconds / 60, timePosition }],
+      timeNote: run.episodes + ' episodes on 34 tasks. Median controller runtime was ' +
+        (run.medianRuntimeSeconds / 60).toFixed(2) + ' minutes. Mean end-to-end time was ' +
+        (run.meanElapsedSeconds / 60).toFixed(2) + ' minutes per episode.',
       note: run.episodes + ' episodes on 34 tasks. The estimate covers the GPT calls for the selected attempts.',
     };
   };
@@ -331,46 +343,55 @@ function costStudies() {
       '20 attempts have no token counts. The paper’s $12.53 estimate covers only the first round and assumes full cache reuse.',
   };
   return [
-    priora('full', 'PRIORA Full', 'above-right'),
-    priora('track', 'PRIORA Track', 'below'),
+    priora('full', 'PRIORA Full', 'above-right', 'above-left'),
+    priora('track', 'PRIORA Track', 'below', 'below-left'),
     {
       name: 'HexaShell', runs: [{ model: 'GPT-6.2 Astra', score: 89.0,
+        runtime: 1056 / 60, timePosition: 'left',
         cost: 1.115 * (0.79 * 8 + 0.21 * 0.4) + 0.006668 * 40, labelPosition: 'below-right' }],
       url: 'https://github.com/HexaFuture/HexaShell/blob/7988c6a321778d7b22c32c79ce22443964425926/hexashell_paper.pdf#page=46',
+      timeNote: 'Authors’ evaluation without skills. Tables 1 and 24 report the matching score and a mean of 1,056 seconds per episode, including failed requests and retry waits. The median was 749 seconds.',
       note: 'Author evaluation without skills, 34 tasks. Tables 1 and 24 report the score and the average usage per episode (1.115M input tokens, 21% cached, and 6,668 output tokens). The separate leaderboard score of 89.80 has no matching token report.',
     },
-    ...otherAgentCosts,
+    ...otherAgentRuns,
     just,
   ];
 }
 
-function renderCosts() {
-  const plot = $('cost-plot');
-  const studies = costStudies();
+function renderAgentChart(metric, studies) {
+  const timing = metric === 'runtime';
+  const plot = $(metric + '-plot');
+  const rows = $(metric + '-rows');
+  const references = $(metric + '-references');
   plot.replaceChildren();
-  $('cost-rows').replaceChildren();
-  $('cost-references').replaceChildren();
-  const maxCost = 25;
-  const costPosition = cost => 100 * cost / maxCost + '%';
-  const scorePosition = score => score + '%';
-  for (let tick = 0; tick <= 100; tick += 20) {
+  rows.replaceChildren();
+  references.replaceChildren();
+  const maxX = timing ? 30 : 25;
+  const minScore = timing ? 40 : 0;
+  const xPosition = value => 100 * value / maxX + '%';
+  const scorePosition = score => 100 * (score - minScore) / (100 - minScore) + '%';
+  for (let tick = minScore; tick <= 100; tick += timing ? 10 : 20) {
     const line = make('span', 'score-tick');
     line.style.bottom = scorePosition(tick);
     line.append(make('span', '', String(tick)));
     plot.append(line);
   }
-  for (let tick = 0; tick <= maxCost; tick += 5) {
-    const line = make('span', 'cost-tick');
-    line.style.left = costPosition(tick);
-    line.append(make('span', '', '$' + tick));
+  for (let tick = 0; tick <= maxX; tick += 5) {
+    const line = make('span', 'agent-tick');
+    line.style.left = xPosition(tick);
+    line.append(make('span', '', (timing ? '' : '$') + tick));
     plot.append(line);
   }
 
-  for (const { name, key, runs, url, note, lowerBound, rsi } of studies) {
-    const point = make('span', 'cost-point');
+  for (const study of studies) {
+    const runs = study.runs.filter(run => Number.isFinite(run[metric]));
+    if (!runs.length) continue;
+    const { name, key, url, rsi } = study;
+    const lowerBound = !timing && study.lowerBound;
+    const point = make('span', 'agent-point');
     point.append(make('span', '', name));
     plot.append(point);
-    const row = $('cost-rows').insertRow();
+    const row = rows.insertRow();
     if (key) {
       point.classList.add(key);
       row.classList.add(key);
@@ -378,24 +399,29 @@ function renderCosts() {
     if (lowerBound) point.classList.add('lower-bound');
     const th = make('th');
     th.scope = 'row';
-    const symbol = make('i', 'cost-marker' + (lowerBound ? ' lower-bound' : ''));
+    const symbol = make('i', 'agent-marker' + (lowerBound ? ' lower-bound' : ''));
     symbol.setAttribute('aria-hidden', 'true');
     th.append(symbol, name);
     if (rsi) th.append(' ', make('b', 'flag rsi', 'RSI'));
-    const price = make('td');
+    const value = make('td');
     const score = make('td');
-    row.append(th, price, score);
+    row.append(th, value, score);
     const source = make('dt');
     source.append(safeLink(name + ' ↗', url));
-    $('cost-references').append(source, make('dd', '', note));
+    const description = make('dd', '', timing ? study.timeNote : study.note);
+    if (study.scoreUrl) description.append(' ', safeLink('Score report ↗', study.scoreUrl));
+    references.append(source, description);
 
     function show(run) {
-      price.textContent = (lowerBound ? '≥ $' : '$') + run.cost.toFixed(run.cost < 0.01 ? 3 : 2);
+      value.textContent = timing
+        ? (run.approximate ? '≈ ' + run.runtime.toFixed(1) : run.runtime.toFixed(2))
+        : (lowerBound ? '≥ $' : '$') + run.cost.toFixed(run.cost < 0.01 ? 3 : 2);
       score.textContent = pct(run.score);
-      point.dataset.position = run.labelPosition;
-      point.style.left = costPosition(run.cost);
+      point.dataset.position = timing ? run.timePosition : run.labelPosition;
+      point.style.left = xPosition(run[metric]);
       point.style.bottom = scorePosition(run.score);
-      point.title = [name, run.model, price.textContent + ' per episode', score.textContent + ' / 100'].join(' · ');
+      const unit = timing ? ' min per episode' : ' per episode';
+      point.title = [name, run.model, value.textContent + unit, score.textContent + ' / 100'].join(' · ');
     }
     if (runs.length > 1) {
       const select = make('select');
@@ -1063,7 +1089,7 @@ function initViewer() {
   };
 }
 async function main() {
-  const r = await fetch('data/catalog.json?v=track-2');
+  const r = await fetch('data/catalog.json?v=time-1');
   if (!r.ok) throw Error(r.status);
   data = await r.json();
   methods = data.methods;
@@ -1108,13 +1134,15 @@ async function main() {
   initViewer();
   renderGallery();
   initResults();
-  renderCosts();
+  const studies = agentStudies();
+  renderAgentChart('cost', studies);
+  renderAgentChart('runtime', studies);
   initMatrix();
   renderSources();
   initNavigation();
   initPreviews();
   // The tables and gallery insert content above these anchors after the first paint.
-  if (['#results', '#agent-cost', '#comparison', '#heatmap'].includes(location.hash)) {
+  if (['#results', '#agent-cost', '#agent-runtime', '#comparison', '#heatmap'].includes(location.hash)) {
     const anchor = location.hash;
     await document.fonts?.ready;
     if (location.hash === anchor) $(anchor.slice(1)).scrollIntoView({ behavior: 'instant' });
