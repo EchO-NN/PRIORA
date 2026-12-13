@@ -13,9 +13,9 @@
     <meta property="og:title" content="PRIORA · Integrating Learned Action Priors into Generalist Robot Agents" />
     <meta property="og:description" content="Explore 210 RoboDojo episodes with synchronized camera views and control timelines." />
     <meta property="og:image" content="https://echo-nn.github.io/PRIORA/media/posters/play_Xylophone--standard--1.jpg" />
-    <link rel="stylesheet" href="styles.css?v=cost-4" />
+    <link rel="stylesheet" href="styles.css?v=time-1" />
     <link rel="preload" href="assets/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin />
-    <script defer src="app.js?v=cost-4"></script>
+    <script defer src="app.js?v=time-1"></script>
   </head>
   <body>
     <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -144,30 +144,54 @@
         </div>
         <div class="priora-results" id="run-summary" aria-live="polite"></div>
         <p class="protocol" id="run-note"></p>
-        <p class="downloads"><a href="data/priora-runs.csv" download>Both configurations ↓</a> · <a href="https://github.com/EchO-NN/PRIORA/blob/main/docs/evaluation.md">Scoring details</a> · <a href="data/tasks.csv" download>Full model tasks ↓</a> · <a href="data/episodes.csv" download>Full model episodes ↓</a></p>
+        <p class="downloads"><a href="data/priora-runs.csv?v=time-1" download>Both configurations ↓</a> · <a href="https://github.com/EchO-NN/PRIORA/blob/main/docs/evaluation.md">Scoring details</a> · <a href="data/tasks.csv" download>Full model tasks ↓</a> · <a href="data/episodes.csv" download>Full model episodes ↓</a></p>
         <section id="agent-cost" aria-labelledby="cost-title">
           <div class="section-head">
             <h3 id="cost-title">Agent cost vs. score</h3>
             <p id="cost-scope">Each point pairs a run’s mean score with its estimated API cost per episode. Task coverage varies by study.</p>
           </div>
-          <div class="cost-panel">
+          <div class="agent-panel">
             <figure aria-label="Mean score versus average API cost. Higher and further left means a higher score at lower cost." aria-describedby="cost-note">
               <div class="axis-title">Mean score <span>/ 100</span></div>
-              <div id="cost-plot" aria-hidden="true"></div>
+              <div id="cost-plot" class="agent-plot" aria-hidden="true"></div>
               <figcaption class="axis-title">API cost per episode <span>· USD</span></figcaption>
             </figure>
-            <table id="cost-table" aria-describedby="cost-note">
+            <table id="cost-table" class="agent-table" aria-describedby="cost-note">
               <caption class="sr-only">Agent configurations, API costs in US dollars and mean scores</caption>
               <thead><tr><th scope="col">Agent / model</th><th scope="col">USD / ep.</th><th scope="col">Score</th></tr></thead>
               <tbody id="cost-rows"></tbody>
             </table>
           </div>
           <p id="cost-note" class="footnote">Diamonds mark PRIORA. An open circle and ≥ indicate a lower bound. This chart uses fixed runs regardless of the task selection above.</p>
-          <details class="cost-sources">
+          <details class="agent-sources">
             <summary>Cost estimates and sources <svg class="icon" aria-hidden="true"><use href="#down"/></svg></summary>
             <p>PRIORA and HexaShell cover the same 34 tasks on different layouts. For both, we use $8 per million uncached input tokens, $0.40 per million cached input tokens and $40 per million output tokens. The authors of HexaShell report 21% cached input, compared with 98.2% for PRIORA Full and 98.1% for PRIORA Track.</p>
             <p>Each score weights the reported dimensions equally. API costs exclude practice, local inference and hardware. For GPT-6 Astra token estimates, we use <a href="https://developers.openai.com/api/docs/models/gpt-6-astra">standard prices</a> of $10 per million uncached input tokens, $1 per million cached tokens and $50 per million output tokens. Estimates exclude cache-write and long-context surcharges. Author-reported rates can differ.</p>
             <dl id="cost-references"></dl>
+          </details>
+        </section>
+        <section id="agent-runtime" aria-labelledby="runtime-title">
+          <div class="section-head">
+            <h3 id="runtime-title">Agent runtime vs. score</h3>
+            <p>Each point pairs an agent’s mean runtime per episode with its score from the same evaluation.</p>
+          </div>
+          <div class="agent-panel">
+            <figure aria-label="Mean score versus minutes per episode. Faster runs appear on the left." aria-describedby="runtime-note">
+              <div class="axis-title">Mean score <span>/ 100</span></div>
+              <div id="runtime-plot" class="agent-plot" aria-hidden="true"></div>
+              <figcaption class="axis-title">Runtime per episode <span>· minutes</span></figcaption>
+            </figure>
+            <table id="runtime-table" class="agent-table" aria-describedby="runtime-note">
+              <caption class="sr-only">Agent configurations, average minutes per episode and mean scores</caption>
+              <thead><tr><th scope="col">Agent / model</th><th scope="col">Min / ep.</th><th scope="col">Score</th></tr></thead>
+              <tbody id="runtime-rows"></tbody>
+            </table>
+          </div>
+          <p id="runtime-note" class="footnote">Diamonds mark PRIORA. PRIORA and HexaShell cover 34 tasks. PyRUA-Lean and Agent-as-Policy cover 42. Hardware, API latency and timing boundaries vary across studies.</p>
+          <details class="agent-sources">
+            <summary>Timing and sources <svg class="icon" aria-hidden="true"><use href="#down"/></svg></summary>
+            <p>We include successful and failed episodes. PRIORA measures wall time from the start of the controller to the end of the episode, including model calls. End-to-end times below also include initialization and scheduling waits. The task selector does not change these runs.</p>
+            <dl id="runtime-references"></dl>
           </details>
         </section>
         <div class="section-head comparison-head" id="comparison">
