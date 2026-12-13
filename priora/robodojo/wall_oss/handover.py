@@ -1,56 +1,62 @@
-"""Check acknowledged receiver close commands and opening stability at handoff."""
+"""Require stable measured receiver contact and jaw spacing before release."""
 from collections import deque
 
 from .grasp_supervisor import (
-    ARMS, STABLE_SAMPLES, commands_close, measurements, opening_instability as _instability,
+    FORCE_DROP_FRACTION, FORCE_MIN_N, STABLE_SAMPLES, STABLE_WIDTH_MM,
+    FingerReading, finger_measurements,
 )
 
 DIRECTIONS = ('off', 'left_to_right', 'right_to_left')
 
 
+def _instability(readings):
+    if len(readings) != STABLE_SAMPLES:
+        return 'insufficient_samples'
+    if any(r.forces is None or r.width_mm is None for r in readings):
+        return 'missing_measurement'
+    for finger in zip(*(r.forces for r in readings)):
+        if min(finger) < FORCE_MIN_N:
+            return 'insufficient_contact'
+        if max(finger) - min(finger) > FORCE_DROP_FRACTION * max(finger):
+            return 'unstable_force'
+    widths = [r.width_mm for r in readings]
+    if max(widths) - min(widths) > STABLE_WIDTH_MM:
+        return 'unstable_width'
+    return None
+
+
 class Handover:
     def __init__(self):
         self.mode = 'off'
-        self.samples = {arm: deque(maxlen=STABLE_SAMPLES) for arm in ARMS}
+        self.samples = deque(maxlen=STABLE_SAMPLES)
         self.last = None
-        self.openings = {}
 
-    def observe(self, observation, episode, step, commands=None):
-        """Record only completed controls. A reset or forced hold has no close intent."""
+    def observe(self, observation, episode, step):
         if self.last == (episode, step):
             return
-        continuous = self.last == (episode, step - 1)
+        if self.last != (episode, step - 1):
+            self.samples.clear()
         self.last = episode, step
-        self.openings = measurements(observation)
-        for arm, samples in self.samples.items():
-            closing = commands_close((commands or {}).get(arm))
-            if not continuous or not closing:
-                samples.clear()
-            if closing:
-                samples.append(self.openings.get(arm))
+        self.samples.append(finger_measurements(observation, episode, step))
 
     def check(self, openings, episode, step):
         if self.mode == 'off':
             return None
         donor, receiver = self.mode.split('_to_')
         current = self.last == (episode, step)
-        donor_cmd = self.openings.get(donor) if current else None
-        if donor not in openings or openings[donor] <= (donor_cmd if donor_cmd is not None else 0) + 1e-5:
+        donor_cmd = self.samples[-1].get(donor, FingerReading()).drive_target if current and self.samples else None
+        if openings[donor] <= (donor_cmd if donor_cmd is not None else 0) + 1e-5:
             return None
 
-        # The proposed step is still unexecuted. It cannot prove an earlier grasp.
-        readings = list(self.samples[receiver]) if current else []
-        if not current:
-            issue = 'stale_measurement'
-        elif not commands_close(openings.get(receiver)):
-            issue = 'receiver_not_commanded_closed'
-        elif not readings:
-            issue = 'receiver_close_not_executed'
-        else:
-            issue = _instability(readings)
+        # Motor targets are rate-limited relative to the actual jaw position.
+        # A wide object can keep them high even during sustained closure.
+        readings = [sample.get(receiver, FingerReading()) for sample in self.samples]
+        issue = _instability(readings) if current else 'stale_measurement'
         if issue is None:
             self.mode = 'off'
             return None
-        return dict(reason='receiver_opening_unconfirmed', detail=issue,
+        return dict(reason='receiver_contact_unconfirmed', detail=issue,
                     donor=donor, receiver=receiver, step_id=step,
-                    receiver_openings=readings)
+                    receiver_bilateral_force_n=[r.bilateral_force for r in readings],
+                    receiver_finger_forces_n=[r.forces for r in readings],
+                    receiver_width_mm=[r.width_mm for r in readings])

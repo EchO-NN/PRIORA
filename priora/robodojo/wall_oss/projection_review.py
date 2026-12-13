@@ -23,7 +23,7 @@ FOCUS_SCHEMA = dict(type='object', additionalProperties=False,
         moving_pixel=dict(**PIXEL, description='Native image pixel identifying the moving feature on the held object.'),
         surface_camera=dict(type='string', enum=list(CAMERAS), description='View supplying optional surface samples; defaults to feature_camera.'),
         surface_pixels=dict(type='array', minItems=3, maxItems=8, items=PIXEL,
-                            description='Optional coplanar depth samples spanning the selected point. Omit for a single FT7 pixel estimate. Depth may be inaccurate.'),
+                            description='Optional coplanar depth samples spanning the selected point. Omit for direct pixel depth.'),
         axis_from_pixel=dict(**PIXEL, description='Optional native pixel on the visible approach axis, pointing from this pixel toward the target center.'),
         target=dict(type='string', description='Name the actual mating feature or its immediate staging point. Box that location in the image without shifting for the grasp.'),
         target_box=dict(type='array', minItems=4, maxItems=4, items=dict(type='integer'),
@@ -57,7 +57,7 @@ def surface_points(obs, cam, points):
         raise InputError('The selected surface view has no depth.')
     z = depth[uv[:,1], uv[:,0]]
     if not np.all((z >= .1) & (z <= 10)):
-        raise InputError('Selected material has no reliable depth (0.1-10 m). Choose another RGB view.')
+        raise InputError('Selected material has no reliable depth (0.1-10 m). Choose another measured view.')
     rays = np.linalg.solve(obs[cam+'_intrinsics_K'],np.c_[uv,np.ones(len(uv))].T).T
     ext = obs[cam+'_T_environment_camera']
     return (rays*z[:,None]) @ ext[:3,:3].T + ext[:3,3]
@@ -65,7 +65,7 @@ def surface_points(obs, cam, points):
 
 def point_on_plane(obs, cam, center, surface_camera, samples):
     if not isinstance(samples,list) or not 3 <= len(samples) <= 8:
-        raise InputError('Provide 3-8 estimated surface pixels for a plane estimate.')
+        raise InputError('Provide 3-8 measured surface pixels for a plane estimate.')
     points = surface_points(obs,surface_camera,samples)
     mean = points.mean(axis=0)
     _, spans, axes = np.linalg.svd(points-mean,full_matrices=False)
@@ -80,17 +80,17 @@ def point_on_plane(obs, cam, center, surface_camera, samples):
     try:
         edges = ConvexHull(uv).equations
     except QhullError as error:
-        raise InputError('The estimated surface is edge-on or undersampled.') from error
+        raise InputError('The measured surface is edge-on or undersampled.') from error
     if np.max(edges[:,:2] @ center + edges[:,2]) > 1:
         raise InputError('The surface samples must surround the selected point in the feature view.')
     ray = ext[:3,:3] @ np.linalg.solve(k,[*center,1])
     origin = ext[:3,3]
     incidence = np.dot(ray,normal)
     if abs(incidence) < .05*np.linalg.norm(ray):
-        raise InputError('The estimated surface is too edge-on in this view.')
+        raise InputError('The measured surface is too edge-on in this view.')
     distance = np.dot(mean-origin,normal) / incidence
     if not np.isfinite(distance) or distance <= 0:
-        raise InputError('The selected ray has no forward intersection with the estimated surface.')
+        raise InputError('The selected ray has no forward intersection with the measured surface.')
     return origin + distance*ray
 
 

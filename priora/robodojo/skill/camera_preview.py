@@ -5,8 +5,9 @@ CAMERAS = frozenset(('cam_high', 'cam_left_wrist', 'cam_right_wrist'))
 VERSION = 'teacher_camera_summary_v1'
 GUIDE = """# Compact camera input
 
-Camera images are RGB only. The current main view is attached. Both wrists
-are available on demand. Trajectory overlays are separate. Report numeric
+The current main RGB and depth previews are attached when available. Both raw
+wrist views, all original RGB/depth files and dense XYZ NPZs are readable by
+path on demand. Annotated candidate trajectories are separate. Report measured
 values to at most three decimal places, including values read from files.
 History frames keep their own episode, step and simulation-time labels;
 never apply current wrist extrinsics to a different historical observation.
@@ -19,8 +20,8 @@ camera_intrinsics[camera].K is the original-image pinhole K in pixels, calibrate
 for original_size_wh. Pixel u is right, v down; optical axes are +X right, +Y down,
 +Z forward. For a resized preview with sizes (w,h) and (W,H) original, map pixel
 centers by u_original=(u_preview+0.5)*W/w-0.5 and likewise for v. Use original K
-and original pixels for spatial_query; do not use K directly on resized
-pixels. Camera-to-environment
+and original pixels for raw depth/XYZ queries; do not use K directly on resized
+pixels. RGB/depth pairs share original calibration. Camera-to-environment
 T_environment_camera is in camera_geometry.cameras[camera]; it maps homogeneous
 optical coordinates into environment-origin meters. Wrist transforms update
 with measured EEF poses. The reverse transform is its matrix inverse. Missing
@@ -28,12 +29,18 @@ calibration remains unknown. Any per-image calibration override applies only
 to that image. Fixed mounts, URDF/USD provenance, hashes and full calibration
 are in full_camera_metadata_path (or the recorded observation/request JSON).
 
-DA3 FT7 estimates depth from synchronized RGB views and robot poses only when
-you request a pixel or region in 3D. Depth and derived XYZ can be inaccurate,
-especially at edges, occlusions and thin surfaces. If estimates conflict with the trajectory
-projection on RGB, prioritize the trajectory projection for visual alignment.
-Check another view when possible. Projection alone cannot confirm depth or contact.
-Depth is optical-axis Z in meters. Only estimates in 0.1–10 m are usable.
+When depth is supplied, it is optical-axis Z, not world height or Euclidean
+range. Depth images use fixed linear 0.1..10 m: near is white, far is black,
+invalid is magenta; visualization_range_m records the actual limits. Raw depth
+arrays are not clipped. RGB can still show surfaces outside the valid depth range;
+invalid depth is unknown space. JPEG grayscale is not an exact measurement. Read the
+image's raw_depth_path or observation NPZ for exact values. dense_geometry[camera]
+gives the original-resolution NPZ path, shape, validity counts and depth_range_m.
+Use np.load(path, allow_pickle=False): xyz_environment[v,u,:] is a visible surface
+point in environment meters; valid[v,u] is its mask, invalid XYZ is NaN. These
+are not grasp/link6 targets. Spatial tools still enforce their validity and
+depth-edge checks. Full archive fields/indexing documentation stay in the
+recorded metadata; no object identities or future object states are supplied.
 """
 
 

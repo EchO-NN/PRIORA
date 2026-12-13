@@ -11,9 +11,10 @@ import uuid
 import numpy as np
 from PIL import Image
 
-from ..grounding import pixel_observation
+from ...cards import load_card
 from ..io import InputError, write_json
-from ..robodojo_server.fingertips import predict_fingertips
+from ..grasp_feedback import measured_finger_joints
+from ..robodojo_server.fingertips import fingertips_from_joints, predict_fingertips
 from ..robodojo_server.client import RoboDojoTools, ARMS
 from ..robodojo_server.protocol import RPCClient
 from ..pi05_server.gripper_hold import GripperHold
@@ -281,7 +282,7 @@ class WallTools(RoboDojoTools):
             self.finger_geometry = {arm: model['fingertips'] for arm, model in fixed['arms'].items()}
             result['robot_geometry_file'] = str(geometry_path)
             self.run['robot_geometry_file'] = str(geometry_path)
-            write_json(self.audit_dir/'run.json', self.run)
+            write_json(self.output/'run.json', self.run)
         return result
 
     def start_and_propose(self, **arguments):
@@ -298,12 +299,11 @@ class WallTools(RoboDojoTools):
         poses = super().current_eef()
         if self.finger_geometry is None:
             self.finger_geometry = self._rpc('wall_robot_geometry').get('fingertip_geometry', {})
+        measured = measured_finger_joints(self.obs, self.episode, self.tick)
         for arm, pose in poses.items():
             pose['fingertips_m'] = None
-            if self.finger_geometry.get(arm):
-                opening = np.clip(pose['gripper_opening_command'], 0, 1)
-                tips = predict_fingertips(dict(pose, gripper_opening=opening), self.finger_geometry[arm])
-                pose['fingertip_source'] = 'URDF and reported opening (estimated)'
+            if self.finger_geometry.get(arm) and arm in measured:
+                tips = fingertips_from_joints(pose, self.finger_geometry[arm], measured[arm])
                 pose['fingertips_m'] = tips
                 pose['tip_center_m'] = np.mean(list(tips.values()), axis=0).tolist()
         return poses
@@ -349,7 +349,8 @@ class WallTools(RoboDojoTools):
             packet = super()._infer_proposal(directory)
             self.request['student_backend'] = 'WALL-OSS/native-EEF'
             packet['student_backend'] = self.request['student_backend']
-            prior = {arm: opening < .5 for arm, opening in measurements(self.obs).items()}
+            samples = measurements(self.obs, self.episode, self.tick)
+            prior = {arm: reading[2] < .5 for arm, reading in samples.items() if reading[2] is not None}
             if self.history and self.history[-1]['executed_gripper_closed']:
                 prior.update(self.history[-1]['executed_gripper_closed'][-1])
             self.request['previous_gripper_closed'] = packet['previous_gripper_closed'] = prior
@@ -457,13 +458,8 @@ class WallTools(RoboDojoTools):
         token = uuid.uuid4().hex
         directory = self.output/'action_projections'/token
         try:
-            focus = response.get('alignment') or {}
-            if not isinstance(focus, dict):
-                raise InputError('Expected an alignment object')
-            needs_surface = focus.get('moving_feature') in ('held_point', 'opening_center')
-            projected = pixel_observation(self, 'alignment') if needs_surface else self.obs
             images, visible, alignment = projection_review.render(
-                projected, self.finger_geometry or self.fk.get('fingertip_geometry'), path,
+                self.obs, self.finger_geometry or self.fk.get('fingertip_geometry'), path,
                 response.get('alignment'), directory, (self.external or {}).get('arm'),
                 current_eef=self.current_eef())
         except InputError:
@@ -569,10 +565,7 @@ class WallTools(RoboDojoTools):
                 check = check_wrist_pose(check, camera, pending['target'], close_inspection=pending.get('close_inspection', False))
             # Depth/URDF feature samples are diagnostics. GPT reads the actual wrist RGB.
             check = dict(check)
-            if check.get('geometry_only'):
-                check['depth_check_passed'] = None
-            else:
-                check['depth_check_passed'] = check.pop('acquired')
+            check['depth_check_passed'] = check.pop('acquired')
             check['acquired'] = False
             observation['observer_check'] = check
             i = ARMS.index(pending['arm'])
@@ -620,11 +613,6 @@ class WallTools(RoboDojoTools):
         pending = self.phase == 'execute' and self._combined_decision == len(self.history)
         if self.phase != 'infer' and not pending:
             raise InputError('Set a subtask when reviewing a combined candidate or before inference; follow next_call.')
-        # A request to restore the full objective must restore its short form.
-        if isinstance(goal, str) and goal.strip() and goal.strip() == self.obs.get('detailed_instruction', '').strip():
-            goal = self.obs['instruction']
-        if isinstance(goal, str) and '## Scoring' in goal:
-            raise InputError('Pass only the current action instruction to WALL.')
         if not isinstance(goal,str) or not 1<=len(goal.strip())<=800:
             raise InputError('Provide one concise achievable subtask, 1..800 characters')
         goal=goal.strip()
@@ -657,9 +645,6 @@ class WallTools(RoboDojoTools):
 
     def _policy_observation(self):
         obs = dict(self.obs)
-        obs.pop('detailed_instruction', None)
-        if '## Scoring' in (self.subtask or self.obs['instruction']):
-            raise InputError('WALL requires the official short instruction or a current subtask.')
         if self.external:
             e = self.external
             i = ARMS.index(e['arm'])
@@ -718,7 +703,7 @@ The student is WALL-OSS 1.0 Lite RoboDojo, not pi0.5. The legacy tool name
 WALL proposes 32 absolute wrist poses and gripper openings per arm internally.
 The candidate sent for your review uses cumulative EEF deltas from the measured chunk start.
 Choose 1..32 controls for WALL or an edit. For direct EEF give one goal pose, or sparse waypoints only where the path or gripper command changes. Python interpolates and times the controls. Omit steps for ordinary motion. End the plan where new visual or contact evidence is needed.
-Choose grasp_supervision off, left, right or both for this chunk. Enable it for a grasp or carry. Only executed close commands count. A confirmed sudden opening decrease after stabilization interrupts the chunk for direct EEF correction. Check RGB for a possible slip. No contact sensor is available.
+Set grasp_supervision to off, left, right, or both for this chunk. Enable it while gripping or carrying with those arms. Python checks each acknowledged control for falling bilateral contact force or further closure after stable finger spacing. An alarm interrupts the chunk and returns fresh images for a direct GPT EEF correction before another WALL inference. Inspect the object: a force reading alone cannot identify it, and cloth may produce zero reported contact force.
 '''+delta_review.GUIDE+'''
 No Jev or other automatic reviewer is running. You review each proposal.
 Approve a coarse WALL prefix directly from the supplied evidence, including the first approach or ordinary grasp. Arm grasp or handover supervision as appropriate. Use spatial queries and alignment guides for fine work; stop a coarse prefix before precision is needed.
@@ -741,9 +726,7 @@ holds both arms and grippers, stops the remaining prefix and returns fresh
 feedback; use that feedback to choose a reachable correction. Rate-limited
 EEF targets may not be reached in one control. This is not a full collision
 planner and does not certify object contact or successful grasping.
-WALL starts with the simulator's short instruction for the whole task.
-Use the detailed description and scoring rules for your review. Send WALL only
-the current action instruction when splitting or replanning.
+The first WALL candidate uses the COMPLETE native task instruction, including its constraints.
 For a single-object task, prioritize this whole-task input before decomposing.
 Judge scope from the task and scene, not the count of all visible objects:
 containers, destinations, supports and background clutter alone do not make
@@ -801,11 +784,11 @@ skips this filter. Joint limits and collision checks apply to both paths.
 Gripper commands switch at the first control of each stage. A blocked IK path or exhausted episode budget returns the preflight failure.
 
 Avoid unintended collisions along the WHOLE motion, not only at its endpoint.
-Use RGB and grasp feedback to consider both arms, fingers and the full extent
+Use RGBD and grasp feedback to consider both arms, fingers and the full extent
 of a held object. Preserve already placed objects
 and structures. Clear obstacles before lateral travel or rotation, leave visible
 clearance, and use slower/shorter movement near contact. Only intentional task
-contact is acceptable. If objects or supports shift unexpectedly,
+contact is acceptable. If load rises unexpectedly or objects/supports shift,
 stop pushing and reassess before continuing. A cuRobo pass does NOT certify
 clearance from scene objects, the other arm or the object being carried.
 """
@@ -859,6 +842,8 @@ class WallCodexPolicy(CodexPolicy):
             path.write_text(text)
         shutil.copytree(relation_skill, installed, dirs_exist_ok=True)
         import sys
+        card_path = Path(os.environ['PRIORA_TASK_CARD'])
+        card = load_card(card_path, os.environ['PRIORA_TASK'])
         template = Path(__file__).with_name('teacher.md').read_text()
         base = template.replace('{EPISODE_CONTROLLER}', str(self.workspace.parent))
         base = base.replace('{EPISODE_PYTHON}', sys.executable)
@@ -866,7 +851,8 @@ class WallCodexPolicy(CodexPolicy):
             base += '\nExternal wrist observation is available for occlusions. Inspect the real observer image. This episode uses raw main RGB for WALL at every step, including its history.\n'
         if self.whole_trial_required():
             base += '\nFor this layout, test the complete task on WALL before setting a subtask.\n'
-        return base + '\nUse the official detailed instruction supplied by robodojo_start, including any scoring conditions.\n'
+        (self.workspace/'official_card.json').write_text(json.dumps(card, ensure_ascii=False, indent=2))
+        return base + '\n\n' + card['text'] + '\n'
 
     @staticmethod
     def whole_trial_required():
@@ -914,15 +900,15 @@ class WallCodexPolicy(CodexPolicy):
                     camera=dict(type='string',enum=list(projection_review.CAMERAS)),
                     evidence=dict(type='string',description='What the projected endpoint and visible target show, including depth or occlusion uncertainty.')))))
         fields['grasp_supervision'] = dict(type='string', enum=list(MODES),
-            description='For grasp or carry, monitor opening only while the selected arm is commanded closed. Confirmed abrupt narrowing after stability stops the chunk for direct EEF correction. Use off to disable.')
+            description='Monitor the selected gripper(s) during this chunk; off disables monitoring.')
         execute['inputSchema']['properties']['response']['required'].append('grasp_supervision')
         fields['target']['required']=[]
         fields['edit']['required']=[]
         fields['waypoints']['items']['properties']['target']['required']=[]
         fields['handover']=dict(type='string',enum=list(DIRECTIONS),
-            description='For an object handoff choose donor_to_receiver. Keep the receiver commanded closed during release and for three completed controls with stable opening beforehand. Check RGB before release. For normal grip/transport use grasp_supervision.')
+            description='For an object handoff choose donor_to_receiver. Python blocks donor release until both receiver finger forces and the measured jaw spacing are stable. For normal grip/transport use grasp_supervision.')
         specs.append(dict(type='function',name='wall_camera_view',
-            description='For an occluded fine operation choose a wrist center (normally 0.30–0.40 m, closer with close_inspection). Give two visible features as native camera pixels or estimated XYZ in the move call. Python checks that center and nearby alternatives, executes at most one path and returns the real wrist RGB. Accept the observed_step when the relation is clear.',
+            description='For an occluded fine operation choose a wrist center (normally 0.30–0.40 m, closer with close_inspection). Give two visible features as native camera pixels or measured XYZ in the move call. Python checks that center and nearby alternatives, executes at most one path and returns the real wrist RGB. Accept the observed_step when the relation is clear.',
             inputSchema=dict(type='object',additionalProperties=False,required=['operation'],
                 properties=dict(operation=dict(type='string',enum=['describe','locate','preview','move','accept','release']),
                 reference_camera=dict(type='string',enum=['cam_high','cam_left_wrist','cam_right_wrist']),

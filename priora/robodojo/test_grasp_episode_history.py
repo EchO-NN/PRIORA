@@ -5,7 +5,8 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from .grasp_feedback import teacher_packet
+from .grasp_feedback import capture, teacher_packet
+from .justrua_sensors.readings import render_fingers
 from .teacher_history import EpisodeImageArchive, TeacherEpisodeHistory
 from .skill.run import content_items
 
@@ -66,12 +67,26 @@ def test_no_future_episode_mixing_or_missing_frame_substitution(tmp_path):
         client.prepare(rollout, {})
 
 
-def test_public_gripper_signal_only():
-    fake = {'grasp_feedback_json': 'untrusted contact data'}
-    assert not teacher_packet(fake)['opening']
-    packet = teacher_packet(dict(fake, states=np.zeros(14)))
-    assert packet['opening'] == dict(left=0, right=0)
-    assert 'grasp_success' not in packet and 'force' not in str(packet)
+def test_unknown_is_not_zero_and_contacts_not_grasp_labels(tmp_path, monkeypatch):
+    # Missing sensors remain unavailable, including a fully closed controller command.
+    env=SimpleNamespace(robot_manager=SimpleNamespace(robot_list=[],robot_key=[]))
+    value=capture(env,episode_id='e',step_id=25,control_dt=.04)
+    raw=json.loads(value)
+    packet=teacher_packet({'grasp_feedback_json':value,'states':np.zeros(14)})
+    assert packet['status']=='unavailable'
+    assert 'left_finger_position_mm=[unknown, unknown]' in packet['text']
+    assert 'contact_ge1N=[unknown, unknown]' in packet['text']
+    assert 'grasp_success' not in packet
+    np.savez_compressed(tmp_path/'observation.npz', grasp_feedback_json=value)
+    with np.load(tmp_path/'observation.npz',allow_pickle=False) as arrays:
+        assert str(arrays['grasp_feedback_json'])==value
+    raw['contact']=dict(frame='world',units='N',sample_window='latest_physics_step', fingers=[
+        dict(arm_name='left_arm',joint_name='joint7',status='available',
+             normal_force_w=[.999,0,0],resultant_magnitude=.999),
+        dict(arm_name='left_arm',joint_name='joint8',status='available',
+             normal_force_w=[0,2,0],resultant_magnitude=2)])
+    text=render_fingers(raw)
+    assert 'left_normal_N=[0.999, 2]; contact_ge1N=[no, yes]' in text
 
 
 def test_unavailable_old_server_and_corrupted_image(tmp_path):
@@ -91,7 +106,7 @@ def test_unavailable_old_server_and_corrupted_image(tmp_path):
 
 
 
-def test_only_rgb_reaches_teacher_even_with_legacy_depth(tmp_path, monkeypatch):
+def test_main_rgbd_and_file_only_wrist_inputs(tmp_path, monkeypatch):
     from pathlib import Path
     from PIL import Image
     from .justrua_sensors.readings import _normal_number
@@ -119,13 +134,12 @@ def test_only_rgb_reaches_teacher_even_with_legacy_depth(tmp_path, monkeypatch):
         dense_geometry={'cam_high': {'path': str(xyz)}}, sample=1.234567))
     items = content_items(packet, images=True)
     payload = json.loads(items[0]['text'])
-    assert [i['camera'] for i in payload['images']] == ['cam_high', 'cam_high', 'cam_left_wrist', 'cam_right_wrist']
-    assert sum(i['type'] == 'inputImage' for i in items) == 2
-    assert all('codex_preview' not in i and Path(i['path']).is_file() for i in payload['images'][2:])
+    assert [i['camera'] for i in payload['images'][:2]] == ['cam_high', 'cam_high_depth']
+    assert sum(i['type'] == 'inputImage' for i in items) == 4
+    assert all('codex_preview' not in i and Path(i['path']).is_file() for i in payload['images'][4:])
     assert payload['sample'] == 1.235 and packet['sample'] == 1.234567
-    assert 'raw_depth_path' not in repr(payload) and 'dense_geometry' not in payload
-    assert np.load(raw) == np.float32(1.234567)
-    with np.load(xyz) as data:
+    assert np.load(payload['images'][3]['raw_depth_path']) == np.float32(1.234567)
+    with np.load(payload['dense_geometry']['cam_high']['path']) as data:
         assert data['xyz_environment'][0] == 1.234567
     assert _normal_number(.999999) == '<1'
     history.commit(cursor)

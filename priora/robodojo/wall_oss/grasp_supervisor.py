@@ -1,19 +1,20 @@
-"""Monitor changes in RoboDojo's public opening signal across acknowledged controls."""
+"""Opt-in, per-arm grasp monitoring using acknowledged controls and measured robot signals."""
 from collections import deque
+import json
 import math
 from statistics import median
+from typing import NamedTuple
 
 ARMS = ('left', 'right')
 MODES = ('off', 'left', 'right', 'both')
-# X5 robot_config.yml: two mirrored prismatic drives, each from -0.010 to 0.044 m.
-# Only DIFFERENCES use this scale. The reported control is not a measured jaw gap.
-OPENING_SPAN_MM = 2 * (44 - (-10))
+# Initial noise margins at 25 Hz. Width is summed prismatic travel on the X5.
+FORCE_MIN_N = 1.0
+FORCE_DROP_N = 1.0
+FORCE_DROP_FRACTION = 0.15
 STABLE_SAMPLES = 3
 STABLE_WIDTH_MM = 0.5
 WIDTH_DROP_MM = 2.0
 CONFIRM_SAMPLES = 2
-# Allow one float32 rounding interval when subtracting normalized readings.
-_ROUNDING_MM = OPENING_SPAN_MM * 2**-23
 
 
 def supervision_mode(response):
@@ -23,94 +24,147 @@ def supervision_mode(response):
     return mode
 
 
-def measurements(observation):
-    """Normalized opening exposed in state by the public observation manager."""
-    states = observation.get('states')
-    if states is None or getattr(states, 'shape', (14,)) != (14,) or len(states) != 14:
+def _number(value):
+    return type(value) in (float, int) and math.isfinite(value)
+
+
+class FingerReading(NamedTuple):
+    forces: tuple[float, float] | None = None
+    width_mm: float | None = None
+    drive_target: float | None = None
+    actual_opening: float | None = None
+
+    @property
+    def bilateral_force(self):
+        return min(self.forces) if self.forces is not None else None
+
+
+def finger_measurements(observation, episode, step):
+    """Keep both fingertip forces for the handoff stability check."""
+    payload = observation.get('grasp_feedback_json')
+    if payload is None:
+        return {}
+    try:
+        raw = json.loads(str(payload))
+    except (TypeError, ValueError):
+        return {}
+    if not isinstance(raw, dict) or raw.get('episode_id') != episode or raw.get('step_id') != step:
         return {}
     result = {}
-    for arm, i in zip(ARMS, (6, 13)):
-        if states[i] is None:
-            continue
-        value = float(states[i])
-        if math.isfinite(value):
-            result[arm] = value
+    for arm in ARMS:
+        name = arm + '_arm'
+        fingers = {f['joint_name']: f.get('resultant_magnitude')
+                   for f in raw.get('contact', {}).get('fingers', [])
+                   if f.get('arm_name') == name and f.get('status') == 'available'}
+        forces = [fingers.get(joint) for joint in ('joint7', 'joint8')]
+        pair = tuple(forces) if all(_number(x) and x >= 0 for x in forces) else None
+        robot = next((r for r in raw.get('robots', []) if r.get('arm_name') == name), {})
+        reading = robot.get('measured_joint_position', {})
+        q = reading.get('value') or []
+        width = (1000 * sum(q) if reading.get('status') == 'available' and
+                 reading.get('units') == ['m', 'm'] and len(q) == 2 and all(map(_number, q)) else None)
+        def coordinate(key):
+            channel = robot.get(key, {})
+            value = channel.get('value') if channel.get('status') == 'available' else None
+            return value if _number(value) else None
+        result[arm] = FingerReading(pair, width, coordinate('commanded_position_in_command_coordinates'),
+                                    coordinate('actual_position_in_command_coordinates'))
     return result
 
 
-def commands_close(command):
-    """Use the same intent convention as WALL gripper_history, never a jaw-size cutoff."""
-    return command is not None and 0 <= command < .5
+def measurements(observation, episode, step):
+    return {arm: (reading.bilateral_force, reading.width_mm, reading.drive_target)
+            for arm, reading in finger_measurements(observation, episode, step).items()}
 
 
-def opening_instability(readings):
-    if len(readings) != STABLE_SAMPLES:
-        return 'insufficient_samples'
-    if any(x is None for x in readings):
-        return 'missing_measurement'
-    if (max(readings) - min(readings)) * OPENING_SPAN_MM > STABLE_WIDTH_MM + _ROUNDING_MM:
-        return 'unstable_width'
+def _force_drop(samples):
+    # Discard a lone high contact spike and require two consecutive low readings.
+    # The earlier forces can be increasing, decreasing, or oscillating.
+    values = list(samples)
+    prior = values[:-CONFIRM_SAMPLES]
+    if len(prior) < 2:
+        return None
+    reference = sorted(prior)[-2]
+    drop = max(FORCE_DROP_N, FORCE_DROP_FRACTION * reference)
+    if reference >= FORCE_MIN_N and reference - max(values[-CONFIRM_SAMPLES:]) >= drop:
+        return reference
     return None
 
 
 def _width_drop(samples):
-    """Three stable closes, at most one transition, then two low readings."""
-    values = list(samples)
-    if len(values) < STABLE_SAMPLES + CONFIRM_SAMPLES:
+    # The settled width may end one tick before the two confirmed low readings.
+    if len(samples) < STABLE_SAMPLES + CONFIRM_SAMPLES:
         return None
+    values = list(samples)
     recent_high = max(values[-CONFIRM_SAMPLES:])
-    for transition in (0, 1):
-        end = len(values) - CONFIRM_SAMPLES - transition
+    for edge in (0, 1):
+        end = len(values) - CONFIRM_SAMPLES - edge
         if end < STABLE_SAMPLES:
             continue
-        window = values[end-STABLE_SAMPLES:end]
-        if opening_instability(window) is None:
-            reference = median(window)
-            if (reference - recent_high) * OPENING_SPAN_MM >= WIDTH_DROP_MM - _ROUNDING_MM:
-                return reference
+        baseline = values[end-STABLE_SAMPLES:end]
+        reference = median(baseline)
+        if max(baseline) - min(baseline) <= STABLE_WIDTH_MM and reference - recent_high >= WIDTH_DROP_MM:
+            return reference
     return None
 
 
 class _Grip:
     def __init__(self):
-        self.width = deque(maxlen=STABLE_SAMPLES + 1 + CONFIRM_SAMPLES)
-        self.last_request = self.last_width = self.open_width = None
+        window = STABLE_SAMPLES + 1 + CONFIRM_SAMPLES
+        self.force = deque(maxlen=4 + CONFIRM_SAMPLES)
+        self.width = deque(maxlen=window)
+        self.open_width = None
+        self.last_request = None
+        self.last_actual = None
 
-    def update(self, request, opening, closing):
-        if not closing:
-            self.width.clear()
-        if opening is None or request is None:
-            self.width.clear()
-            self.last_request = self.last_width = self.open_width = None
-            return
-
-        # Track the drive response separately. Open/held controls can explain
-        # actuator lag on the next close, but cannot establish a stable grasp.
-        previous = self.last_request
+    def commanded_release(self, request, reading):
+        # Compare consecutive policy requests, never the slew-limited motor
+        # target. A sustained wide grasp can have a large value in both.
+        actual = self.last_actual
+        previous = self.last_request if self.last_request is not None else actual
         self.last_request = request
-        last = self.last_width if self.last_width is not None else opening
-        if previous is not None and request > previous + 1e-5 and request >= last - 1e-5:
-            self.open_width = opening
-            self.last_width = None
+        self.last_actual = reading.actual_opening
+        if previous is None:
+            return False
+        # A higher target still squeezing inward is not a release.
+        if request > previous + 1e-5 and (actual is None or request >= actual - 1e-5):
+            self.force.clear()
             self.width.clear()
-            return
-        if previous is not None and request < previous - 1e-5:
-            self.open_width = last
-            self.last_width = None
+            self.open_width = reading.width_mm
+            return True
+        if request < previous - 1e-5 and self.force and max(self.force) < FORCE_MIN_N:
+            # Closing from an unloaded posture can start after a drive delay.
+            self.open_width = self.width[-1] if self.width else reading.width_mm
             self.width.clear()
+        return False
+
+    def update(self, force, width):
+        for value, history in ((force, self.force), (width, self.width)):
+            if value is None:
+                history.clear()
+            else:
+                history.append(value)
+        base_force = _force_drop(self.force)
+        # After an explicit release, initial delay before the fingers begin
+        # closing is not a settled grasp. Require motion off the open position.
         if self.open_width is not None:
-            if self.open_width - opening <= STABLE_WIDTH_MM / OPENING_SPAN_MM:
-                self.open_width = max(self.open_width, opening)
-                return
-            self.open_width = None
-        self.last_width = opening
-        if not closing:
-            return
-        self.width.append(opening)
-        baseline = _width_drop(self.width)
-        if baseline is not None:
-            return dict(reasons=['narrowed_after_stable'], source='official_ee_joint_state',
-                        opening=opening, stable_opening=baseline, recent_openings=list(self.width))
+            if ((force is not None and force >= FORCE_MIN_N) or
+                    (width is not None and self.open_width-width > STABLE_WIDTH_MM)):
+                self.open_width = None
+            else:
+                if width is not None:
+                    self.open_width = max(self.open_width, width)
+                self.width.clear()
+        base_width = _width_drop(self.width)
+        reasons = []
+        if base_force is not None:
+            reasons.append('bilateral_force_drop')
+        if base_width is not None:
+            reasons.append('narrowed_after_stable')
+        if reasons:
+            return dict(reasons=reasons, bilateral_force_n=force, reference_force_n=base_force,
+                        jaw_travel_sum_mm=width, stable_travel_sum_mm=base_width,
+                        recent_bilateral_force_n=list(self.force), recent_jaw_travel_sum_mm=list(self.width))
 
 
 class GraspSupervisor:
@@ -123,25 +177,33 @@ class GraspSupervisor:
         # Preserve an uninterrupted monitored hold across adjacent chunks only.
         continuing = self.active if episode == self.episode and step == self.previous_step else {}
         self.episode = episode
-        self.active = {arm: continuing.get(arm) or _Grip() for arm in selected}
+        self.active = {arm: continuing.get(arm) for arm in selected}
         self.previous_step = step
+        if any(value is None for value in self.active.values()):
+            sample = finger_measurements(observation, episode, step)
+            for arm in selected:
+                if self.active[arm] is None:
+                    self.active[arm] = _Grip()
+                    reading = sample.get(arm, FingerReading())
+                    self.active[arm].last_actual = reading.actual_opening
+                    self.active[arm].update(reading.bilateral_force, reading.width_mm)
 
-    def after_step(self, observation, episode, step, openings, *, held=()):
+    def after_step(self, observation, episode, step, openings):
         if not self.active:
             return None
         if episode != self.episode or step != self.previous_step + 1:
             self.episode = episode
             self.active = {arm: _Grip() for arm in self.active}
-        sample = measurements(observation)
+        sample = finger_measurements(observation, episode, step)
         alarms = {}
         coverage = {}
-        for arm, grip in self.active.items():
-            command = openings.get(arm)
-            opening = sample.get(arm)
-            closing = arm not in held and commands_close(command)
-            if closing:
-                coverage[arm] = dict(width=opening is not None)
-            alarm = grip.update(command, opening, closing)
+        for arm in self.active:
+            reading = sample.get(arm, FingerReading())
+            force, width = reading.bilateral_force, reading.width_mm
+            if self.active[arm].commanded_release(openings[arm], reading):
+                continue
+            coverage[arm] = dict(force=force is not None, width=width is not None)
+            alarm = self.active[arm].update(force, width)
             if alarm:
                 alarms[arm] = alarm
         self.previous_step = step

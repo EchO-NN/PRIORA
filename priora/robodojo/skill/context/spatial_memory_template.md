@@ -4,16 +4,16 @@ Optional episode notes. The host maintains the current geometry and episode iden
 Numeric authority: workspace.json spatial_numeric_state_path / spatial_status_path.
 Program version: rigid_spatial_v3. Use supplied camera_intrinsics and
 camera_geometry; configured rigid transforms need no episode-specific affine fit.
-Use spatial_query for an original RGB pixel. DA3 FT7 estimates depth on demand.
-Depth and XYZ can be inaccurate. For visual alignment, prioritize the trajectory projection on RGB over estimated XYZ.
+Dense numeric observations: the current dense_geometry map points to per-camera
+NPZ files with xyz_environment [H,W,3] float32 and valid [H,W] bool.
 Historical local patches: workspace.json near_field_memory_path, version
-near_field_memory_v1. Read the index for RGB snapshots and observation paths.
+near_field_memory_v1. Read the index for depth diagnostics and observation paths.
 Action replies show recent saved patches when present.
 
 ## Near-field warning and saved local observations
 
 Valid metric depth is optical-axis Z in [0.1, 10] m. Below 0.1 m, current numeric
-queries/XYZ are invalid even if RGB remains visible or estimated depth has a
+queries/XYZ are invalid even if RGB remains visible or recorded raw depth has a
 value; this is not proof of a physical camera blind zone. Save useful visible
 patches with spatial_remember BEFORE approaching or occluding them. Recall is
 always historical: check its source step/age and intervening contact, reacquire
@@ -54,7 +54,7 @@ origin is a reference, not a claim of a visible robot surface at that pixel.
 ## Geometry and evidence limits
 
 Use the current observation's supplied K and rigid matrices; distinguish original
-pixels from resized JPEG pixels. DA3 FT7 queries reconstruct the visible
+pixels from resized JPEG pixels. Raw-depth queries reconstruct the visible
 surface in the environment and both EEF frames. Precomputed arrays use original
 RGB [v,u] indexing, or flattened row v*W+u, in environment-origin meters.
 Check valid and NaN, convert preview pixels before indexing and use current files.
