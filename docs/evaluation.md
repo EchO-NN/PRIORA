@@ -1,6 +1,6 @@
 # Running the RGB controller and reading historical results
 
-The bundled manifest allows layout-matched runs. All published CSVs, outcome statistics and replays below come from the earlier RGB-D experiments. The RGB branch uses its own native outcomes for new runs.
+The bundled manifest allows layout-matched runs. The [configuration comparison](../website/data/priora-runs.csv) reports the RGB controller on 34 tasks excluding Open. The 210-episode manifest, recordings and historical results below refer to the full RGB-D controller on `main`. The two evaluations used different layouts.
 
 The [December panel](../priora/benchmarks/dec210.json) is the default for `./priora-rgb cases`, `./priora-rgb check` and `./priora-rgb run`. The manifest pins the final layout IDs and seeds against RoboDojo `a2bf7a7`. Five layouts per task yield 210 independent episode entries across 42 tasks and 54 task variants. Variants have unequal numbers of recordings. Each source rollout appears once.
 

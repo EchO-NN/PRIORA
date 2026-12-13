@@ -1,6 +1,13 @@
 # Reproduce a RoboDojo episode
 
-Use Linux with an NVIDIA GPU. The controller, simulator, WALL policy and FT7 depth estimator can use separate Python environments. These instructions cover the RGB release on `main`. For the previous RGB-D setup, use the [high-spec guide](https://github.com/EchO-NN/PRIORA/blob/high-spec/docs/reproduction.md). The commands below assume a source checkout. Run them from its root unless a different checkout is named.
+Use Linux with an NVIDIA GPU. The controller, simulator, WALL policy and FT7 depth estimator can use separate Python environments. These instructions cover the RGB controller on `codex/robodojo-compliant`. For the full RGB-D controller, use the [main branch guide](https://github.com/EchO-NN/PRIORA/blob/main/docs/reproduction.md). The commands below assume a source checkout. Run them from its root unless a different checkout is named.
+
+To start from a fresh checkout, clone the RGB branch.
+
+```bash
+git clone --branch codex/robodojo-compliant https://github.com/EchO-NN/PRIORA.git
+cd PRIORA
+```
 
 **Controller.** Install Python 3.10 or newer, Git, FFmpeg, bubblewrap and a CJK font for the replay labels. The reference host used Python 3.11 and Codex CLI `0.169.0-alpha.11.1`. The CLI must support the app-server protocol, dynamic tools and the model selected for the teacher.
 

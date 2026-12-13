@@ -2,14 +2,14 @@
 
 **WALL proposes a motion. GPT decides how much of it to use.** At each decision GPT can accept a prefix, adjust the proposal, or take over with its own waypoints. Both models see the consequences of the executed motion in the next observation.
 
-[Run a task](docs/reproduction.md) · [Architecture](docs/architecture.md) · [RGB inputs and FT7 setup](docs/robodojo-rgb.md) · [Original high-spec branch](https://github.com/EchO-NN/PRIORA/tree/high-spec) · [Replay gallery](https://echo-nn.github.io/PRIORA/#gallery)
+[Run a task](docs/reproduction.md) · [Architecture](docs/architecture.md) · [RGB inputs and FT7 setup](docs/robodojo-rgb.md) · [Full controller on main](https://github.com/EchO-NN/PRIORA/tree/main) · [Replay gallery](https://echo-nn.github.io/PRIORA/#gallery)
 
 ## Choose a version
 
 | Branch | How the agent gets 3D information | How the agent monitors grasping |
 | --- | --- | --- |
-| **`main` · RoboDojo RGB** | Three RGB cameras, robot geometry and DA3 FT7 depth estimates on demand | Gripper opening while a close command is active |
-| [`high-spec` · original controller](https://github.com/EchO-NN/PRIORA/tree/high-spec) | Simulator RGB-D and calibrated 3D coordinates | Finger contact forces and gripper opening |
+| **`codex/robodojo-compliant` · RoboDojo RGB** | Three RGB cameras, robot geometry and DA3 FT7 depth estimates on demand | Gripper opening while a close command is active |
+| [`main` · PRIORA Full](https://github.com/EchO-NN/PRIORA/tree/main) | Simulator RGB-D and calibrated 3D coordinates | Finger contact forces and gripper opening |
 
 This branch targets the [RoboDojo Agent Track](https://robodojo-benchmark.com/leaderboard/protocol?lang=en). Eligibility remains unverified. The [FT7 model card](https://modelscope.cn/models/zzyroboscience/bennufork-rd-depth-ft7) describes training on RoboDojo data. See [evaluation requirements](docs/robodojo-rgb.md#evaluation-status) before submitting results.
 
@@ -64,7 +64,7 @@ Read `sim/evaluation_outcome.json` for the native outcome and `controller/histor
 
 ## Original experiments and replays
 
-The [project page](https://echo-nn.github.io/PRIORA/) and the examples below document the **earlier RGB-D experiments**. Results for the RGB controller on `main` must be evaluated separately.
+The [project page](https://echo-nn.github.io/PRIORA/) compares both controllers on 34 shared tasks with different layouts. The [per-task CSV](website/data/priora-runs.csv) lists the RGB controller as **PRIORA (Agent Track)**. Only the full controller was evaluated on Open. The replay gallery and examples below show the full RGB-D controller.
 
 | Main camera | Left wrist | Right wrist |
 | :---: | :---: | :---: |

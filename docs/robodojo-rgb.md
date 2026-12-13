@@ -1,6 +1,6 @@
 # RGB observations and on-demand depth
 
-The default `main` configuration targets the [Agent Track protocol](https://robodojo-benchmark.com/leaderboard/protocol?lang=en). The published December metrics, images and replays come from the original controller. They do not measure this variant.
+The `codex/robodojo-compliant` branch targets the [Agent Track protocol](https://robodojo-benchmark.com/leaderboard/protocol?lang=en). The [comparison CSV](../website/data/priora-runs.csv) lists this controller under PRIORA (Agent Track). The 210-episode gallery shows the full RGB-D controller on `main`.
 
 ## What the controller receives
 
