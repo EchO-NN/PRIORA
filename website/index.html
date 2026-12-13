@@ -13,9 +13,9 @@
     <meta property="og:title" content="PRIORA · Integrating Learned Action Priors into Generalist Robot Agents" />
     <meta property="og:description" content="Explore 210 RoboDojo episodes with synchronized camera views and control timelines." />
     <meta property="og:image" content="https://echo-nn.github.io/PRIORA/media/posters/play_Xylophone--standard--1.jpg" />
-    <link rel="stylesheet" href="styles.css?v=results-3" />
+    <link rel="stylesheet" href="styles.css?v=track-1" />
     <link rel="preload" href="assets/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin />
-    <script defer src="app.js?v=results-3"></script>
+    <script defer src="app.js?v=track-1"></script>
   </head>
   <body>
     <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -133,20 +133,20 @@
         </div>
       </section>
       <section id="results" class="wrap section" aria-labelledby="results-title">
-        <h2 id="results-title">RoboDojo results</h2>
-        <p class="lead">December evaluation · WALL-OSS 1.0 Lite + GPT-6.3 Astra</p>
-        <dl class="priora-results">
-          <div><dt>Overall success</dt><dd>86.19%</dd></div>
-          <div><dt>Mean score</dt><dd>89.95<span> / 100</span></dd></div>
-          <div><dt>Five-dimension success</dt><dd>85.33%</dd></div>
-          <div><dt>Five-dimension score</dt><dd>89.28<span> / 100</span></dd></div>
-        </dl>
-        <p class="protocol">The final selection includes retries and seven rescored episodes, including a modified xylophone criterion and an independent coin replay. The original outcomes on the same selection gave 83.33% success. Reference methods use separate evaluation protocols.</p>
-        <p class="downloads"><a href="https://github.com/EchO-NN/PRIORA/blob/main/docs/evaluation.md">Scoring details</a> · <a href="data/tasks.csv" download>Task results ↓</a> · <a href="data/episodes.csv" download>Episode results ↓</a></p>
+        <div class="result-heading">
+          <div>
+            <h2 id="results-title">RoboDojo results</h2>
+            <p class="lead" id="selection-count">34 tasks · 4 dimensions · 5 layouts per task</p>
+          </div>
+          <div class="segmented result-scope" role="group" aria-label="Results task selection"></div>
+        </div>
+        <div class="priora-results" id="run-summary" aria-live="polite"></div>
+        <p class="protocol" id="run-note"></p>
+        <p class="downloads"><a href="data/priora-runs.csv" download>Both configurations ↓</a> · <a href="https://github.com/EchO-NN/PRIORA/blob/main/docs/evaluation.md">Scoring details</a> · <a href="data/tasks.csv" download>Full model tasks ↓</a> · <a href="data/episodes.csv" download>Full model episodes ↓</a></p>
         <section id="agent-cost" aria-labelledby="cost-title">
           <div class="section-head">
             <h3 id="cost-title">Agent cost vs. score</h3>
-            <p>Average API cost per episode and mean progress score across five RoboDojo dimensions.</p>
+            <p id="cost-scope"></p>
           </div>
           <div class="cost-panel">
             <figure aria-label="Mean score versus average API cost. Higher and further left means a higher score at lower cost." aria-describedby="cost-note">
@@ -160,18 +160,23 @@
               <tbody id="cost-rows"></tbody>
             </table>
           </div>
-          <p id="cost-note" class="footnote">Each point pairs cost and score from the same evaluation. Models, API rates and layouts vary across studies. Costs exclude training, practice and local compute.</p>
+          <p id="cost-note" class="footnote"></p>
           <details class="cost-sources">
             <summary>Cost estimates and sources <svg class="icon" aria-hidden="true"><use href="#down"/></svg></summary>
-            <p>Each evaluation covers 42 tasks. Scores include partial progress and weight all five dimensions equally. The success rates below may come from different runs.</p>
+            <p>Each score weights the selected dimensions equally. API costs exclude practice, local inference and hardware. For GPT-6 Astra token estimates, we use <a href="https://developers.openai.com/api/docs/models/gpt-6-astra">standard prices</a> of $10 per million uncached input tokens, $1 per million cached tokens and $50 per million output tokens. Estimates exclude cache-write and long-context surcharges. Author-reported rates can differ.</p>
             <dl id="cost-references"></dl>
           </details>
         </section>
         <div class="section-head comparison-head" id="comparison">
           <div>
             <h3>Method comparison</h3>
-            <p>Success rate (%) · <span id="method-count"></span> · Five equally weighted dimensions</p>
+            <p id="method-count" aria-live="polite"></p>
           </div>
+          <div class="segmented result-scope" role="group" aria-label="Method comparison task selection"></div>
+        </div>
+        <div class="method-legend" id="method-key">
+          <span><b class="flag rsi">RSI</b> Recursive self-improvement</span>
+          <span><b class="flag notes">Notes</b> Task-specific guidance</span>
           <span class="best-key">Highest in column</span>
         </div>
         <div class="table-wrap comparison-wrap" tabindex="0" role="region" aria-label="Comparison by method">
@@ -179,12 +184,8 @@
             <caption class="sr-only">Success rates by method. Select a column heading to sort.</caption>
           </table>
         </div>
-        <p id="method-key" class="footnote">
-          * marks documented use of task-specific skills (written action guides or executable
-          routines) or recursive self-improvement (RSI). RoboDojo uses a separate annotation for
-          protocol deviations on its leaderboard.
-        </p>
         <p id="stats-note" class="footnote"></p>
+        <p class="footnote">Model lists the agent’s planner or the standalone policy’s backbone. No source here confirms human-written task skills. Notes indicates guidance of unspecified authorship. The <a href="https://robodojo-benchmark.com/leaderboard/protocol?lang=en">RoboDojo Agent Track</a> flags protocol differences separately.</p>
       </section>
       <section id="heatmap" class="band" aria-labelledby="heat-title">
         <div class="wrap section">
@@ -216,8 +217,8 @@
             </table>
           </div>
           <p class="footnote" id="heat-note">
-            Select a task to watch its episodes or a column to sort within each dimension.
-            * marks task-specific skills or RSI. Evaluation protocols vary across methods.
+            Select a task to watch the full PRIORA model’s episodes or a column to sort within each dimension.
+            * marks task-specific skills or RSI. A dash indicates an unreported result. The heatmap includes only methods with task-level data.
           </p>
         </div>
       </section>
