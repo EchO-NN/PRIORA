@@ -22,7 +22,7 @@ const state = {
   request: 0,
   trace: null,
 };
-let data, methods, groups, families;
+let data, paper, methods, groups, families;
 const pct = (v) => (Number.isFinite(v) ? v.toFixed(2) : '—');
 function button(label, handler, cls, pressed) {
   const b = make('button', cls, label);
@@ -366,15 +366,15 @@ const timingStudies = [
 // Both plots use the same two 170-episode PRIORA runs, regardless of the task selector.
 function agentStudies() {
   const priora = (key, name, labelPosition, timePosition, zoomPosition) => {
-    const run = data.runs[key][0];
+    const sample = data.runs[key][0];
+    const usage = paper.usage.find(r => r.system === name);
     return {
-      name, key, url: 'data/priora-runs.csv?v=time-1',
-      runs: [{ model: 'GPT-6.3 Astra', cost: run.cost, score: run.meanScore, labelPosition,
-        runtime: run.meanRuntimeSeconds / 60, timePosition, zoomPosition }],
-      timeNote: run.episodes + ' episodes on 34 tasks. Median controller runtime was ' +
-        (run.medianRuntimeSeconds / 60).toFixed(2) + ' minutes. Mean end-to-end time was ' +
-        (run.meanElapsedSeconds / 60).toFixed(2) + ' minutes per episode.',
-      note: run.episodes + ' episodes on 34 tasks. The estimate covers the GPT calls for the selected attempts.',
+      name, key, url: 'data/usage.csv',
+      runs: [{ model: 'GPT-6.3 Astra', cost: Number(usage.mean_gpt_usd), score: sample.meanScore,
+        labelPosition, runtime: Number(usage.adjusted_minutes), timePosition, zoomPosition }],
+      timeNote: usage.episodes + ' episodes on 34 tasks. Unadjusted control time averaged ' +
+        (sample.meanRuntimeSeconds / 60).toFixed(2) + ' minutes. The chart uses adjusted time.',
+      note: usage.episodes + ' episodes on 34 tasks. The estimate covers GPT inference for the selected attempts.',
     };
   };
   // Cache hits are included in the input total. Missing attempts stay outside the estimate.
@@ -388,8 +388,8 @@ function agentStudies() {
       '20 attempts have no token counts. The paper’s $12.53 estimate covers only the first round and assumes full cache reuse.',
   };
   return [
-    priora('full', 'PRIORA Full', 'above-right', 'above-right', 'above-left'),
-    priora('track', 'PRIORA Track', 'below', 'right', 'below-left'),
+    priora('full', 'PRIORA-Full', 'above-right', 'above-right', 'above-left'),
+    priora('track', 'PRIORA-RGB', 'below', 'below-right', 'below-left'),
     {
       name: 'HexaShell',
       runs: [
@@ -542,19 +542,19 @@ function renderRuns() {
   const cards = $('run-summary');
   cards.replaceChildren();
   const withOpen = state.withOpen;
-  $('selection-count').textContent = (withOpen ? '42 tasks · 5' : '34 tasks · 4') + ' dimensions · 5 layouts per task';
+  $('selection-count').textContent = (withOpen ? '42 tasks · 5' : '34 tasks · 4') + ' dimensions · 15 episodes per task';
   for (const [key, label, description] of [
-    ['full', 'PRIORA Full', 'Paper configuration · RGB-D'],
-    ['track', 'PRIORA Agent Track', 'Reduced configuration · RGB'],
+    ['full', 'PRIORA-Full', 'RGB-D · fingertip forces'],
+    ['rgb', 'PRIORA-RGB', 'RGB · FT7 · seed 2'],
   ]) {
-    const run = data.runs[key][Number(withOpen)];
+    const run = paper.runs[key][Number(withOpen)];
     if (!run) continue;
     const card = make('div', 'run-card ' + key);
     const title = make('div', 'run-title');
     title.append(make('strong', '', label), make('span', '', description));
     const metrics = make('dl');
     for (const [name, value] of [
-      ['Mean SR', pct(run.meanSR) + '%'], ['Score / 100', pct(run.meanScore)],
+      ['Mean SR', pct(run.meanSR) + '%'], ['Pooled SR', pct(100 * run.successes / run.episodes) + '%'],
       ['Successes', run.successes + ' / ' + run.episodes],
     ]) {
       const metric = make('div');
@@ -565,9 +565,27 @@ function renderRuns() {
     cards.append(card);
   }
   $('run-note').textContent = (withOpen
-    ? 'Only the full configuration covers Open. '
-    : 'Both configurations cover the same 34 tasks on different layouts. The reduced configuration targets the standard Agent Track rules. ')
-    + 'These are local evaluations with GPT-6.3 Astra and WALL-OSS 1.0 Lite. Mean SR and score weight dimensions equally. The full run includes retries and seven rescored episodes.';
+    ? 'Only PRIORA-Full covers Open. '
+    : 'Both configurations use GPT-6.3 Astra and WALL-OSS 1.0 Lite. Including Open, PRIORA-Full averages 85.28% across five dimensions. ')
+    + 'Mean success rate (SR) weights dimensions equally. Pooled SR counts each episode equally. Both evaluations are local.';
+}
+
+function renderPaperTables() {
+  for (const dimension of [...dimensions.slice(0, 4), 'Non-Open']) {
+    const row = $('seed-rows').insertRow();
+    row.append(make('th', '', dimension));
+    for (const scope of ['main', 'all_completed']) {
+      const item = paper.seed2.find(r => r.dimension === dimension && r.scope === scope);
+      row.append(make('td', '', item.successes + ' / ' + item.episodes),
+        make('td', '', item.mean_sr_pct + '%'), make('td', '', item.mean_score));
+    }
+  }
+  for (const usage of paper.usage) {
+    const row = $('usage-rows').insertRow();
+    row.append(make('th', '', usage.system), make('td', '', usage.mean_gpt_calls),
+      make('td', '', Number(usage.mean_total_tokens).toLocaleString('en-US')),
+      make('td', '', '$' + usage.mean_gpt_usd), make('td', '', usage.adjusted_minutes + ' min'));
+  }
 }
 
 function initResults() {
@@ -605,7 +623,7 @@ function renderStats() {
   const t = $('summary');
   t.replaceChildren(t.querySelector('caption'));
   const dims = resultDimensions();
-  const rows = methods.filter(m => !m.legacy && !m.heatOnly).map(m => ({ ...m, avg: meanSR(m, dims) }));
+  const rows = paper.methods.map(m => ({ ...m, avg: meanSR(m, dims) }));
   const metrics = [['avg', 'Mean SR'], ...dims.map(d => [d, d])];
   const cols = [['name', 'Method'], ['type', 'Type'], ['model', 'Model'], ...metrics];
   const get = (m, k) => dims.includes(k) ? m.dims[k] : m[k];
@@ -628,16 +646,9 @@ function renderStats() {
     const name = make('span', 'method-name');
     name.append(methodLabel(m, true, false));
     th.append(name);
-    for (const [tag, label, title] of [
-      ['RSI', 'RSI', 'Recursive self-improvement during development'],
-      ['manual', 'Handwritten', 'Human-written task skills'],
-      ['notes', 'Notes', 'Fixed task-specific guidance. Authorship unspecified.'],
-    ]) {
-      if (!m.adaptations?.includes(tag)) continue;
-      const flag = make('span', 'flag ' + tag.toLowerCase(), label);
-      flag.title = title;
-      th.append(flag);
-    }
+    if (m.independent) name.append(make('sup', '', 'p'));
+    if (m.rsi === '✓') th.append(make('span', 'flag rsi', 'RSI'));
+    if (m.rule.includes('✓')) th.append(make('span', 'flag notes', m.rule));
     const kind = make('td', 'method-type');
     kind.append(make('span', 'kind', m.type));
     kind.dataset.type = m.type;
@@ -660,9 +671,8 @@ function renderStats() {
   }
   $('method-count').textContent = 'Success rate (%) · ' + countLabel(rows.length, 'method') + ' · ' +
     (state.withOpen ? '42 tasks · 5 dimensions' : '34 tasks · 4 dimensions');
-  $('stats-note').textContent = 'Mean SR weights the selected dimensions equally. ' + (state.withOpen
-    ? 'HexaShell and PRIORA Agent Track have no Open result and no five-dimension mean. '
-    : 'This view excludes Open. ') + 'HexaShell uses the 30 November leaderboard result, flagged for protocol differences. PyRUA-Lean offline (PyRUA-RSI) runs fixed programs on development seed 0.';
+  $('stats-note').textContent = 'Mean SR weights dimensions equally. Dashes indicate unreported results. ' +
+    'The comparison uses the 14 December 2026 leaderboard and independent reports listed in Appendix C.4.';
 }
 
 // The legend and the cells use the same absolute scale for every dimension.
@@ -714,7 +724,8 @@ function renderMatrix() {
   table.parentElement.scrollTop = 0;
   // Only task-level releases belong in this matrix. Keep both PRIORA runs together.
   const available = methods.filter(m => m.family && !m.legacy);
-  const columns = [...available.filter(isOurs),
+  const ours = state.level === 'family' ? paper.methods : available;
+  const columns = [ours.find(m => m.id === 'priora'), ours.find(m => m.id === 'priora-track'),
     ...order(available.filter(m => !isOurs(m)), 'avg', true, m => meanSR(m, dimensions.slice(0, 4)))];
   table.style.setProperty('--references', columns.length - 1);
   const head = table.createTHead();
@@ -729,7 +740,7 @@ function renderMatrix() {
   const which = $('heat-dimension').value;
   const list = state.level === 'family' ? data.families : groups;
   const noun = state.level === 'family' ? 'task' : 'variant';
-  const sortMethod = methods.find(m => m.id === state.heatSort);
+  const sortMethod = columns.find(m => m.id === state.heatSort);
   const lookup = r => sortMethod ? sortMethod[state.level][r.id] : r.name;
   let total = 0;
   for (const dimension of which ? [which] : dimensions) {
@@ -753,7 +764,7 @@ function renderMatrix() {
       row.append(th, ...columns.map(m => heatCell(m, task)));
     }
   }
-  $('heat-count').textContent = countLabel(total, noun) + ' · ' + countLabel(columns.length, 'method');
+  $('heat-count').textContent = (state.level === 'family' ? 'PRIORA · 15 episodes per task · ' : 'Archive · 5 layouts per task · ') + countLabel(total, noun) + ' · ' + countLabel(columns.length, 'method');
   table.querySelector('td').tabIndex = 0;
 }
 
@@ -843,13 +854,18 @@ function renderSources() {
     list.append(row);
   }
   entry(
-    'PRIORA',
-    'Full configuration, ' + data.date + '. The gallery covers its 210 layouts. The reduced version targets the Agent Track rules and uses separate layouts.',
+    'PRIORA · arXiv:2612.22936',
+    'Tables 3–8 report success rates, usage, control allocation and additional RGB evaluations.',
+    paper.source,
+  );
+  entry(
+    'Development archive',
+    'The 210 Full recordings and historical comparisons below use separate evaluation protocols.',
     'https://github.com/EchO-NN/PRIORA',
   );
   for (const m of data.methods.filter((m) => m.id !== 'priora' && !m.legacy)) {
     entry(methodLabel(m), m.protocol, m.url);
-    for (const source of m.sources.filter((s) => s.url !== m.url)) {
+    for (const source of (m.sources || []).filter((s) => s.url !== m.url)) {
       const dd = list.lastElementChild.querySelector('dd');
       dd.append(' · ', safeLink(source.label, source.url));
     }
@@ -1171,9 +1187,12 @@ function initViewer() {
   };
 }
 async function main() {
-  const r = await fetch('data/catalog.json?v=time-1');
-  if (!r.ok) throw Error(r.status);
-  data = await r.json();
+  async function load(name) {
+    const response = await fetch('data/' + name + '.json?v=paper-v1');
+    if (!response.ok) throw Error(name + ' ' + response.status);
+    return response.json();
+  }
+  [data, paper] = await Promise.all([load('catalog'), load('paper')]);
   methods = data.methods;
   const rates = methods.find((m) => m.id === 'priora').variant;
   groups = data.families.flatMap((f) =>
@@ -1215,6 +1234,7 @@ async function main() {
   initGallery();
   initViewer();
   renderGallery();
+  renderPaperTables();
   initResults();
   const studies = agentStudies();
   renderAgentChart('cost', studies);

@@ -6,6 +6,8 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from statistics import mean
 
+from build_paper import build
+
 ROOT = Path(__file__).resolve().parents[1]
 WEB = ROOT / "website"
 DATA = WEB / "data"
@@ -16,6 +18,8 @@ def read(path):
 
 
 def verify():
+    assert read(DATA / "paper.json") == build(), "Run python3 scripts/build_paper.py"
+    print("Verified paper data and success rates from all 42 tasks.")
     panel = read(ROOT / "priora/benchmarks/dec210.json")
     catalog = read(DATA / "catalog.json")
     stats = read(DATA / "summary.json")
