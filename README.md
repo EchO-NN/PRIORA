@@ -10,7 +10,7 @@ PRIORA combines a multimodal reasoning model with a learned action policy for tw
 
 On RoboDojo, **PRIORA-Full averages 85.28% across all five dimensions**. On the 34 tasks shared by both configurations, Full averages **89.31%** and RGB averages **85.42%**.
 
-[![PRIORA pipeline showing the WALL proposal, the evidence available to GPT and the shared control loop.](website/assets/priora-pipeline.png)](https://echo-nn.github.io/PRIORA/assets/priora-pipeline.svg)
+[![PRIORA Figure 1. GPT-6.3 Astra reviews motion proposals from WALL-OSS 1.0 Lite.](website/assets/priora-pipeline.png?v=2612.22936v1)](https://echo-nn.github.io/PRIORA/assets/priora-pipeline.svg?v=2612.22936v1)
 
 ## Controllers
 
