@@ -1,77 +1,43 @@
-method,model,policy,dimension,task,episodes,successes,success_rate_pct,mean_score,estimated_api_cost_usd_per_episode
-PRIORA (Full),GPT-6.3 Astra (xhigh),WALL-OSS 1.0 Lite,Generalization,arrange_largest_number,5,5,100.000000,100.000000,4.935929920
-PRIORA (Full),GPT-6.3 Astra (xhigh),WALL-OSS 1.0 Lite,Generalization,fold_clothes,5,5,100.000000,100.000000,1.671600960
-PRIORA (Full),GPT-6.3 Astra (xhigh),WALL-OSS 1.0 Lite,Generalization,hang_mugs,5,5,100.000000,100.000000,5.480030720
-PRIORA (Full),GPT-6.3 Astra (xhigh),WALL-OSS 1.0 Lite,Generalization,make_toast,5,5,100.000000,100.000000,11.130199680
-PRIORA (Full),GPT-6.3 Astra (xhigh),WALL-OSS 1.0 Lite,Generalization,pack_objects_into_box,5,5,100.000000,100.000000,8.716628480
-PRIORA (Full),GPT-6.3 Astra (xhigh),WALL-OSS 1.0 Lite,Generalization,pour_liquid_into_cup,5,5,100.000000,100.000000,1.908941120
-PRIORA (Full),GPT-6.3 Astra (xhigh),WALL-OSS 1.0 Lite,Generalization,push_T,5,5,100.000000,100.000000,4.091521920
-PRIORA (Full),GPT-6.3 Astra (xhigh),WALL-OSS 1.0 Lite,Generalization,sort_nesting_dolls_by_size,5,4,80.000000,80.000000,5.328675200
-PRIORA (Full),GPT-6.3 Astra (xhigh),WALL-OSS 1.0 Lite,Generalization,stack_blocks,5,5,100.000000,100.000000,2.249582080
-PRIORA (Full),GPT-6.3 Astra (xhigh),WALL-OSS 1.0 Lite,Generalization,stack_bowls,5,5,100.000000,100.000000,2.091472960
-PRIORA (Full),GPT-6.3 Astra (xhigh),WALL-OSS 1.0 Lite,Generalization,store_laptop_and_headphones,5,5,100.000000,100.000000,5.117894080
-PRIORA (Full),GPT-6.3 Astra (xhigh),WALL-OSS 1.0 Lite,Generalization,sweep_blocks,5,5,100.000000,100.000000,9.616050880
-PRIORA (Full),GPT-6.3 Astra (xhigh),WALL-OSS 1.0 Lite,Precision,build_tower,5,5,100.000000,100.000000,3.951063360
-PRIORA (Full),GPT-6.3 Astra (xhigh),WALL-OSS 1.0 Lite,Precision,deposit_coin,5,5,100.000000,100.000000,3.085061440
-PRIORA (Full),GPT-6.3 Astra (xhigh),WALL-OSS 1.0 Lite,Precision,fasten_screws,5,2,40.000000,60.000000,13.736698560
-PRIORA (Full),GPT-6.3 Astra (xhigh),WALL-OSS 1.0 Lite,Precision,insert_key,5,4,80.000000,83.000000,5.073302720
-PRIORA (Full),GPT-6.3 Astra (xhigh),WALL-OSS 1.0 Lite,Precision,insert_tubes,5,4,80.000000,88.000000,4.940439680
-PRIORA (Full),GPT-6.3 Astra (xhigh),WALL-OSS 1.0 Lite,Precision,play_Xylophone,5,4,80.000000,80.000000,6.881930880
-PRIORA (Full),GPT-6.3 Astra (xhigh),WALL-OSS 1.0 Lite,Precision,plug_in_charger,5,5,100.000000,100.000000,2.955181120
-PRIORA (Full),GPT-6.3 Astra (xhigh),WALL-OSS 1.0 Lite,Precision,pour_balls_into_vase,5,5,100.000000,100.000000,3.837819200
-PRIORA (Full),GPT-6.3 Astra (xhigh),WALL-OSS 1.0 Lite,Long-Horizon,classify_objects,5,5,100.000000,100.000000,3.902639040
-PRIORA (Full),GPT-6.3 Astra (xhigh),WALL-OSS 1.0 Lite,Long-Horizon,fill_egg_holder,5,1,20.000000,32.000000,5.727688320
-PRIORA (Full),GPT-6.3 Astra (xhigh),WALL-OSS 1.0 Lite,Long-Horizon,fill_pen_holder,5,5,100.000000,100.000000,5.079343360
-PRIORA (Full),GPT-6.3 Astra (xhigh),WALL-OSS 1.0 Lite,Long-Horizon,make_kong,5,5,100.000000,100.000000,3.904525760
-PRIORA (Full),GPT-6.3 Astra (xhigh),WALL-OSS 1.0 Lite,Long-Horizon,organize_table,5,4,80.000000,95.000000,5.250851520
-PRIORA (Full),GPT-6.3 Astra (xhigh),WALL-OSS 1.0 Lite,Long-Horizon,play_stacking_toy,5,5,100.000000,100.000000,7.945760640
-PRIORA (Full),GPT-6.3 Astra (xhigh),WALL-OSS 1.0 Lite,Long-Horizon,play_tic_tac_toe,5,3,60.000000,90.000000,3.174855360
-PRIORA (Full),GPT-6.3 Astra (xhigh),WALL-OSS 1.0 Lite,Long-Horizon,put_bottles_into_dustbin,5,5,100.000000,100.000000,2.842430080
-PRIORA (Full),GPT-6.3 Astra (xhigh),WALL-OSS 1.0 Lite,Memory,cover_blocks,5,5,100.000000,100.000000,1.820472640
-PRIORA (Full),GPT-6.3 Astra (xhigh),WALL-OSS 1.0 Lite,Memory,imitate_sorting_sequence,5,5,100.000000,100.000000,3.682323520
-PRIORA (Full),GPT-6.3 Astra (xhigh),WALL-OSS 1.0 Lite,Memory,match_and_pick_from_conveyor,5,4,80.000000,80.000000,2.044852800
-PRIORA (Full),GPT-6.3 Astra (xhigh),WALL-OSS 1.0 Lite,Memory,press_by_number,5,5,100.000000,100.000000,2.769312960
-PRIORA (Full),GPT-6.3 Astra (xhigh),WALL-OSS 1.0 Lite,Memory,swap_T,5,5,100.000000,100.000000,2.838342080
-PRIORA (Full),GPT-6.3 Astra (xhigh),WALL-OSS 1.0 Lite,Memory,swap_blocks,5,4,80.000000,80.000000,3.339007360
-PRIORA (Full),GPT-6.3 Astra (xhigh),WALL-OSS 1.0 Lite,Open,align_blocks,5,5,100.000000,100.000000,1.876055040
-PRIORA (Full),GPT-6.3 Astra (xhigh),WALL-OSS 1.0 Lite,Open,classify_objects_by_language,5,3,60.000000,76.000000,6.338719360
-PRIORA (Full),GPT-6.3 Astra (xhigh),WALL-OSS 1.0 Lite,Open,general_pickup,5,5,100.000000,100.000000,0.919623360
-PRIORA (Full),GPT-6.3 Astra (xhigh),WALL-OSS 1.0 Lite,Open,pick_from_conveyor_by_image,5,3,60.000000,60.000000,6.042373760
-PRIORA (Full),GPT-6.3 Astra (xhigh),WALL-OSS 1.0 Lite,Open,pour_by_language,5,0,0.000000,4.000000,8.127182720
-PRIORA (Full),GPT-6.3 Astra (xhigh),WALL-OSS 1.0 Lite,Open,solve_equation,5,5,100.000000,100.000000,2.377576960
-PRIORA (Full),GPT-6.3 Astra (xhigh),WALL-OSS 1.0 Lite,Open,stack_blocks_by_language,5,5,100.000000,100.000000,1.901082880
-PRIORA (Full),GPT-6.3 Astra (xhigh),WALL-OSS 1.0 Lite,Open,store_tools_in_toolbox,5,1,20.000000,70.000000,8.677386880
-PRIORA (Agent Track),GPT-6.3 Astra (xhigh),WALL-OSS 1.0 Lite,Generalization,arrange_largest_number,5,5,100.000000,100.000000,2.563635520
-PRIORA (Agent Track),GPT-6.3 Astra (xhigh),WALL-OSS 1.0 Lite,Generalization,fold_clothes,5,5,100.000000,100.000000,1.650290880
-PRIORA (Agent Track),GPT-6.3 Astra (xhigh),WALL-OSS 1.0 Lite,Generalization,hang_mugs,5,5,100.000000,100.000000,6.170559040
-PRIORA (Agent Track),GPT-6.3 Astra (xhigh),WALL-OSS 1.0 Lite,Generalization,make_toast,5,5,100.000000,100.000000,7.776352640
-PRIORA (Agent Track),GPT-6.3 Astra (xhigh),WALL-OSS 1.0 Lite,Generalization,pack_objects_into_box,5,5,100.000000,100.000000,4.771650560
-PRIORA (Agent Track),GPT-6.3 Astra (xhigh),WALL-OSS 1.0 Lite,Generalization,pour_liquid_into_cup,5,5,100.000000,100.000000,1.686027200
-PRIORA (Agent Track),GPT-6.3 Astra (xhigh),WALL-OSS 1.0 Lite,Generalization,push_T,5,5,100.000000,100.000000,4.199102720
-PRIORA (Agent Track),GPT-6.3 Astra (xhigh),WALL-OSS 1.0 Lite,Generalization,sort_nesting_dolls_by_size,5,5,100.000000,100.000000,4.252002240
-PRIORA (Agent Track),GPT-6.3 Astra (xhigh),WALL-OSS 1.0 Lite,Generalization,stack_blocks,5,5,100.000000,100.000000,1.405176960
-PRIORA (Agent Track),GPT-6.3 Astra (xhigh),WALL-OSS 1.0 Lite,Generalization,stack_bowls,5,5,100.000000,100.000000,1.541230720
-PRIORA (Agent Track),GPT-6.3 Astra (xhigh),WALL-OSS 1.0 Lite,Generalization,store_laptop_and_headphones,5,4,80.000000,80.000000,5.875515520
-PRIORA (Agent Track),GPT-6.3 Astra (xhigh),WALL-OSS 1.0 Lite,Generalization,sweep_blocks,5,4,80.000000,80.000000,5.122973120
-PRIORA (Agent Track),GPT-6.3 Astra (xhigh),WALL-OSS 1.0 Lite,Precision,build_tower,5,5,100.000000,100.000000,2.938555200
-PRIORA (Agent Track),GPT-6.3 Astra (xhigh),WALL-OSS 1.0 Lite,Precision,deposit_coin,5,5,100.000000,100.000000,1.989599360
-PRIORA (Agent Track),GPT-6.3 Astra (xhigh),WALL-OSS 1.0 Lite,Precision,fasten_screws,5,3,60.000000,80.000000,12.434531200
-PRIORA (Agent Track),GPT-6.3 Astra (xhigh),WALL-OSS 1.0 Lite,Precision,insert_key,5,5,100.000000,100.000000,4.367487360
-PRIORA (Agent Track),GPT-6.3 Astra (xhigh),WALL-OSS 1.0 Lite,Precision,insert_tubes,5,4,80.000000,88.000000,3.583697600
-PRIORA (Agent Track),GPT-6.3 Astra (xhigh),WALL-OSS 1.0 Lite,Precision,play_Xylophone,5,1,20.000000,20.000000,7.369530240
-PRIORA (Agent Track),GPT-6.3 Astra (xhigh),WALL-OSS 1.0 Lite,Precision,plug_in_charger,5,4,80.000000,80.000000,3.318733760
-PRIORA (Agent Track),GPT-6.3 Astra (xhigh),WALL-OSS 1.0 Lite,Precision,pour_balls_into_vase,5,5,100.000000,100.000000,4.183888320
-PRIORA (Agent Track),GPT-6.3 Astra (xhigh),WALL-OSS 1.0 Lite,Long-Horizon,classify_objects,5,5,100.000000,100.000000,2.475960320
-PRIORA (Agent Track),GPT-6.3 Astra (xhigh),WALL-OSS 1.0 Lite,Long-Horizon,fill_egg_holder,5,0,0.000000,17.000000,4.236304000
-PRIORA (Agent Track),GPT-6.3 Astra (xhigh),WALL-OSS 1.0 Lite,Long-Horizon,fill_pen_holder,5,4,80.000000,82.000000,5.800653440
-PRIORA (Agent Track),GPT-6.3 Astra (xhigh),WALL-OSS 1.0 Lite,Long-Horizon,make_kong,5,4,80.000000,80.000000,3.014920000
-PRIORA (Agent Track),GPT-6.3 Astra (xhigh),WALL-OSS 1.0 Lite,Long-Horizon,organize_table,5,5,100.000000,100.000000,4.270082880
-PRIORA (Agent Track),GPT-6.3 Astra (xhigh),WALL-OSS 1.0 Lite,Long-Horizon,play_stacking_toy,5,4,80.000000,92.000000,9.914875200
-PRIORA (Agent Track),GPT-6.3 Astra (xhigh),WALL-OSS 1.0 Lite,Long-Horizon,play_tic_tac_toe,5,5,100.000000,100.000000,3.084653760
-PRIORA (Agent Track),GPT-6.3 Astra (xhigh),WALL-OSS 1.0 Lite,Long-Horizon,put_bottles_into_dustbin,5,5,100.000000,100.000000,2.084479680
-PRIORA (Agent Track),GPT-6.3 Astra (xhigh),WALL-OSS 1.0 Lite,Memory,cover_blocks,5,5,100.000000,100.000000,1.690834880
-PRIORA (Agent Track),GPT-6.3 Astra (xhigh),WALL-OSS 1.0 Lite,Memory,imitate_sorting_sequence,5,5,100.000000,100.000000,3.593029760
-PRIORA (Agent Track),GPT-6.3 Astra (xhigh),WALL-OSS 1.0 Lite,Memory,match_and_pick_from_conveyor,5,5,100.000000,100.000000,1.433619200
-PRIORA (Agent Track),GPT-6.3 Astra (xhigh),WALL-OSS 1.0 Lite,Memory,press_by_number,5,5,100.000000,100.000000,2.563358400
-PRIORA (Agent Track),GPT-6.3 Astra (xhigh),WALL-OSS 1.0 Lite,Memory,swap_T,5,4,80.000000,80.000000,2.484097280
-PRIORA (Agent Track),GPT-6.3 Astra (xhigh),WALL-OSS 1.0 Lite,Memory,swap_blocks,5,5,100.000000,100.000000,2.052989120
+dimension,task,full_successes,full_episodes,rgb_successes,rgb_episodes,rgb_steps,rgb_wall_pct,rgb_edit_pct,rgb_direct_eef_pct
+Generalization,stack_bowls,15,15,15,15,4363,91.75,0.00,8.25
+Generalization,push_T,15,15,14,15,5096,58.12,0.37,41.50
+Generalization,pack_objects_into_box,13,15,14,15,12538,73.63,3.02,23.35
+Generalization,fold_clothes,14,15,13,15,4625,96.93,0.84,2.23
+Generalization,hang_mugs,15,15,15,15,9590,60.50,1.03,38.47
+Generalization,sweep_blocks,15,15,11,15,11996,75.38,4.48,20.14
+Generalization,pour_liquid_into_cup,14,15,15,15,3115,88.06,0.67,11.27
+Generalization,make_toast,15,15,15,15,11352,61.62,4.02,34.36
+Generalization,arrange_largest_number,15,15,15,15,8801,84.42,0.14,15.44
+Generalization,sort_nesting_dolls_by_size,14,15,15,15,10850,83.39,0.26,16.35
+Generalization,store_laptop_and_headphones,14,15,12,15,9432,72.71,1.73,25.56
+Generalization,stack_blocks,15,15,15,15,3902,93.23,0.90,5.87
+Precision,fasten_screws,7,15,8,15,25634,88.70,0.98,10.32
+Precision,plug_in_charger,14,15,14,15,4838,71.83,1.18,26.99
+Precision,insert_tubes,13,15,11,15,6848,71.57,1.65,26.78
+Precision,pour_balls_into_vase,14,15,14,15,6129,80.89,4.06,15.04
+Precision,play_Xylophone,7,15,1,15,7498,30.13,2.36,67.51
+Precision,deposit_coin,14,15,14,15,2950,88.61,1.05,10.34
+Precision,insert_key,13,15,10,15,4109,52.15,8.42,39.43
+Precision,build_tower,15,15,15,15,10841,95.38,0.29,4.34
+Long-Horizon,fill_pen_holder,15,15,14,15,12064,78.33,2.20,19.47
+Long-Horizon,classify_objects,15,15,15,15,11449,82.60,1.60,15.80
+Long-Horizon,put_bottles_into_dustbin,15,15,15,15,6747,88.69,0.00,11.31
+Long-Horizon,play_tic_tac_toe,11,15,13,15,14026,83.40,0.12,16.48
+Long-Horizon,fill_egg_holder,4,15,0,15,10500,78.70,3.39,17.90
+Long-Horizon,organize_table,13,15,12,15,11103,75.75,1.89,22.36
+Long-Horizon,make_kong,14,15,12,15,6661,85.81,0.30,13.89
+Long-Horizon,play_stacking_toy,14,15,12,15,15580,62.46,6.13,31.41
+Memory,cover_blocks,15,15,15,15,7841,98.01,0.00,1.99
+Memory,match_and_pick_from_conveyor,13,15,15,15,6626,95.71,0.69,3.59
+Memory,swap_blocks,14,15,15,15,6669,98.64,0.00,1.36
+Memory,swap_T,14,15,14,15,4529,77.70,5.78,16.52
+Memory,press_by_number,15,15,14,15,5235,90.12,2.16,7.72
+Memory,imitate_sorting_sequence,15,15,15,15,18758,94.96,0.17,4.87
+Open,align_blocks,15,15,,,,,,
+Open,general_pickup,15,15,,,,,,
+Open,solve_equation,15,15,,,,,,
+Open,stack_blocks_by_language,15,15,,,,,,
+Open,classify_objects_by_language,11,15,,,,,,
+Open,pick_from_conveyor_by_image,9,15,,,,,,
+Open,store_tools_in_toolbox,2,15,,,,,,
+Open,pour_by_language,1,15,,,,,,

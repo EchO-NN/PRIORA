@@ -9,13 +9,13 @@
       content="Explore PRIORA's robot episodes, compare task success rates, and replay WALL proposals and GPT corrections on RoboDojo."
     />
     <link rel="icon" href="assets/mark.svg" type="image/svg+xml" />
-    <title>PRIORA · Integrating Learned Action Priors into Generalist Robot Agents</title>
-    <meta property="og:title" content="PRIORA · Integrating Learned Action Priors into Generalist Robot Agents" />
-    <meta property="og:description" content="Explore 210 RoboDojo episodes with synchronized camera views and control timelines." />
+    <title>PRIORA: Integrating Multimodal Reasoning and Learned Action Priors for Generalist Robot Manipulation</title>
+    <meta property="og:title" content="PRIORA: Integrating Multimodal Reasoning and Learned Action Priors for Generalist Robot Manipulation" />
+    <meta property="og:description" content="RoboDojo results for PRIORA-Full and PRIORA-RGB, with 210 development replays." />
     <meta property="og:image" content="https://echo-nn.github.io/PRIORA/media/posters/play_Xylophone--standard--1.jpg" />
-    <link rel="stylesheet" href="styles.css?v=track-2" />
+    <link rel="stylesheet" href="styles.css?v=paper-v1" />
     <link rel="preload" href="assets/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin />
-    <script defer src="app.js?v=track-2"></script>
+    <script defer src="app.js?v=paper-v1"></script>
   </head>
   <body>
     <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -26,6 +26,7 @@
       <symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4"/></symbol>
       <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
       <symbol id="chart" viewBox="0 0 24 24"><path d="M3 3v18h18M8 16v-4m5 4V6m5 10V9" stroke-width="2.2"/></symbol>
+      <symbol id="paper" viewBox="0 0 24 24"><path d="M14 2.5H5a1 1 0 0 0-1 1v17a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-12Zm0 0v6h6M8 12h8M8 16h6"/></symbol>
       <symbol id="book" viewBox="0 0 24 24"><path d="M12 6c-3-2-6-2-10-1v14c4-1 7-1 10 1 3-2 6-2 10-1V5c-4-1-7-1-10 1Zm0 0v14"/></symbol>
       <symbol id="magnifier" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></symbol>
       <symbol id="expand" viewBox="0 0 24 24"><path d="M14 4h6v6m-6 0 6-6M4 14v6h6m-6 0 6-6"/></symbol>
@@ -53,11 +54,15 @@
         <div class="intro">
           <h1 id="title">
             <span class="wordmark">PRIORA</span>
-            Integrating <em>Learned Action Priors</em><br class="title-break" /> into Generalist Robot Agents
+            Integrating <em>Multimodal Reasoning</em> and<br class="title-break" />
+            <em>Learned Action Priors</em> for Generalist<br class="title-break" />
+            Robot Manipulation
           </h1>
+          <p class="authors">Yuanzhe Ni &nbsp;·&nbsp; Zhangzheng Tu &nbsp;·&nbsp; Yao Mu</p>
           <div class="actions">
+            <a class="primary" href="https://arxiv.org/abs/2612.22936"><svg class="icon" aria-hidden="true"><use href="#paper"/></svg>arXiv</a>
             <a href="https://github.com/EchO-NN/PRIORA"><svg class="icon" aria-hidden="true"><use href="#github"/></svg>Code</a>
-            <a class="primary" href="#gallery"><svg class="icon" aria-hidden="true"><use href="#play"/></svg>Episodes</a>
+            <a href="#gallery"><svg class="icon" aria-hidden="true"><use href="#play"/></svg>Episodes</a>
             <a href="#results"><svg class="icon" aria-hidden="true"><use href="#chart"/></svg>Results</a>
           </div>
         </div>
@@ -80,7 +85,7 @@
             </button>
           </div>
           <figcaption>
-            <span><strong>RoboDojo</strong> <span class="dot">·</span> 42 tasks <span class="dot">·</span> 210 episodes</span>
+            <span><strong>RoboDojo</strong> <span class="dot">·</span> 42 tasks <span class="dot">·</span> 210 development replays</span>
             <button id="preview-toggle" type="button" hidden>
               <svg class="icon" aria-hidden="true"><use href="#pause"/></svg><span>Pause previews · 2×</span>
             </button>
@@ -109,7 +114,7 @@
         <div class="wrap section">
           <div class="gallery-head">
             <div>
-              <h2 id="gallery-title">Episode gallery</h2>
+              <h2 id="gallery-title">Development replays</h2>
               <p id="gallery-count" role="status">42 tasks · 210 episodes</p>
             </div>
             <div class="toolbar">
@@ -127,6 +132,7 @@
               </label>
             </div>
           </div>
+          <p class="footnote">These five recordings per task document an earlier Full controller (Appendix C.3). Success labels use the archive judgments, including seven revised scores. <a href="#results">View the paper results ↓</a></p>
           <div id="dimension-filters" class="filters" role="group" aria-label="Task dimension"></div>
           <div id="gallery-grid" class="gallery-grid"></div>
           <nav id="gallery-pager" class="pager" aria-label="Gallery pages"></nav>
@@ -136,47 +142,114 @@
         <div class="result-heading">
           <div>
             <h2 id="results-title">RoboDojo results</h2>
-            <p class="lead" id="selection-count">34 tasks · 4 dimensions · 5 layouts per task</p>
+            <p class="lead" id="selection-count">34 tasks · 4 dimensions · 15 episodes per task</p>
           </div>
           <div class="segmented result-scope" role="group" aria-label="Results task selection"></div>
         </div>
         <div class="priora-results" id="run-summary" aria-live="polite"></div>
         <p class="protocol" id="run-note"></p>
-        <p class="downloads"><a href="data/priora-runs.csv" download>Both configurations ↓</a> · <a href="https://github.com/EchO-NN/PRIORA/blob/main/docs/evaluation.md">Scoring details</a> · <a href="data/tasks.csv" download>Full model tasks ↓</a> · <a href="data/episodes.csv" download>Full model episodes ↓</a></p>
+        <div class="paper-links">
+          <a href="data/priora-runs.csv?v=paper-v1" download>Task results ↓</a>
+          <a href="data/comparison.csv" download>Method comparison ↓</a>
+          <a href="https://github.com/EchO-NN/PRIORA/blob/main/docs/evaluation.md">Evaluation protocol ↗</a>
+        </div>
+        <details class="paper-detail">
+          <summary>RGB results at seed 2 · 510 and 603 episodes</summary>
+          <p>The 603 completed episodes include 93 additional runs across 33 tasks. Each task contributes equally within its dimension. The last row shows pooled counts and averages over four dimensions.</p>
+          <div class="table-wrap">
+            <table id="seed-table">
+              <caption class="sr-only">Table 6. Success rates and partial credit at evaluation seed 2</caption>
+              <thead>
+                <tr><th rowspan="2">Dimension</th><th colspan="3">Main evaluation</th><th colspan="3">All completed</th></tr>
+                <tr><th>Successes</th><th>SR</th><th>Score</th><th>Successes</th><th>SR</th><th>Score</th></tr>
+              </thead>
+              <tbody id="seed-rows"></tbody>
+            </table>
+          </div>
+          <a href="data/rgb-seed2.csv" download>Download Table 6 ↓</a>
+        </details>
+        <section class="usage" aria-labelledby="usage-title">
+          <h3 id="usage-title">GPT usage and control time</h3>
+          <p>Each configuration ran five layouts per task on the same 34 non-Open tasks. The two sets of 170 episodes use different layouts. Time excludes quota checks and excess network delays.</p>
+          <div class="table-wrap">
+            <table>
+              <caption class="sr-only">Table 4. Mean usage per episode</caption>
+              <thead><tr><th>Controller</th><th>GPT calls</th><th>Tokens</th><th>Est. GPT cost</th><th>Control time</th></tr></thead>
+              <tbody id="usage-rows"></tbody>
+            </table>
+          </div>
+          <div class="paper-links">
+            <a href="data/usage.csv" download>Usage ↓</a>
+            <a href="data/tokens.csv" download>Token breakdown ↓</a>
+            <a href="data/development-runs.csv" download>Five-layout runs and raw timings ↓</a>
+          </div>
+        </section>
         <section id="agent-cost" aria-labelledby="cost-title">
           <div class="section-head">
             <h3 id="cost-title">Agent cost vs. score</h3>
-            <p id="cost-scope"></p>
+            <p id="cost-scope">The two PRIORA points use partial-credit scores from the 170-episode usage samples. Task coverage varies by study.</p>
           </div>
-          <div class="cost-panel">
+          <div class="agent-panel">
             <figure aria-label="Mean score versus average API cost. Higher and further left means a higher score at lower cost." aria-describedby="cost-note">
               <div class="axis-title">Mean score <span>/ 100</span></div>
-              <div id="cost-plot" aria-hidden="true"></div>
-              <figcaption class="axis-title">API cost per episode <span>· USD, log scale</span></figcaption>
+              <div id="cost-plot" class="agent-plot" aria-hidden="true"></div>
+              <figcaption class="axis-title">API cost per episode <span>· USD</span></figcaption>
             </figure>
-            <table id="cost-table" aria-describedby="cost-note">
+            <table id="cost-table" class="agent-table" aria-describedby="cost-note">
               <caption class="sr-only">Agent configurations, API costs in US dollars and mean scores</caption>
               <thead><tr><th scope="col">Agent / model</th><th scope="col">USD / ep.</th><th scope="col">Score</th></tr></thead>
               <tbody id="cost-rows"></tbody>
             </table>
           </div>
-          <p id="cost-note" class="footnote"></p>
-          <details class="cost-sources">
+          <p id="cost-note" class="footnote">Diamonds mark PRIORA. An open circle and ≥ indicate a lower bound. This chart uses fixed runs regardless of the task selection above.</p>
+          <details class="agent-sources">
             <summary>Cost estimates and sources <svg class="icon" aria-hidden="true"><use href="#down"/></svg></summary>
-            <p>Each score weights the selected dimensions equally. API costs exclude practice, local inference and hardware. For GPT-6 Astra token estimates, we use <a href="https://developers.openai.com/api/docs/models/gpt-6-astra">standard prices</a> of $10 per million uncached input tokens, $1 per million cached tokens and $50 per million output tokens. Estimates exclude cache-write and long-context surcharges. Author-reported rates can differ.</p>
+            <p>PRIORA and HexaShell cover the same 34 tasks on different layouts. For both, we use $8 per million uncached input tokens, $0.40 per million cached input tokens and $40 per million output tokens. The authors of HexaShell report 21% cached input, compared with 98.2% for PRIORA-Full and 98.1% for PRIORA-RGB.</p>
+            <p>Each score weights the reported dimensions equally. API costs exclude practice, local inference and hardware. For GPT-6 Astra token estimates, we use <a href="https://developers.openai.com/api/docs/models/gpt-6-astra">standard prices</a> of $10 per million uncached input tokens, $1 per million cached tokens and $50 per million output tokens. Estimates exclude cache-write and long-context surcharges. Author-reported rates can differ.</p>
             <dl id="cost-references"></dl>
+          </details>
+        </section>
+        <section id="agent-runtime" aria-labelledby="runtime-title">
+          <div class="section-head runtime-head">
+            <div>
+              <h3 id="runtime-title">Episode time vs. score</h3>
+              <p>PRIORA uses adjusted control time from Table 4. Other studies report their own timing measures.</p>
+            </div>
+            <div id="runtime-range" class="segmented" role="group" aria-label="Minutes per episode">
+              <button type="button" value="120" aria-pressed="true" aria-controls="runtime-plot runtime-table">All runs</button>
+              <button type="button" value="30" aria-pressed="false" aria-controls="runtime-plot runtime-table">0–30 min</button>
+            </div>
+          </div>
+          <div class="agent-panel">
+            <figure aria-label="Mean score versus minutes per episode. Faster runs appear on the left." aria-describedby="runtime-note">
+              <div class="axis-title">Mean score <span>/ 100</span></div>
+              <div id="runtime-plot" class="agent-plot" aria-hidden="true"></div>
+              <figcaption class="axis-title">Mean time per episode <span>· minutes</span></figcaption>
+            </figure>
+            <table id="runtime-table" class="agent-table" aria-describedby="runtime-note">
+              <caption class="sr-only">Agent configurations, average minutes per episode and mean scores</caption>
+              <thead><tr><th scope="col">Agent / model</th><th scope="col">Min / ep.</th><th scope="col">Score</th></tr></thead>
+              <tbody id="runtime-rows"></tbody>
+            </table>
+          </div>
+          <p id="runtime-note" class="footnote">Diamonds mark PRIORA. PRIORA, HexaShell and StageCraft cover 34 non-Open tasks. Other runs cover 42. The four AoG dev runs share 210 episodes. StageCraft uses a 46-episode mini set. Hardware, API latency and timing boundaries vary across studies.</p>
+          <details class="agent-sources">
+            <summary>Timing and sources <svg class="icon" aria-hidden="true"><use href="#down"/></svg></summary>
+            <p>Each PRIORA score comes from the same 170 episodes as the timing estimate. The controller records model calls, tool use and robot motion. We retain normal network latency and subtract quota checks and estimated excess delay. Changing the task selection leaves these samples fixed.</p>
+            <dl id="runtime-references"></dl>
           </details>
         </section>
         <div class="section-head comparison-head" id="comparison">
           <div>
-            <h3>Method comparison</h3>
+            <h3>Method comparison · Table 3</h3>
             <p id="method-count" aria-live="polite"></p>
           </div>
           <div class="segmented result-scope" role="group" aria-label="Method comparison task selection"></div>
         </div>
         <div class="method-legend" id="method-key">
           <span><b class="flag rsi">RSI</b> Recursive self-improvement</span>
-          <span><b class="flag notes">Notes</b> Task-specific guidance</span>
+          <span><b class="flag notes">✓</b> Rule difference flagged by RoboDojo</span>
+          <span><b class="flag notes">✓†</b> Rule difference identified by the authors</span>
           <span class="best-key">Highest in column</span>
         </div>
         <div class="table-wrap comparison-wrap" tabindex="0" role="region" aria-label="Comparison by method">
@@ -185,7 +258,7 @@
           </table>
         </div>
         <p id="stats-note" class="footnote"></p>
-        <p class="footnote">Model lists the agent’s planner or the standalone policy’s backbone. No source here confirms human-written task skills. Notes indicates guidance of unspecified authorship. The <a href="https://robodojo-benchmark.com/leaderboard/protocol?lang=en">RoboDojo Agent Track</a> flags protocol differences separately.</p>
+        <p class="footnote">RSI includes automated improvements during development. A blank badge does not establish Agent Track eligibility. A superscript p marks an independent report. <a href="data/subsets.csv" download>Separate task subsets (Table 7) ↓</a></p>
       </section>
       <section id="heatmap" class="band" aria-labelledby="heat-title">
         <div class="wrap section">
@@ -196,8 +269,8 @@
             </div>
             <div class="heat-tools toolbar">
               <div class="segmented" id="granularity" role="group" aria-label="Heatmap granularity">
-                <button data-level="family" aria-pressed="true">Task families</button>
-                <button data-level="variant" aria-pressed="false">Separate variants</button>
+                <button data-level="family" aria-pressed="true">Paper tasks</button>
+                <button data-level="variant" aria-pressed="false">Archived variants</button>
               </div>
               <label class="select">
                 <select id="heat-dimension" aria-label="Heatmap dimension"></select>
@@ -217,8 +290,8 @@
             </table>
           </div>
           <p class="footnote" id="heat-note">
-            Select a task to watch the full PRIORA model’s episodes or a column to sort within each dimension.
-            * marks task-specific skills or RSI. A dash indicates an unreported result. The heatmap includes only methods with task-level data.
+            Select a task to open its development replays. Select a column to sort within each dimension.
+            The first two columns show Table 5 for paper tasks. Other columns and the variant view use separate historical evaluations. An asterisk marks task-specific skills or RSI in the archive. A dash indicates an unreported result.
           </p>
         </div>
       </section>
@@ -235,7 +308,7 @@
       <div class="wrap">
         <a class="brand" href="#overview"><img src="assets/mark.svg" width="30" height="30" alt=""/>PRIORA</a>
         <div>
-          <a href="https://github.com/EchO-NN/PRIORA">Repository</a
+          <a href="https://arxiv.org/abs/2612.22936">arXiv</a><a href="assets/priora.bib" download>BibTeX</a><a href="https://github.com/EchO-NN/PRIORA">Repository</a
           ><a href="https://robodojo-benchmark.com/leaderboard?bench=sim">RoboDojo leaderboard</a>
         </div>
       </div>
@@ -330,7 +403,7 @@
           <div id="viewer-variants" class="segmented" role="group" aria-label="Episode variant" hidden></div>
           <div id="episode-list"></div>
           <p class="outcome-note">
-            Each recording runs from the initial observation to the final outcome.
+            Full development archive · Appendix C.3. These labels refer to the recorded examples.
           </p>
         </aside>
       </div>

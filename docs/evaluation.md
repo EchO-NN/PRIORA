@@ -1,26 +1,62 @@
-# Running the RGB controller and reading historical results
+# Evaluation protocol and results
 
-The bundled manifest allows layout-matched runs. The [configuration comparison](../website/data/priora-runs.csv) reports the RGB controller on 34 tasks excluding Open. The 210-episode manifest, recordings and historical results below refer to the full RGB-D controller on `main`. The two evaluations used different layouts.
+## Paper data
+
+[PRIORA on arXiv](https://arxiv.org/abs/2612.22936v1) reports local RoboDojo results with GPT-6.3 Astra and WALL-OSS 1.0 Lite. Full uses simulator RGB-D and fingertip contact forces. RGB uses three RGB views, robot state and on-demand FT7 depth estimates. The [RGB setup guide](https://github.com/EchO-NN/PRIORA/blob/codex/robodojo-compliant/docs/robodojo-rgb.md) describes the FT7 checkpoint and training provenance. The local results do not establish Agent Track eligibility.
+
+| Paper | Data | Coverage |
+| --- | --- | --- |
+| [Table 3](../website/data/comparison.csv) | Success rates in percent | 21 systems, including both PRIORA configurations |
+| [Table 4](../website/data/usage.csv) | Mean GPT usage, estimated USD and adjusted control time | 170 episodes per configuration |
+| [Table 5](../website/data/priora-runs.csv) | Success counts and RGB control allocation | 42 Full and 34 RGB tasks, 15 episodes per task |
+| [Table 6](../website/data/rgb-seed2.csv) | Success rates and partial-credit scores | 510 main episodes and 603 total completed episodes |
+| [Table 7](../website/data/subsets.csv) | Independent reports on task subsets | Excluded from Table 3 |
+| [Table 8](../website/data/tokens.csv) | Mean token counts and estimated costs | Same samples as Table 4 |
+
+### How to read the results
+
+Table 3 averages task success rates within each dimension, then weights dimensions equally. Non-Open covers Generalization, Precision, Long-Horizon and Memory. All adds Open. Pooling the successes directly gives a different rate because dimensions contain different numbers of tasks. Full achieves 458/510 on the shared tasks and 541/630 overall. RGB achieves 437/510 on the shared tasks. A blank numeric field means the result is unavailable.
+
+The comparison follows the 14 December 2026 leaderboard and published reports in Appendix C.4. A p marks an independent report. RSI records automated improvement across episodes, including development. In the rule column, ✓ marks a difference identified by RoboDojo and ✓† one identified by the authors. A blank flag does not certify eligibility. Open values from other runs are excluded.
+
+### RGB at evaluation seed 2
+
+RoboDojo revision `a2bf7a7` supplies a reset seed for each layout. Standard and randomized layouts are pooled within each task. Eleven main episodes use a later attempt, nine of which succeeded. One invalid imitation layout was replaced within the task. Identical files with distinct layout identifiers and reset seeds count separately in block covering and tic-tac-toe. Independent xylophone retests are excluded.
+
+| Coverage | Successes | Pooled success | Four-dimension success | Mean score out of 100 |
+| --- | ---: | ---: | ---: | ---: |
+| Main | 437/510 | 85.69% | 85.42% | 88.09 |
+| All completed by 14 December 2026 | 513/603 | 85.07% | 84.81% | 87.47 |
+
+The additional 93 episodes span 33 tasks. The 510 main episodes contain 302,295 control steps. Direct end-effector control includes active observation. In 332 of 437 successes the agent used both unmodified WALL prefixes and direct control.
+
+### Usage samples
+
+Tables 4 and 8 cover five episodes per shared task, with different layouts across configurations. Each episode contributes one retained attempt. Duplicate reports and retries with no metered inference are excluded. Metered calls after recovery count toward usage. Cached tokens are part of input and reasoning tokens are part of output.
+
+GPT inference costs use $8.00 per million uncached input tokens, $0.40 per million cached input tokens and $40.00 per million output tokens. These estimates exclude local compute, cache-write charges and long-context surcharges. Control time retains normal latency and subtracts quota checks and estimated excess network delay. The [five-layout data](../website/data/development-runs.csv) retain the raw runtimes and partial-credit scores used in the project page plots.
+
+## Development archive
+
+The following manifest, recordings and scoring notes describe the 210 development rollouts analyzed in Appendix C.3. They contain 6,044 segments and 125,608 steps. They contribute no additional outcomes to Table 3.
 
 The [December panel](../priora/benchmarks/dec210.json) is the default for `./priora-rgb cases`, `./priora-rgb check` and `./priora-rgb run`. The manifest pins the final layout IDs and seeds against RoboDojo `a2bf7a7`. Five layouts per task yield 210 independent episode entries across 42 tasks and 54 task variants. Variants have unequal numbers of recordings. Each source rollout appears once.
 
 [Per-episode CSV](../website/data/episodes.csv) · [Per-task CSV](../website/data/tasks.csv) · [Per-variant CSV](../website/data/variants.csv) · [Summary](../website/data/summary.json)
 
-## Interpreting the historical RGB-D comparison
-
-This is a project evaluation. Compared methods use their own layout panels, tools and scoring policies. The table reports their published figures as collected on 25 November 2026. The five-dimension mean averages the five capability rates equally. Each task contributes five episodes. A score of 100 denotes full credit.
+### Layout selection
 
 We retained the designated attempt for each layout. There are 193 first attempts, 13 second attempts, three third attempts and one fourth attempt. The selection includes the successful repeat of the random sweep-blocks case in group 2, layout 15. An invalid demonstration in imitation sorting and repeated invalid resets in egg placement led to replacement layouts in the same groups. The CSV identifies the attempt number. The results describe this final selection rather than a first-attempt success rate.
 
 The recordings span two simulator revisions. Of the selected recordings, 22 used `f57e163` and 188 used `a2bf7a7`. The CSV preserves the actual layout file digests. Re-running the current manifest uses the updated assets for all layouts. The older layout files have different digests. The reference policy used a 0.16 rad joint-step limit and joint smoothing on direct WALL moves. The current code uses 0.20 rad and smooths only edits and GPT corrections. The demonstration-arm instruction was clarified in the older setup. The RGB controller receives scoring criteria from the official detailed instruction at reset.
 
-## Scoring changes
+### Archive scoring changes
 
 The original outcomes of the selected runs were 175 successes with a mean score of 87.38. Seven entries use an updated judgment. Six changed from failure to success, giving 181 successes and a mean score of 89.95. Videos preserve the recorded controls through the last actual frame. The CSV retains both judgments and the step used for rescoring.
 
 - **Hang mugs** used the updated scorer on the recorded simulation.
 - **Deposit coin** used a separate replay on another simulator host. The replay succeeded at step 203 and diverged from the recorded trajectory. The original 300-step recording received 20 points. The displayed success refers to the replay.
-- **Play xylophone** used a modified downward-speed threshold of 0.20 m/s. Four of the five re-evaluations changed the outcome. This adjustment applies to the published results only. Running the released agent uses the installed benchmark's own scorer.
+- **Play xylophone** used a modified downward-speed threshold of 0.20 m/s. Four of the five re-evaluations changed the outcome. This adjustment applies only to the archive labels. Running the released agent uses the installed benchmark's own scorer.
 
 ## Episode files
 

@@ -22,7 +22,7 @@ const state = {
   request: 0,
   trace: null,
 };
-let data, methods, groups, families;
+let data, paper, methods, groups, families;
 const pct = (v) => (Number.isFinite(v) ? v.toFixed(2) : '—');
 function button(label, handler, cls, pressed) {
   const b = make('button', cls, label);
@@ -251,7 +251,7 @@ function header(thead, cols, active, desc, change) {
   }
   thead.append(row);
 }
-// Cost and score must describe the same run. The success-rate table uses its own snapshot.
+// Keep each score paired with the cost and timing from the same evaluation.
 const astra = 'GPT-6 Astra';
 function manipISA(model, cps, successes, scores, labelPosition) {
   // Table 1 reports total token spend per success and an episode-weighted score.
@@ -262,10 +262,10 @@ function manipISA(model, cps, successes, scores, labelPosition) {
     labelPosition,
   };
 }
-const allTaskCosts = [
+const otherAgentRuns = [
   {
     name: 'KARD', rsi: true,
-    runs: [{ model: astra, cost: (55 * 10 + 1643) / 270 + 0.0517 * 50, score: 87.60, labelPosition: 'below-left' }],
+    runs: [{ model: astra, cost: (55 * 10 + 1643) / 270 + 0.0517 * 50, score: 87.60, labelPosition: 'above-right' }],
     url: 'https://arxiv.org/html/2612.01893v1',
     note: 'KnowinAgent with RSI. Table 5 reports $1.53 at the authors’ rates. We reprice 55M uncached and 1,643M cached tokens across 270 episodes, plus 51.7k output tokens per episode, at standard rates.',
   },
@@ -274,23 +274,32 @@ const allTaskCosts = [
     runs: [
       manipISA(astra, 17.8981, 72, [66.67, 41.88, 67.50, 66.67, 62.50], 'above'),
       manipISA('Claude Fable 5.2', 11.0996, 69, [60.83, 76.88, 55.62, 50, 62.50], 'above'),
-      manipISA('Qwen3.8-Flash-Next', 0.6509, 31, [18.06, 24.82, 33.70, 52.78, 31.25], 'below-left'),
+      manipISA('Qwen3.8-Flash-Next', 0.6509, 31, [18.06, 24.82, 33.70, 52.78, 31.25], 'above-right'),
     ],
     url: 'https://arxiv.org/html/2612.05002v1#S4.T1',
     note: '126 episodes per model. We multiply cost per success by the number of successes and divide by 126 (Table 1, Eq. 5). We average the five reported dimension scores.',
   },
   {
     name: 'PyRUA-Lean',
-    runs: [{ model: astra, cost: 2.40, score: 58.20, labelPosition: 'left' }],
+    runs: [{ model: astra, cost: 2.40, score: 58.20, labelPosition: 'right',
+      runtime: 12.7, approximate: true, timePosition: 'below-right', zoomPosition: 'below' }],
     url: 'https://arxiv.org/pdf/2610.01939#page=11',
+    timeNote: 'RGB only, no RSI. Section 4.3 reports about 12.7 minutes per episode across 2,100 episodes. Table 7 reports the score.',
     note: 'RGB only, 2,100 episodes. The authors estimate the cost at their model gateway in Section 4.3. Table 7 gives the score.',
+  },
+  {
+    name: 'Agent-as-Policy',
+    runs: [{ model: astra, score: 63.63, runtime: 8.6, approximate: true, timePosition: 'callout', zoomPosition: 'below' }],
+    url: 'https://yifank.github.io/post-astra-robotics/',
+    timeNote: 'Figure 7 reports about 8.6 minutes of wall time per episode across the 2,100 seed-0 episodes. The released logs exclude simulator startup.',
+    scoreUrl: 'https://huggingface.co/datasets/Agent-as-Policy/agent-as-policy-sim/blob/robodojo-seed0-v1/results/seed0/_summary.md',
   },
   {
     name: 'uni-robot-agent',
     runs: [
-      { model: astra, cost: 21.292319, score: 51.90, labelPosition: 'below-left' },
-      { model: 'Qwen3.8-Flash-Next', cost: 1.090718, score: 31.39, labelPosition: 'below' },
-      { model: 'DeepSeek-V4.1-Flash', cost: 0.942606, score: 27.11, labelPosition: 'below' },
+      { model: astra, cost: 21.292319, score: 51.90, labelPosition: 'above' },
+      { model: 'Qwen3.8-Flash-Next', cost: 1.090718, score: 31.39, labelPosition: 'below-right' },
+      { model: 'DeepSeek-V4.1-Flash', cost: 0.942606, score: 27.11, labelPosition: 'below-right' },
     ],
     url: 'https://openrua.ai/uni-robot-agent',
     note: '252 episodes per model. Figure 13 gives token costs at reference API prices and the five-dimension scores from Table 1.',
@@ -303,85 +312,140 @@ const allTaskCosts = [
   },
   {
     name: 'EmbodiedEvo', rsi: true,
-    runs: [{ model: astra, cost: 5.732, score: 38.64, labelPosition: 'left' }],
+    runs: [{ model: astra, cost: 5.732, score: 38.64, labelPosition: 'right' }],
     url: 'https://arxiv.org/pdf/2610.18867#page=17',
     note: 'Skills and Lessons, 210 development episodes. Table 8 reports the cost of test execution, including failures. The full leaderboard run uses different layouts.',
   },
 ];
 
-function costSelection() {
-  const open = state.withOpen;
-  const priora = (key, name, labelPosition) => {
-    const run = data.runs[key][Number(open)];
+// Table 3 is a separate evaluation, including for methods in the cost chart.
+function aogDevelopment(name, runtime, score, timePosition, rsi, label) {
+  return {
+    name, label, rsi, cohort: 'AoG dev',
+    runs: [{ model: astra, runtime, score, timePosition }],
+    url: 'https://arxiv.org/html/2611.30101v1#S4.T3',
+    sourceGroup: 'AoG dev',
+    timeNote: 'Agent on Guard, Table 3 compares AoG, EmbodiedEvo, PhysicalRSI 1.0 and GPT-6 Astra on the same 210 development episodes. Times exclude RSI training.',
+  };
+}
+
+const timingStudies = [
+  {
+    name: 'Kinex',
+    runs: [
+      { model: 'GPT-6.2 Astra', score: 67.916667, runtime: 10.304474, timePosition: 'above' },
+      { model: astra, score: 46.375, runtime: 9.993691, timePosition: 'right', zoomPosition: 'below' },
+    ],
+    url: 'https://huggingface.co/datasets/stacx-lab/kinex-benchmark-robodojo-robocasa/blob/main/v10/robodojo-v114-seed0/presentation/data.json',
+    timeNote: 'We averaged wall time across the v10 logs and gave each of the five dimensions equal weight for score. Both runs used medium reasoning effort. GPT-6.2 used kinex-sim (84 episodes) and GPT-6 used rosbridge (42 episodes).',
+  },
+  {
+    name: 'Auriga',
+    runs: [{ model: astra, score: 64, runtime: 18.8, timePosition: 'right', zoomPosition: 'above-right' }],
+    url: 'https://arxiv.org/html/2611.01112v1',
+    timeNote: 'Tables 4, 11 and 16 report the score and average wall time over 6,299 scored episodes on 42 tasks.',
+  },
+  aogDevelopment('Agent on Guard', 20.2, 58.92, 'right', true, 'AoG'),
+  {
+    name: 'StageCraft', cohort: 'mini',
+    runs: [{ model: astra, score: 53.91, runtime: 5336.4 / 46, timePosition: 'left' }],
+    url: 'https://arxiv.org/html/2612.04330v1',
+    timeNote: 'Mini evaluation on 34 non-Open tasks, one layout and one seed. We averaged the 46 durations in Appendix A, Table 4, including tools, simulation and waiting. Table 1 gives the four-dimension mean score.',
+  },
+  aogDevelopment('EmbodiedEvo', 83.9, 44.52, 'above', true),
+  aogDevelopment('PhysicalRSI 1.0', 60.1, 36.37, 'above', true),
+  {
+    name: 'Astra (Zhou et al.)', label: 'Astra · Zhou',
+    runs: [{ model: astra, score: 35.17, runtime: 28.43, timePosition: 'below', zoomPosition: 'left' }],
+    url: 'https://arxiv.org/html/2610.28259v1',
+    timeNote: 'Zhou et al. report the RoboDojo score in Figure 8e and the average execution time in Figure 15. Their evaluation covers 42 tasks with 10 trials each.',
+  },
+  aogDevelopment('Astra (AoG)', 103, 29.03, 'left', false, 'Astra · AoG'),
+];
+
+// Both plots use the same two 170-episode PRIORA runs, regardless of the task selector.
+function agentStudies() {
+  const priora = (key, name, labelPosition, timePosition, zoomPosition) => {
+    const sample = data.runs[key][0];
+    const usage = paper.usage.find(r => r.system === name);
     return {
-      name, key, url: 'data/priora-runs.csv',
-      runs: [{ model: 'GPT-6.3 Astra', cost: run.cost, score: run.meanScore, labelPosition }],
-      note: run.episodes + ' selected episodes. The estimate covers GPT calls for the selected attempts. The project uses $8, $0.40 and $40 per million uncached input, cached input and output tokens.',
+      name, key, url: 'data/usage.csv',
+      runs: [{ model: 'GPT-6.3 Astra', cost: Number(usage.mean_gpt_usd), score: sample.meanScore,
+        labelPosition, runtime: Number(usage.adjusted_minutes), timePosition, zoomPosition }],
+      timeNote: usage.episodes + ' episodes on 34 tasks. Unadjusted control time averaged ' +
+        (sample.meanRuntimeSeconds / 60).toFixed(2) + ' minutes. The chart uses adjusted time.',
+      note: usage.episodes + ' episodes on 34 tasks. The estimate covers GPT inference for the selected attempts.',
     };
   };
-  // Observed use in the authors’ P50_111 coordinate-solving manifests.
-  // Cache hits are included in input. Missing attempts stay outside the estimate.
-  const [input, cached, output, episodes, missing, score] = open
-    ? [1137594117, 1061195648, 1098789, 111, 21, 50.3125]
-    : [988910406, 922633856, 946660, 85, 20, 49.84375];
+  // Cache hits are included in the input total. Missing attempts stay outside the estimate.
+  const [input, cached, output, episodes] = [988910406, 922633856, 946660, 85];
   const just = {
     name: 'JustRUA', lowerBound: true,
-    runs: [{ model: astra, score, cost: ((input - cached) * 10 + cached + output * 50) / 1e6 / episodes,
-      labelPosition: open ? 'left' : 'above-left' }],
+    runs: [{ model: astra, score: 49.84375, cost: ((input - cached) * 10 + cached + output * 50) / 1e6 / episodes,
+      labelPosition: 'left' }],
     url: 'https://github.com/ZefanW/robodojo-l3-dashboard',
-    note: 'P50_111 coordinate solving, ' + episodes + ' episodes. The recorded cache hits give a lower bound. ' +
-      missing + ' attempts have no token counts. The paper’s $12.53 estimate covers only the first round and assumes full cache reuse.',
+    note: 'P50_111 coordinate solving, 85 episodes. The recorded cache hits give a lower bound. ' +
+      '20 attempts have no token counts. The paper’s $12.53 estimate covers only the first round and assumes full cache reuse.',
   };
-  if (open) return [priora('full', 'PRIORA Full', 'above-left'), ...allTaskCosts, just];
   return [
-    priora('full', 'PRIORA Full', 'above-right'),
-    priora('track', 'PRIORA Track', 'below'),
+    priora('full', 'PRIORA-Full', 'above-right', 'above-right', 'above-left'),
+    priora('track', 'PRIORA-RGB', 'below', 'below-right', 'below-left'),
     {
-      name: 'HexaShell', runs: [{ model: 'GPT-6.2 Astra', score: 89.0,
-        cost: 1.115 * (0.79 * 8 + 0.21 * 0.4) + 0.006668 * 40, labelPosition: 'below-right' }],
-      url: 'https://github.com/HexaFuture/HexaShell/blob/7988c6a321778d7b22c32c79ce22443964425926/hexashell_paper.pdf',
-      note: 'Authors’ no-skills evaluation, 1,019 episodes. Tables 1 and 24 give the score and 1.115M input tokens (21% cached) and 6,668 output tokens per episode. We use $8, $0.40 and $40 per million tokens. The leaderboard run has a separate score of 89.80 and no matching token report.',
+      name: 'HexaShell',
+      runs: [
+        { model: 'GPT-6.2 Astra', score: 89.0, runtime: 1056 / 60, timePosition: 'below', zoomPosition: 'left',
+          cost: 1.115 * (0.79 * 8 + 0.21 * 0.4) + 0.006668 * 40, labelPosition: 'below-right' },
+        { model: astra, score: 79.0, runtime: 1414 / 60, timePosition: 'right', zoomPosition: 'below-left' },
+      ],
+      url: 'https://github.com/HexaFuture/HexaShell/blob/7988c6a321778d7b22c32c79ce22443964425926/hexashell_paper.pdf#page=46',
+      timeNote: 'Agent Track runs without skills on 34 tasks. Tables 1 and 24 report 1,056 seconds for GPT-6.2 Astra and 1,414 seconds for GPT-6 Astra. Both means include failed requests and retry waits.',
+      note: 'Author evaluation without skills, 34 tasks. Tables 1 and 24 report the score and the average usage per episode (1.115M input tokens, 21% cached, and 6,668 output tokens). The separate leaderboard score of 89.80 has no matching token report.',
     },
+    ...otherAgentRuns,
     just,
   ];
 }
 
-function renderCosts() {
-  const open = state.withOpen;
-  const plot = $('cost-plot');
-  plot.classList.toggle('all-tasks', open);
-  const costStudies = costSelection();
+function renderAgentChart(metric, studies) {
+  const timing = metric === 'runtime';
+  const plot = $(metric + '-plot');
+  const rows = $(metric + '-rows');
+  const references = $(metric + '-references');
   plot.replaceChildren();
-  $('cost-rows').replaceChildren();
-  $('cost-references').replaceChildren();
-  $('cost-scope').textContent = (open ? '42 tasks including Open' : '34 tasks excluding Open') +
-    ' · Estimated API cost per episode and mean progress score';
-  $('cost-note').textContent = (open
-    ? 'The five-dimension view only includes runs with Open results and corresponding costs. '
-    : 'HexaShell uses the authors’ GPT-6.2 Astra run. The leaderboard run has no published cost. ') +
-    'An open circle and ≥ mark a cost lower bound. PyRUA-RSI uses fixed code with no LLM calls at test time, so it falls outside the log scale.';
-  const minCost = open ? 0.003 : 1.8, maxCost = open ? 40 : 26;
-  const logPosition = cost => 100 * Math.log(cost / minCost) / Math.log(maxCost / minCost) + '%';
-  const minScore = open ? 0 : 40;
-  const scorePosition = score => (score - minScore) * 100 / (100 - minScore) + '%';
-  for (let tick = minScore; tick <= 100; tick += open ? 20 : 10) {
+  rows.replaceChildren();
+  references.replaceChildren();
+  let maxX = timing ? 120 : 25;
+  const minScore = timing ? 20 : 0;
+  const xPosition = value => 100 * value / maxX + '%';
+  const scorePosition = score => 100 * (score - minScore) / (100 - minScore) + '%';
+  for (let tick = minScore; tick <= 100; tick += timing ? 10 : 20) {
     const line = make('span', 'score-tick');
     line.style.bottom = scorePosition(tick);
     line.append(make('span', '', String(tick)));
     plot.append(line);
   }
-  for (const tick of open ? [0.01, 0.1, 1, 10] : [2, 4, 8, 16]) {
-    const line = make('span', 'cost-tick');
-    line.style.left = logPosition(tick);
-    line.append(make('span', '', '$' + tick));
+  const ticks = [];
+  const positionPoints = [];
+  const intervals = timing ? 6 : 5;
+  for (let i = 0; i <= intervals; i++) {
+    const line = make('span', 'agent-tick');
+    line.style.left = (100 * i / intervals) + '%';
+    const tick = make('span');
+    ticks.push(tick);
+    line.append(tick);
     plot.append(line);
   }
 
-  for (const { name, key, runs, url, note, lowerBound, rsi } of costStudies) {
-    const point = make('span', 'cost-point');
-    point.append(make('span', '', name));
+  const cited = new Set();
+  for (const study of studies) {
+    const runs = study.runs.filter(run => Number.isFinite(run[metric]));
+    if (!runs.length) continue;
+    const { name, key, url, rsi } = study;
+    const lowerBound = !timing && study.lowerBound;
+    const point = make('span', 'agent-point');
+    point.append(make('span', '', study.label || name));
     plot.append(point);
-    const row = $('cost-rows').insertRow();
+    const row = rows.insertRow();
     if (key) {
       point.classList.add(key);
       row.classList.add(key);
@@ -389,22 +453,43 @@ function renderCosts() {
     if (lowerBound) point.classList.add('lower-bound');
     const th = make('th');
     th.scope = 'row';
-    th.append(name);
+    const symbol = make('i', 'agent-marker' + (lowerBound ? ' lower-bound' : ''));
+    symbol.setAttribute('aria-hidden', 'true');
+    th.append(symbol, name);
     if (rsi) th.append(' ', make('b', 'flag rsi', 'RSI'));
-    const price = make('td');
+    const value = make('td');
     const score = make('td');
-    row.append(th, price, score);
-    const source = make('dt');
-    source.append(safeLink(name + ' ↗', url));
-    $('cost-references').append(source, make('dd', '', note));
+    row.append(th, value, score);
+    const sourceName = study.sourceGroup || name;
+    if (!cited.has(sourceName)) {
+      const source = make('dt');
+      source.append(safeLink(sourceName + ' ↗', url));
+      const description = make('dd', '', timing ? study.timeNote : study.note);
+      if (study.scoreUrl) description.append(' ', safeLink('Score report ↗', study.scoreUrl));
+      references.append(source, description);
+      cited.add(sourceName);
+    }
 
+    let current = runs[0];
+    function position() {
+      const zoom = timing && maxX === 30;
+      point.hidden = row.hidden = current[metric] > maxX;
+      point.dataset.position = timing
+        ? (zoom && current.zoomPosition) || current.timePosition
+        : current.labelPosition;
+      point.style.left = xPosition(current[metric]);
+      point.style.bottom = scorePosition(current.score);
+    }
+    positionPoints.push(position);
     function show(run) {
-      price.textContent = (lowerBound ? '≥ $' : '$') + run.cost.toFixed(run.cost < 0.01 ? 3 : 2);
+      current = run;
+      value.textContent = timing
+        ? (run.approximate ? '≈ ' + run.runtime.toFixed(1) : run.runtime.toFixed(2))
+        : (lowerBound ? '≥ $' : '$') + run.cost.toFixed(run.cost < 0.01 ? 3 : 2);
       score.textContent = pct(run.score);
-      point.dataset.position = run.labelPosition;
-      point.style.left = logPosition(run.cost);
-      point.style.bottom = scorePosition(run.score);
-      point.title = [name, run.model, price.textContent + ' per episode', score.textContent + ' / 100'].join(' · ');
+      position();
+      const unit = timing ? ' min per episode' : ' per episode';
+      point.title = [name, run.model, value.textContent + unit, score.textContent + ' / 100'].join(' · ');
     }
     if (runs.length > 1) {
       const select = make('select');
@@ -413,7 +498,7 @@ function renderCosts() {
       select.onchange = () => show(runs[select.selectedIndex]);
       th.append(select);
     } else {
-      th.append(make('span', '', runs[0].model));
+      th.append(make('span', '', [runs[0].model, study.cohort].filter(Boolean).join(' · ')));
     }
     show(runs[0]);
     function highlight(active) {
@@ -427,6 +512,20 @@ function renderCosts() {
     th.onfocusin = () => highlight(true);
     th.onfocusout = () => highlight(false);
   }
+  function setRange(limit) {
+    maxX = limit;
+    ticks.forEach((tick, i) => { tick.textContent = (timing ? '' : '$') + i * maxX / intervals; });
+    positionPoints.forEach(position => position());
+    if (timing) {
+      for (const button of $('runtime-range').children) {
+        button.setAttribute('aria-pressed', String(Number(button.value) === maxX));
+      }
+    }
+  }
+  if (timing) {
+    for (const button of $('runtime-range').children) button.onclick = () => setRange(Number(button.value));
+  }
+  setRange(maxX);
 }
 
 const resultDimensions = () => state.withOpen ? dimensions : dimensions.slice(0, 4);
@@ -443,20 +542,20 @@ function renderRuns() {
   const cards = $('run-summary');
   cards.replaceChildren();
   const withOpen = state.withOpen;
-  $('selection-count').textContent = (withOpen ? '42 tasks · 5' : '34 tasks · 4') + ' dimensions · 5 layouts per task';
+  $('selection-count').textContent = (withOpen ? '42 tasks · 5' : '34 tasks · 4') + ' dimensions · 15 episodes per task';
   for (const [key, label, description] of [
-    ['full', 'PRIORA Full', 'Paper configuration · RGB-D'],
-    ['track', 'PRIORA Agent Track', 'Reduced configuration · RGB'],
+    ['full', 'PRIORA-Full', 'RGB-D · fingertip forces'],
+    ['rgb', 'PRIORA-RGB', 'RGB · FT7 · seed 2'],
   ]) {
-    const run = data.runs[key][Number(withOpen)];
+    const run = paper.runs[key][Number(withOpen)];
     if (!run) continue;
     const card = make('div', 'run-card ' + key);
     const title = make('div', 'run-title');
     title.append(make('strong', '', label), make('span', '', description));
     const metrics = make('dl');
     for (const [name, value] of [
-      ['Mean SR', pct(run.meanSR) + '%'], ['Score / 100', pct(run.meanScore)],
-      ['USD / ep.', '$' + pct(run.cost)], ['Successes', run.successes + ' / ' + run.episodes],
+      ['Mean SR', pct(run.meanSR) + '%'], ['Pooled SR', pct(100 * run.successes / run.episodes) + '%'],
+      ['Successes', run.successes + ' / ' + run.episodes],
     ]) {
       const metric = make('div');
       metric.append(make('dt', '', name), make('dd', '', value));
@@ -466,9 +565,27 @@ function renderRuns() {
     cards.append(card);
   }
   $('run-note').textContent = (withOpen
-    ? 'Only the full configuration covers Open. '
-    : 'Both configurations cover the same 34 tasks on different layouts. The reduced configuration targets the standard Agent Track rules. ')
-    + 'These are local evaluations with GPT-6.3 Astra and WALL-OSS 1.0 Lite. Mean SR and score weight dimensions equally. The full run includes retries and seven rescored episodes.';
+    ? 'Only PRIORA-Full covers Open. '
+    : 'Both configurations use GPT-6.3 Astra and WALL-OSS 1.0 Lite. Including Open, PRIORA-Full averages 85.28% across five dimensions. ')
+    + 'Mean success rate (SR) weights dimensions equally. Pooled SR counts each episode equally. Both evaluations are local.';
+}
+
+function renderPaperTables() {
+  for (const dimension of [...dimensions.slice(0, 4), 'Non-Open']) {
+    const row = $('seed-rows').insertRow();
+    row.append(make('th', '', dimension));
+    for (const scope of ['main', 'all_completed']) {
+      const item = paper.seed2.find(r => r.dimension === dimension && r.scope === scope);
+      row.append(make('td', '', item.successes + ' / ' + item.episodes),
+        make('td', '', item.mean_sr_pct + '%'), make('td', '', item.mean_score));
+    }
+  }
+  for (const usage of paper.usage) {
+    const row = $('usage-rows').insertRow();
+    row.append(make('th', '', usage.system), make('td', '', usage.mean_gpt_calls),
+      make('td', '', Number(usage.mean_total_tokens).toLocaleString('en-US')),
+      make('td', '', '$' + usage.mean_gpt_usd), make('td', '', usage.adjusted_minutes + ' min'));
+  }
 }
 
 function initResults() {
@@ -478,7 +595,6 @@ function initResults() {
       for (const b of group.children)
         b.setAttribute('aria-pressed', String(b.dataset.open === String(state.withOpen)));
     renderRuns();
-    renderCosts();
     renderStats();
   }
   for (const group of switches) {
@@ -492,7 +608,7 @@ function initResults() {
           state.statsDesc = true;
         }
         update();
-        // Keep the control under the pointer when the chart above it changes height.
+        // Keep the control under the pointer when the result cards above it change height.
         const delta = group.getBoundingClientRect().top - before;
         if (delta) window.scrollBy({ top: delta, behavior: 'instant' });
       });
@@ -507,7 +623,7 @@ function renderStats() {
   const t = $('summary');
   t.replaceChildren(t.querySelector('caption'));
   const dims = resultDimensions();
-  const rows = methods.filter(m => !m.legacy && !m.heatOnly).map(m => ({ ...m, avg: meanSR(m, dims) }));
+  const rows = paper.methods.map(m => ({ ...m, avg: meanSR(m, dims) }));
   const metrics = [['avg', 'Mean SR'], ...dims.map(d => [d, d])];
   const cols = [['name', 'Method'], ['type', 'Type'], ['model', 'Model'], ...metrics];
   const get = (m, k) => dims.includes(k) ? m.dims[k] : m[k];
@@ -530,16 +646,9 @@ function renderStats() {
     const name = make('span', 'method-name');
     name.append(methodLabel(m, true, false));
     th.append(name);
-    for (const [tag, label, title] of [
-      ['RSI', 'RSI', 'Recursive self-improvement during development'],
-      ['manual', 'Handwritten', 'Human-written task skills'],
-      ['notes', 'Notes', 'Fixed task-specific guidance. Authorship unspecified.'],
-    ]) {
-      if (!m.adaptations?.includes(tag)) continue;
-      const flag = make('span', 'flag ' + tag.toLowerCase(), label);
-      flag.title = title;
-      th.append(flag);
-    }
+    if (m.independent) name.append(make('sup', '', 'p'));
+    if (m.rsi === '✓') th.append(make('span', 'flag rsi', 'RSI'));
+    if (m.rule.includes('✓')) th.append(make('span', 'flag notes', m.rule));
     const kind = make('td', 'method-type');
     kind.append(make('span', 'kind', m.type));
     kind.dataset.type = m.type;
@@ -562,9 +671,8 @@ function renderStats() {
   }
   $('method-count').textContent = 'Success rate (%) · ' + countLabel(rows.length, 'method') + ' · ' +
     (state.withOpen ? '42 tasks · 5 dimensions' : '34 tasks · 4 dimensions');
-  $('stats-note').textContent = 'Mean SR weights the selected dimensions equally. ' + (state.withOpen
-    ? 'HexaShell and PRIORA Agent Track have no Open result and no five-dimension mean. '
-    : 'This view excludes Open. ') + 'HexaShell uses the 30 November leaderboard result, flagged for protocol differences. PyRUA-Lean offline (PyRUA-RSI) runs fixed programs on development seed 0.';
+  $('stats-note').textContent = 'Mean SR weights dimensions equally. Dashes indicate unreported results. ' +
+    'The comparison uses the 14 December 2026 leaderboard and independent reports listed in Appendix C.4.';
 }
 
 // The legend and the cells use the same absolute scale for every dimension.
@@ -616,7 +724,8 @@ function renderMatrix() {
   table.parentElement.scrollTop = 0;
   // Only task-level releases belong in this matrix. Keep both PRIORA runs together.
   const available = methods.filter(m => m.family && !m.legacy);
-  const columns = [...available.filter(isOurs),
+  const ours = state.level === 'family' ? paper.methods : available;
+  const columns = [ours.find(m => m.id === 'priora'), ours.find(m => m.id === 'priora-track'),
     ...order(available.filter(m => !isOurs(m)), 'avg', true, m => meanSR(m, dimensions.slice(0, 4)))];
   table.style.setProperty('--references', columns.length - 1);
   const head = table.createTHead();
@@ -631,7 +740,7 @@ function renderMatrix() {
   const which = $('heat-dimension').value;
   const list = state.level === 'family' ? data.families : groups;
   const noun = state.level === 'family' ? 'task' : 'variant';
-  const sortMethod = methods.find(m => m.id === state.heatSort);
+  const sortMethod = columns.find(m => m.id === state.heatSort);
   const lookup = r => sortMethod ? sortMethod[state.level][r.id] : r.name;
   let total = 0;
   for (const dimension of which ? [which] : dimensions) {
@@ -655,7 +764,7 @@ function renderMatrix() {
       row.append(th, ...columns.map(m => heatCell(m, task)));
     }
   }
-  $('heat-count').textContent = countLabel(total, noun) + ' · ' + countLabel(columns.length, 'method');
+  $('heat-count').textContent = (state.level === 'family' ? 'PRIORA · 15 episodes per task · ' : 'Archive · 5 layouts per task · ') + countLabel(total, noun) + ' · ' + countLabel(columns.length, 'method');
   table.querySelector('td').tabIndex = 0;
 }
 
@@ -745,13 +854,18 @@ function renderSources() {
     list.append(row);
   }
   entry(
-    'PRIORA',
-    'Full configuration, ' + data.date + '. The gallery covers its 210 layouts. The reduced version targets the Agent Track rules and uses separate layouts.',
+    'PRIORA · arXiv:2612.22936',
+    'Tables 3–8 report success rates, usage, control allocation and additional RGB evaluations.',
+    paper.source,
+  );
+  entry(
+    'Development archive',
+    'The 210 Full recordings and historical comparisons below use separate evaluation protocols.',
     'https://github.com/EchO-NN/PRIORA',
   );
   for (const m of data.methods.filter((m) => m.id !== 'priora' && !m.legacy)) {
     entry(methodLabel(m), m.protocol, m.url);
-    for (const source of m.sources.filter((s) => s.url !== m.url)) {
+    for (const source of (m.sources || []).filter((s) => s.url !== m.url)) {
       const dd = list.lastElementChild.querySelector('dd');
       dd.append(' · ', safeLink(source.label, source.url));
     }
@@ -1073,9 +1187,12 @@ function initViewer() {
   };
 }
 async function main() {
-  const r = await fetch('data/catalog.json?v=track-2');
-  if (!r.ok) throw Error(r.status);
-  data = await r.json();
+  async function load(name) {
+    const response = await fetch('data/' + name + '.json?v=paper-v1');
+    if (!response.ok) throw Error(name + ' ' + response.status);
+    return response.json();
+  }
+  [data, paper] = await Promise.all([load('catalog'), load('paper')]);
   methods = data.methods;
   const rates = methods.find((m) => m.id === 'priora').variant;
   groups = data.families.flatMap((f) =>
@@ -1117,13 +1234,17 @@ async function main() {
   initGallery();
   initViewer();
   renderGallery();
+  renderPaperTables();
   initResults();
+  const studies = agentStudies();
+  renderAgentChart('cost', studies);
+  renderAgentChart('runtime', [...studies, ...timingStudies].sort((a, b) => b.runs[0].score - a.runs[0].score));
   initMatrix();
   renderSources();
   initNavigation();
   initPreviews();
   // The tables and gallery insert content above these anchors after the first paint.
-  if (['#results', '#agent-cost', '#comparison', '#heatmap'].includes(location.hash)) {
+  if (['#results', '#agent-cost', '#agent-runtime', '#comparison', '#heatmap'].includes(location.hash)) {
     const anchor = location.hash;
     await document.fonts?.ready;
     if (location.hash === anchor) $(anchor.slice(1)).scrollIntoView({ behavior: 'instant' });

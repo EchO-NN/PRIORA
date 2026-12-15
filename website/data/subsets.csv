@@ -1,0 +1,4 @@
+system,agent_model,action_policy,tasks,success_pct
+GPT-as-Policy (hybrid),GPT-6 Astra,π0.5,10,48.00
+ESI,GPT-6 Astra,Adapted π0.5,10,49.41
+Next-Manip,GPT-6 Astra,Simate,12,59.58
