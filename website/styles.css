@@ -222,6 +222,23 @@ h1 em {
 .actions a:hover { transform: translateY(-2px); background: var(--deep); }
 .actions .icon { width: 19px; height: 19px; }
 
+.project-update {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 4px 16px;
+  margin-bottom: 24px;
+  padding: 13px 20px;
+  border-radius: 12px;
+  background: var(--pale);
+  font-size: .95rem;
+}
+.project-update strong { color: var(--deep); white-space: nowrap; }
+.project-update p { margin: 0; text-wrap: pretty; }
+@media (max-width: 680px) {
+  .project-update { flex-direction: column; padding: 13px 16px; font-size: .9rem; }
+}
+
 /* Replays use the left third of each synchronized three-camera file. */
 .reel {
   display: grid;

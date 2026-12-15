@@ -6,6 +6,10 @@ Shanghai Jiao Tong University
 
 [Paper](https://arxiv.org/abs/2612.22936) · [PDF](https://arxiv.org/pdf/2612.22936) · [Project page](https://echo-nn.github.io/PRIORA/) · [Results](#robodojo-results) · [Quick start](#quick-start) · [BibTeX](#citation)
 
+> **Ongoing work**
+>
+> Ablation studies are underway. We’re exploring how to integrate SkyDive with PRIORA to reduce control latency.
+
 PRIORA combines a multimodal reasoning model with a learned action policy for two-arm robot manipulation. **WALL-OSS 1.0 Lite** proposes a motion. **GPT-6.3 Astra** inspects the proposed fingertip paths alongside camera views and robot state, then chooses how much of the motion to execute. It can also correct the trajectory, write its own waypoints or ask WALL for a new proposal.
 
 On RoboDojo, **PRIORA-Full averages 85.28% across all five dimensions**. On the 34 tasks shared by both configurations, Full averages **89.31%** and RGB averages **85.42%**.
