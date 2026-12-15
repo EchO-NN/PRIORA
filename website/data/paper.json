@@ -1,0 +1,576 @@
+{
+  "source": "https://arxiv.org/abs/2612.22936v1",
+  "methods": [
+    {
+      "id": "system-0",
+      "name": "π0.5",
+      "type": "VLA",
+      "model": "—",
+      "rsi": "—",
+      "rule": "—",
+      "independent": false,
+      "dims": {
+        "Generalization": 8.17,
+        "Precision": 5.5,
+        "Long-Horizon": 14.67,
+        "Memory": 4.67,
+        "Open": 1.67
+      },
+      "trackSR": 8.25,
+      "avg": 6.93
+    },
+    {
+      "id": "system-1",
+      "name": "WALL-OSS-1.0-lite",
+      "type": "VLA",
+      "model": "—",
+      "rsi": "—",
+      "rule": "—",
+      "independent": false,
+      "dims": {
+        "Generalization": 37.94,
+        "Precision": 29.08,
+        "Long-Horizon": 32.25,
+        "Memory": 33.22,
+        "Open": 19.58
+      },
+      "trackSR": 33.12,
+      "avg": 30.42
+    },
+    {
+      "id": "system-2",
+      "name": "Era0",
+      "type": "VLA",
+      "model": "—",
+      "rsi": "—",
+      "rule": "—",
+      "independent": false,
+      "dims": {
+        "Generalization": 41.67,
+        "Precision": 36.08,
+        "Long-Horizon": 39.67,
+        "Memory": 56.33,
+        "Open": 19.17
+      },
+      "trackSR": 43.44,
+      "avg": 38.58
+    },
+    {
+      "id": "system-3",
+      "name": "Logic-S0.5",
+      "type": "WAM",
+      "model": "—",
+      "rsi": "—",
+      "rule": "—",
+      "independent": false,
+      "dims": {
+        "Generalization": 39.33,
+        "Precision": 37.33,
+        "Long-Horizon": 44.92,
+        "Memory": 67.0,
+        "Open": 23.17
+      },
+      "trackSR": 47.15,
+      "avg": 42.35
+    },
+    {
+      "id": "system-4",
+      "name": "InteractVLA",
+      "type": "Agent + VLA",
+      "model": "GPT-6.1 Sol",
+      "rsi": "",
+      "rule": "—",
+      "independent": true,
+      "dims": {
+        "Generalization": 26.0,
+        "Precision": 8.3,
+        "Long-Horizon": 12.5,
+        "Memory": 22.2,
+        "Open": 39.6
+      },
+      "trackSR": 17.25,
+      "avg": 21.72
+    },
+    {
+      "id": "system-5",
+      "name": "GPT-6 Astra",
+      "type": "Agent",
+      "model": "GPT-6 Astra",
+      "rsi": "",
+      "rule": "",
+      "independent": false,
+      "dims": {
+        "Generalization": 30.5,
+        "Precision": 4.0,
+        "Long-Horizon": 8.25,
+        "Memory": 38.67
+      },
+      "trackSR": 20.36,
+      "avg": null
+    },
+    {
+      "id": "system-6",
+      "name": "PhysicalRSI",
+      "type": "Agent + VLA",
+      "model": "GPT-6 Astra",
+      "rsi": "✓",
+      "rule": "✓",
+      "independent": false,
+      "dims": {
+        "Generalization": 15.62,
+        "Precision": 32.5,
+        "Long-Horizon": 37.33,
+        "Memory": 46.56
+      },
+      "trackSR": 33.0,
+      "avg": null
+    },
+    {
+      "id": "system-7",
+      "name": "WorldScape-R²SI",
+      "type": "Agent + WAM",
+      "model": "GPT-6 Astra",
+      "rsi": "✓",
+      "rule": "✓",
+      "independent": false,
+      "dims": {
+        "Generalization": 35.83,
+        "Precision": 15.5,
+        "Long-Horizon": 34.25,
+        "Memory": 63.67
+      },
+      "trackSR": 37.31,
+      "avg": null
+    },
+    {
+      "id": "system-8",
+      "name": "PyRUA-Lean",
+      "type": "Agent",
+      "model": "GPT-6 Astra",
+      "rsi": "",
+      "rule": "✓",
+      "independent": false,
+      "dims": {
+        "Generalization": 43.17,
+        "Precision": 38.25,
+        "Long-Horizon": 43.75,
+        "Memory": 68.33
+      },
+      "trackSR": 48.37,
+      "avg": null
+    },
+    {
+      "id": "system-9",
+      "name": "SenseNova-RoboRSI",
+      "type": "Agent + VLA",
+      "model": "GPT-6 Astra",
+      "rsi": "✓",
+      "rule": "✓",
+      "independent": false,
+      "dims": {
+        "Generalization": 48.84,
+        "Precision": 32.0,
+        "Long-Horizon": 52.5,
+        "Memory": 63.33
+      },
+      "trackSR": 49.17,
+      "avg": null
+    },
+    {
+      "id": "system-10",
+      "name": "InteractVLA + RSI",
+      "type": "Agent + VLA",
+      "model": "GPT-6 Astra",
+      "rsi": "✓",
+      "rule": "✓†",
+      "independent": true,
+      "dims": {
+        "Generalization": 52.78,
+        "Precision": 39.58,
+        "Long-Horizon": 45.83,
+        "Memory": 63.89,
+        "Open": 41.67
+      },
+      "trackSR": 50.52,
+      "avg": 48.75
+    },
+    {
+      "id": "system-11",
+      "name": "PreFlight",
+      "type": "Agent + VLA",
+      "model": "GPT-Astra-Medium",
+      "rsi": "",
+      "rule": "—",
+      "independent": true,
+      "dims": {
+        "Generalization": 47.92,
+        "Precision": 47.5,
+        "Long-Horizon": 52.5,
+        "Memory": 61.67,
+        "Open": 63.75
+      },
+      "trackSR": 52.4,
+      "avg": 54.67
+    },
+    {
+      "id": "system-12",
+      "name": "GO-3 Nano Preview",
+      "type": "Agent + WAM",
+      "model": "Qwen 3.5-2B",
+      "rsi": "✓",
+      "rule": "✓",
+      "independent": false,
+      "dims": {
+        "Generalization": 33.67,
+        "Precision": 76.0,
+        "Long-Horizon": 53.5,
+        "Memory": 63.67
+      },
+      "trackSR": 56.71,
+      "avg": null
+    },
+    {
+      "id": "system-13",
+      "name": "X-Harness (offline)",
+      "type": "Code + VLA",
+      "model": "Fixed code",
+      "rsi": "✓",
+      "rule": "✓†",
+      "independent": true,
+      "dims": {
+        "Generalization": 63.33,
+        "Precision": 56.25,
+        "Long-Horizon": 43.75,
+        "Memory": 70.0,
+        "Open": 51.88
+      },
+      "trackSR": 58.33,
+      "avg": 57.04
+    },
+    {
+      "id": "system-14",
+      "name": "X-Harness (rescue)",
+      "type": "Agent + VLA",
+      "model": "VLM pool",
+      "rsi": "✓",
+      "rule": "✓†",
+      "independent": true,
+      "dims": {
+        "Generalization": 69.58,
+        "Precision": 60.63,
+        "Long-Horizon": 46.25,
+        "Memory": 73.33,
+        "Open": 61.25
+      },
+      "trackSR": 62.45,
+      "avg": 62.21
+    },
+    {
+      "id": "system-15",
+      "name": "PyRUA-REAL",
+      "type": "Agent",
+      "model": "GPT-6 Astra",
+      "rsi": "✓",
+      "rule": "✓",
+      "independent": false,
+      "dims": {
+        "Generalization": 55.33,
+        "Precision": 92.0,
+        "Long-Horizon": 73.0,
+        "Memory": 86.67
+      },
+      "trackSR": 76.75,
+      "avg": null
+    },
+    {
+      "id": "system-16",
+      "name": "Mibot-RUA",
+      "type": "Agent",
+      "model": "GPT-6 Astra",
+      "rsi": "✓",
+      "rule": "✓",
+      "independent": false,
+      "dims": {
+        "Generalization": 69.84,
+        "Precision": 73.5,
+        "Long-Horizon": 77.0,
+        "Memory": 97.0
+      },
+      "trackSR": 79.33,
+      "avg": null
+    },
+    {
+      "id": "system-17",
+      "name": "PyRUA-RSI (seed 0)",
+      "type": "Agent (offline)",
+      "model": "Fixed code",
+      "rsi": "✓",
+      "rule": "✓†",
+      "independent": true,
+      "dims": {
+        "Generalization": 72.33,
+        "Precision": 83.5,
+        "Long-Horizon": 80.0,
+        "Memory": 95.0,
+        "Open": 83.25
+      },
+      "trackSR": 82.71,
+      "avg": 82.82
+    },
+    {
+      "id": "system-18",
+      "name": "HexaShell",
+      "type": "Agent",
+      "model": "GPT-6.2 Astra",
+      "rsi": "",
+      "rule": "✓",
+      "independent": false,
+      "dims": {
+        "Generalization": 80.0,
+        "Precision": 84.0,
+        "Long-Horizon": 86.75,
+        "Memory": 99.33
+      },
+      "trackSR": 87.52,
+      "avg": null
+    },
+    {
+      "id": "priora-track",
+      "name": "PRIORA-RGB",
+      "type": "Agent + VLA",
+      "model": "GPT-6.3 Astra",
+      "rsi": "",
+      "rule": "",
+      "independent": false,
+      "dims": {
+        "Generalization": 93.89,
+        "Precision": 72.5,
+        "Long-Horizon": 77.5,
+        "Memory": 97.78
+      },
+      "trackSR": 85.42,
+      "avg": null,
+      "family": {
+        "stack_bowls": 100.0,
+        "push_T": 93.33333333333333,
+        "pack_objects_into_box": 93.33333333333333,
+        "fold_clothes": 86.66666666666667,
+        "hang_mugs": 100.0,
+        "sweep_blocks": 73.33333333333333,
+        "pour_liquid_into_cup": 100.0,
+        "make_toast": 100.0,
+        "arrange_largest_number": 100.0,
+        "sort_nesting_dolls_by_size": 100.0,
+        "store_laptop_and_headphones": 80.0,
+        "stack_blocks": 100.0,
+        "fasten_screws": 53.333333333333336,
+        "plug_in_charger": 93.33333333333333,
+        "insert_tubes": 73.33333333333333,
+        "pour_balls_into_vase": 93.33333333333333,
+        "play_Xylophone": 6.666666666666667,
+        "deposit_coin": 93.33333333333333,
+        "insert_key": 66.66666666666667,
+        "build_tower": 100.0,
+        "fill_pen_holder": 93.33333333333333,
+        "classify_objects": 100.0,
+        "put_bottles_into_dustbin": 100.0,
+        "play_tic_tac_toe": 86.66666666666667,
+        "fill_egg_holder": 0.0,
+        "organize_table": 80.0,
+        "make_kong": 80.0,
+        "play_stacking_toy": 80.0,
+        "cover_blocks": 100.0,
+        "match_and_pick_from_conveyor": 100.0,
+        "swap_blocks": 100.0,
+        "swap_T": 93.33333333333333,
+        "press_by_number": 93.33333333333333,
+        "imitate_sorting_sequence": 100.0
+      }
+    },
+    {
+      "id": "priora",
+      "name": "PRIORA-Full",
+      "type": "Agent + VLA",
+      "model": "GPT-6.3 Astra",
+      "rsi": "",
+      "rule": "✓†",
+      "independent": false,
+      "dims": {
+        "Generalization": 96.67,
+        "Precision": 80.83,
+        "Long-Horizon": 84.17,
+        "Memory": 95.56,
+        "Open": 69.17
+      },
+      "trackSR": 89.31,
+      "avg": 85.28,
+      "family": {
+        "stack_bowls": 100.0,
+        "push_T": 100.0,
+        "pack_objects_into_box": 86.66666666666667,
+        "fold_clothes": 93.33333333333333,
+        "hang_mugs": 100.0,
+        "sweep_blocks": 100.0,
+        "pour_liquid_into_cup": 93.33333333333333,
+        "make_toast": 100.0,
+        "arrange_largest_number": 100.0,
+        "sort_nesting_dolls_by_size": 93.33333333333333,
+        "store_laptop_and_headphones": 93.33333333333333,
+        "stack_blocks": 100.0,
+        "fasten_screws": 46.666666666666664,
+        "plug_in_charger": 93.33333333333333,
+        "insert_tubes": 86.66666666666667,
+        "pour_balls_into_vase": 93.33333333333333,
+        "play_Xylophone": 46.666666666666664,
+        "deposit_coin": 93.33333333333333,
+        "insert_key": 86.66666666666667,
+        "build_tower": 100.0,
+        "fill_pen_holder": 100.0,
+        "classify_objects": 100.0,
+        "put_bottles_into_dustbin": 100.0,
+        "play_tic_tac_toe": 73.33333333333333,
+        "fill_egg_holder": 26.666666666666668,
+        "organize_table": 86.66666666666667,
+        "make_kong": 93.33333333333333,
+        "play_stacking_toy": 93.33333333333333,
+        "cover_blocks": 100.0,
+        "match_and_pick_from_conveyor": 86.66666666666667,
+        "swap_blocks": 93.33333333333333,
+        "swap_T": 93.33333333333333,
+        "press_by_number": 100.0,
+        "imitate_sorting_sequence": 100.0,
+        "align_blocks": 100.0,
+        "general_pickup": 100.0,
+        "solve_equation": 100.0,
+        "stack_blocks_by_language": 100.0,
+        "classify_objects_by_language": 73.33333333333333,
+        "pick_from_conveyor_by_image": 60.0,
+        "store_tools_in_toolbox": 13.333333333333334,
+        "pour_by_language": 6.666666666666667
+      }
+    }
+  ],
+  "runs": {
+    "full": [
+      {
+        "episodes": 510,
+        "successes": 458,
+        "meanSR": 89.31
+      },
+      {
+        "episodes": 630,
+        "successes": 541,
+        "meanSR": 85.28
+      }
+    ],
+    "rgb": [
+      {
+        "episodes": 510,
+        "successes": 437,
+        "meanSR": 85.42
+      }
+    ]
+  },
+  "seed2": [
+    {
+      "dimension": "Generalization",
+      "scope": "main",
+      "successes": "169",
+      "episodes": "180",
+      "mean_sr_pct": "93.89",
+      "mean_score": "94.36"
+    },
+    {
+      "dimension": "Generalization",
+      "scope": "all_completed",
+      "successes": "198",
+      "episodes": "214",
+      "mean_sr_pct": "92.64",
+      "mean_score": "93.04"
+    },
+    {
+      "dimension": "Precision",
+      "scope": "main",
+      "successes": "87",
+      "episodes": "120",
+      "mean_sr_pct": "72.50",
+      "mean_score": "76.63"
+    },
+    {
+      "dimension": "Precision",
+      "scope": "all_completed",
+      "successes": "107",
+      "episodes": "144",
+      "mean_sr_pct": "73.05",
+      "mean_score": "77.04"
+    },
+    {
+      "dimension": "Long-Horizon",
+      "scope": "main",
+      "successes": "93",
+      "episodes": "120",
+      "mean_sr_pct": "77.50",
+      "mean_score": "83.58"
+    },
+    {
+      "dimension": "Long-Horizon",
+      "scope": "all_completed",
+      "successes": "103",
+      "episodes": "137",
+      "mean_sr_pct": "76.18",
+      "mean_score": "82.44"
+    },
+    {
+      "dimension": "Memory",
+      "scope": "main",
+      "successes": "88",
+      "episodes": "90",
+      "mean_sr_pct": "97.78",
+      "mean_score": "97.78"
+    },
+    {
+      "dimension": "Memory",
+      "scope": "all_completed",
+      "successes": "105",
+      "episodes": "108",
+      "mean_sr_pct": "97.37",
+      "mean_score": "97.37"
+    },
+    {
+      "dimension": "Non-Open",
+      "scope": "main",
+      "successes": "437",
+      "episodes": "510",
+      "mean_sr_pct": "85.42",
+      "mean_score": "88.09"
+    },
+    {
+      "dimension": "Non-Open",
+      "scope": "all_completed",
+      "successes": "513",
+      "episodes": "603",
+      "mean_sr_pct": "84.81",
+      "mean_score": "87.47"
+    }
+  ],
+  "usage": [
+    {
+      "system": "PRIORA-Full",
+      "episodes": "170",
+      "tasks": "34",
+      "mean_gpt_calls": "84.85",
+      "mean_total_tokens": "7902590",
+      "mean_gpt_usd": "4.74",
+      "adjusted_minutes": "23.86"
+    },
+    {
+      "system": "PRIORA-RGB",
+      "episodes": "170",
+      "tasks": "34",
+      "mean_gpt_calls": "72.39",
+      "mean_total_tokens": "6561725",
+      "mean_gpt_usd": "4.00",
+      "adjusted_minutes": "22.79"
+    }
+  ]
+}

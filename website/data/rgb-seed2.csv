@@ -1,0 +1,11 @@
+dimension,scope,successes,episodes,mean_sr_pct,mean_score
+Generalization,main,169,180,93.89,94.36
+Generalization,all_completed,198,214,92.64,93.04
+Precision,main,87,120,72.50,76.63
+Precision,all_completed,107,144,73.05,77.04
+Long-Horizon,main,93,120,77.50,83.58
+Long-Horizon,all_completed,103,137,76.18,82.44
+Memory,main,88,90,97.78,97.78
+Memory,all_completed,105,108,97.37,97.37
+Non-Open,main,437,510,85.42,88.09
+Non-Open,all_completed,513,603,84.81,87.47

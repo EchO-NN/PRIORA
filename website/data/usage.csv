@@ -1,0 +1,3 @@
+system,episodes,tasks,mean_gpt_calls,mean_total_tokens,mean_gpt_usd,adjusted_minutes
+PRIORA-Full,170,34,84.85,7902590,4.74,23.86
+PRIORA-RGB,170,34,72.39,6561725,4.00,22.79

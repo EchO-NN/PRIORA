@@ -1,0 +1,22 @@
+system,architecture,agent_model,RSI,rule_difference,independent,Generalization,Precision,Long-Horizon,Memory,Open,Non-Open,All
+π0.5,VLA,—,—,—,,8.17,5.50,14.67,4.67,1.67,8.25,6.93
+WALL-OSS-1.0-lite,VLA,—,—,—,,37.94,29.08,32.25,33.22,19.58,33.12,30.42
+Era0,VLA,—,—,—,,41.67,36.08,39.67,56.33,19.17,43.44,38.58
+Logic-S0.5,WAM,—,—,—,,39.33,37.33,44.92,67.00,23.17,47.15,42.35
+InteractVLA,Agent + VLA,GPT-6.1 Sol,,—,p,26.00,8.30,12.50,22.20,39.60,17.25,21.72
+GPT-6 Astra,Agent,GPT-6 Astra,,,,30.50,4.00,8.25,38.67,,20.36,
+PhysicalRSI,Agent + VLA,GPT-6 Astra,✓,✓,,15.62,32.50,37.33,46.56,,33.00,
+WorldScape-R²SI,Agent + WAM,GPT-6 Astra,✓,✓,,35.83,15.50,34.25,63.67,,37.31,
+PyRUA-Lean,Agent,GPT-6 Astra,,✓,,43.17,38.25,43.75,68.33,,48.37,
+SenseNova-RoboRSI,Agent + VLA,GPT-6 Astra,✓,✓,,48.84,32.00,52.50,63.33,,49.17,
+InteractVLA + RSI,Agent + VLA,GPT-6 Astra,✓,✓†,p,52.78,39.58,45.83,63.89,41.67,50.52,48.75
+PreFlight,Agent + VLA,GPT-Astra-Medium,,—,p,47.92,47.50,52.50,61.67,63.75,52.40,54.67
+GO-3 Nano Preview,Agent + WAM,Qwen 3.5-2B,✓,✓,,33.67,76.00,53.50,63.67,,56.71,
+X-Harness (offline),Code + VLA,Fixed code,✓,✓†,p,63.33,56.25,43.75,70.00,51.88,58.33,57.04
+X-Harness (rescue),Agent + VLA,VLM pool,✓,✓†,p,69.58,60.63,46.25,73.33,61.25,62.45,62.21
+PyRUA-REAL,Agent,GPT-6 Astra,✓,✓,,55.33,92.00,73.00,86.67,,76.75,
+Mibot-RUA,Agent,GPT-6 Astra,✓,✓,,69.84,73.50,77.00,97.00,,79.33,
+PyRUA-RSI (seed 0),Agent (offline),Fixed code,✓,✓†,p,72.33,83.50,80.00,95.00,83.25,82.71,82.82
+HexaShell,Agent,GPT-6.2 Astra,,✓,,80.00,84.00,86.75,99.33,,87.52,
+PRIORA-RGB,Agent + VLA,GPT-6.3 Astra,,,,93.89,72.50,77.50,97.78,,85.42,
+PRIORA-Full,Agent + VLA,GPT-6.3 Astra,,✓†,,96.67,80.83,84.17,95.56,69.17,89.31,85.28
