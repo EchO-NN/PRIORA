@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <title>RoboColiseum II · PRIORA Replays</title>
+  <meta name="description" content="Explore robot control experiments on RoboColiseum II. Compare attempts and inspect the head and wrist views from each episode.">
+  <meta property="og:image" content="https://echo-nn.github.io/PRIORA/robocoliseum/media/g2crsbwuji-stack-bowls-1.jpg">
+  <link rel="icon" href="../assets/mark.svg" type="image/svg+xml">
+  <link rel="preload" href="../assets/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="gallery.css">
+  <script defer src="gallery.js"></script>
+</head>
+<body>
+  <header><nav class="wrap" aria-label="Project">
+    <a class="brand" href="../"><img src="../assets/mark.svg" alt="" width="30" height="30">PRIORA</a>
+    <a href="../#gallery">RoboDojo</a>
+    <a href="./" aria-current="page">RoboColiseum II</a>
+    <a class="source" href="https://github.com/EchO-NN/PRIORA/tree/main/website/robocoliseum">GitHub ↗</a>
+  </nav></header>
+  <main class="wrap">
+    <div class="heading">
+      <div><h1>RoboColiseum II</h1><p>GPT-6.3 Astra controls the robot directly, without a learned action policy.</p></div>
+      <a class="stamp" href="#notes">Development snapshot <span>22 Dec 2026</span></a>
+    </div>
+    <div id="filters" aria-label="Task category" role="group"></div>
+    <p id="loading" role="status">Loading replays…</p>
+    <noscript><p><a href="https://github.com/EchO-NN/PRIORA/tree/main/website/robocoliseum/media">Browse the recordings on GitHub</a></p></noscript>
+    <div class="layout" id="gallery" hidden>
+      <section aria-label="Selected replay" id="watch">
+        <div class="topline"><div><span id="robot"></span><span id="episode"></span></div><span id="badge"></span></div>
+        <h2 id="title"></h2>
+        <div class="views" id="views" role="group" aria-label="Camera view">
+          <button data-mode="main" aria-pressed="true">Main</button>
+          <button data-mode="left" aria-pressed="false">Left wrist</button>
+          <button data-mode="right" aria-pressed="false">Right wrist</button>
+          <button data-mode="all" aria-pressed="false">All views</button>
+        </div>
+        <div id="player">
+          <div class="screen" id="screen" data-mode="main">
+            <video id="video" playsinline muted preload="metadata" aria-label="Silent simulation replay"></video>
+            <button id="overlay" aria-label="Play"><svg viewBox="0 0 48 48"><path d="M16 10v28l22-14z" fill="currentColor"/></svg></button>
+            <span id="held" hidden>Wrist views held</span>
+          </div>
+          <div class="controls">
+            <button id="play" aria-label="Play" title="Play or pause"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M6 3v18l15-9z"/></svg></button>
+            <input type="range" id="seek" min="0" max="1" step="1" value="0" aria-label="Recorded frame">
+            <span id="frame"></span>
+            <select id="speed" aria-label="Playback speed">
+              <option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option>
+              <option value="1.5">1.5×</option><option value="2">2×</option><option value="4">4×</option>
+            </select>
+            <button id="expand" aria-label="Toggle fullscreen" title="Toggle fullscreen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5" stroke="currentColor" fill="none" stroke-width="2"/></svg></button>
+          </div>
+        </div>
+        <p id="error" role="alert" hidden></p>
+        <div class="tools">
+          <button id="back" aria-label="Previous frame">←</button><button id="forward" aria-label="Next frame">→</button>
+          <span id="sample"></span>
+          <a id="download" download>MP4 ↓</a>
+        </div>
+        <div class="info">
+          <label class="choice">Attempt<select id="attempt"></select></label>
+          <div>Stage mean<strong id="stage"></strong></div>
+          <div>Budget-weighted<strong id="weighted"></strong></div>
+        </div>
+        <p id="prompt"></p>
+        <p id="setup"></p>
+        <p id="revision" hidden>This task uses the upstream configuration update. <a href="#notes">Read the notes</a></p>
+        <p id="sampling"></p>
+      </section>
+      <section class="library" aria-label="Browse episodes">
+        <div class="pick">
+          <div class="count"><h2>Episodes</h2><span id="count" aria-live="polite"></span></div>
+          <input type="search" placeholder="Search tasks or robots" id="query" aria-label="Search tasks or robots">
+          <div class="row">
+            <select id="platform" aria-label="Robot"><option value="">All robots</option></select>
+            <select id="outcome" aria-label="Latest outcome"><option value="">All outcomes</option><option value="true">Success</option><option value="false">Failure</option></select>
+          </div>
+        </div>
+        <div id="list"></div>
+      </section>
+    </div>
+    <section id="notes">
+      <h2>Reading the replays</h2>
+      <div class="columns">
+        <div><h3>Recorded observations</h3><p>Each frame shows a saved observation. Playback advances at two samples per second. The spacing between observations varies. During extra 1 Hz main-camera samples, the wrist panels hold their most recent view.</p></div>
+        <div><h3>Attempts and scores</h3><p>Each episode opens on its latest scored attempt. Some failures were retried. Success requires the simulator’s end-to-end check. Stage mean averages partial credit across stages. The weighted score also uses task weights and the policy dispatch budget. Both scores use a 0–100 scale.</p></div>
+        <div><h3>Evaluation settings</h3><p>These are development runs with evolving controllers. Whiteboard cleaning and two-item trash collection use <a href="https://github.com/AgibotTech/genie_sim/tree/ae14ebbae2ddaef81ad304ae8ec702c56c105a95/source/geniesim_benchmark/src/geniesim_benchmark/benchmark/config/llm_task">upstream task revisions</a> on Genie Sim v3.6.0. These runs are separate from the paper’s RoboDojo results.</p></div>
+      </div>
+    </section>
+  </main>
+</body></html>

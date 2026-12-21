@@ -6,14 +6,14 @@
     <meta name="theme-color" content="#ffffff" />
     <meta
       name="description"
-      content="Explore PRIORA's robot episodes, compare task success rates, and replay WALL proposals and GPT corrections on RoboDojo."
+      content="Explore PRIORA's robot episodes, compare task success rates, and watch robot manipulation on RoboDojo and RoboColiseum II."
     />
     <link rel="icon" href="assets/mark.svg" type="image/svg+xml" />
     <title>PRIORA: Integrating Multimodal Reasoning and Learned Action Priors for Generalist Robot Manipulation</title>
     <meta property="og:title" content="PRIORA: Integrating Multimodal Reasoning and Learned Action Priors for Generalist Robot Manipulation" />
     <meta property="og:description" content="RoboDojo results for PRIORA-Full and PRIORA-RGB, with 210 development replays." />
     <meta property="og:image" content="https://echo-nn.github.io/PRIORA/media/posters/play_Xylophone--standard--1.jpg" />
-    <link rel="stylesheet" href="styles.css?v=paper-v1.1" />
+    <link rel="stylesheet" href="styles.css?v=replays-20261222" />
     <link rel="preload" href="assets/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin />
     <script defer src="app.js?v=paper-v1"></script>
   </head>
@@ -62,8 +62,9 @@
           <div class="actions">
             <a class="primary" href="https://arxiv.org/abs/2612.22936"><svg class="icon" aria-hidden="true"><use href="#paper"/></svg>arXiv</a>
             <a href="https://github.com/EchO-NN/PRIORA"><svg class="icon" aria-hidden="true"><use href="#github"/></svg>Code</a>
-            <a href="#gallery"><svg class="icon" aria-hidden="true"><use href="#play"/></svg>Episodes</a>
+            <a href="#gallery"><svg class="icon" aria-hidden="true"><use href="#play"/></svg>RoboDojo</a>
             <a href="#results"><svg class="icon" aria-hidden="true"><use href="#chart"/></svg>Results</a>
+            <a class="rcii-link" href="robocoliseum/"><svg class="icon" aria-hidden="true"><use href="#play"/></svg>RoboColiseum II</a>
           </div>
         </div>
         <aside class="wrap project-update" id="ongoing-work" aria-labelledby="update-title">
@@ -95,6 +96,18 @@
             </button>
           </figcaption>
         </figure>
+        <aside class="wrap rcii-feature" aria-label="RoboColiseum II replays">
+          <div>
+            <strong>RoboColiseum II</strong>
+            <p>Watch the same robot try again or compare strategies across robots.</p>
+            <a href="robocoliseum/">Explore replays <span aria-hidden="true">→</span></a>
+          </div>
+          <div class="rcii-shots">
+            <a href="robocoliseum/#g1-open-short-trash-can-and-throw-garbage-2"><img loading="lazy" alt="Watch G1 open a bin" src="robocoliseum/media/g1-open-short-trash-can-and-throw-garbage-2.jpg"><span>G1</span></a>
+            <a href="robocoliseum/#g2crsbwuji-stack-bowls-1"><img loading="lazy" alt="Watch G2 Wuji stack bowls" src="robocoliseum/media/g2crsbwuji-stack-bowls-1.jpg"><span>G2 Wuji</span></a>
+            <a href="robocoliseum/#g2crsb90d-insert-building-block-1"><img loading="lazy" alt="Watch G2 90D use a shape sorter" src="robocoliseum/media/g2crsb90d-insert-building-block-1.jpg"><span>G2 90D</span></a>
+          </div>
+        </aside>
       </section>
       <section class="wrap section pipeline" id="pipeline" aria-labelledby="method-title">
         <h2 id="method-title">How PRIORA works</h2>
