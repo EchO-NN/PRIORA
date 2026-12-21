@@ -3097,7 +3097,14 @@
      "terminal": false,
      "dual": true,
      "hz": 1,
-     "hold": 90
+     "hold": 90,
+     "observer": {
+      "video": "g2crsbwuji-wok-flip-1-observer.mp4",
+      "sha256": "5d467aaa36596b68902499764cc00a5448fa0a6df856a2302c773bfdf26b2d17",
+      "frames": 221,
+      "fps": 30,
+      "height": 400
+     }
     }
    ]
   },

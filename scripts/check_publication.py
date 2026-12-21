@@ -33,6 +33,14 @@ def verify_robocoliseum():
             digest = hashlib.sha256((root / "media" / clip).read_bytes()).hexdigest()
             assert digest == attempt["sha256"] and digest not in digests, clip
             digests.add(digest)
+            if observer := attempt.get("observer"):
+                name = observer["video"]
+                assert Path(name).name == name and name not in clips
+                assert observer["fps"] > 0 and observer["frames"] > 0
+                checksum = hashlib.sha256((root / "media" / name).read_bytes()).hexdigest()
+                assert checksum == observer["sha256"] and checksum not in digests
+                clips.add(name)
+                digests.add(checksum)
             indices = attempt["observations"]
             assert indices[0] == 0 and indices == sorted(set(indices))
             assert indices[-1] == attempt["frames"] - 1

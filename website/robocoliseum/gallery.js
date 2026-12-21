@@ -103,39 +103,55 @@ function select(x, index = x.attempts.length - 1) {
     a.hz ? '1 Hz main-view history' : 'Decision views only',
     'Finish hold of ' + a.hold + (a.hold === 1 ? ' step' : ' steps')
   ].join(' · ');
-  $('sampling').textContent = a.frames + ' saved frames · ' + a.observations.length + ' three-camera observations.' +
+  $('observer').hidden = !a.observer;
+  if (a.observer) $('observer').textContent = 'Observer · ' + a.observer.fps + ' fps';
+  changeView(a.observer ? 'observer' : state.camera === 'observer' ? 'main' : state.camera, true);
+  highlight();
+}
+function changeView(mode, reset = false) {
+  const a = state.attempt;
+  const native = mode === 'observer';
+  if (native && !a.observer) return;
+  const reload = reset || native !== (state.camera === 'observer');
+  state.camera = $('screen').dataset.mode = mode;
+  for (const b of $('views').children) b.setAttribute('aria-pressed', b.dataset.mode === mode);
+  if (!reload) return draw();
+  const clip = native ? a.observer : a;
+  state.rate = native ? clip.fps : sampleRate;
+  state.frames = clip.frames;
+  $('sampling').textContent = native ? 'Continuous simulator recording · ' + clip.fps + ' fps. Switching to sampled camera views restarts playback.' : a.frames + ' saved frames · ' + a.observations.length + ' three-camera observations.' +
     (a.terminal ? '' : ' The last saved view precedes the final score.');
   $('error').hidden = true;
-  $('screen').style.setProperty('--h',a.height);
-  $('download').href = 'media/' + a.video;
-  $('seek').max = a.frames - 1;
+  $('screen').style.setProperty('--h',clip.height);
+  $('download').href = 'media/' + clip.video;
+  $('seek').max = clip.frames - 1;
   video.pause();
   video.src = $('download').href;
-  video.setAttribute('aria-label', x.robot + ' · ' + x.title + ' · Attempt ' + (index + 1));
+  video.setAttribute('aria-label', state.active.robot + ' · ' + state.active.title + ' · Attempt ' + (state.active.attempts.indexOf(a) + 1));
   video.preload = 'auto';
   video.load();
   video.playbackRate = Number($('speed').value);
   draw(0);
-  highlight();
 }
 function current() {
-  return Math.min(state.attempt.frames-1,Math.floor(video.currentTime * sampleRate + .0001));
+  return Math.min(state.frames-1,Math.floor(video.currentTime * state.rate + .0001));
 }
 function draw(i = current()) {
   const a = state.attempt;
-  const headOnly = !a.observations.includes(i);
-  $('frame').textContent = (i+1) + ' / ' + a.frames;
+  const native = state.camera === 'observer';
+  const headOnly = !native && !a.observations.includes(i);
+  $('frame').textContent = (i+1) + ' / ' + state.frames;
   $('seek').value = i;
-  $('seek').setAttribute('aria-valuetext', 'Frame ' + (i+1) + ' of ' + a.frames);
-  $('sample').textContent = headOnly ? '1 Hz main sample' : 'Three-camera observation';
+  $('seek').setAttribute('aria-valuetext', 'Frame ' + (i+1) + ' of ' + state.frames);
+  $('sample').textContent = native ? 'Observer · ' + state.rate + ' fps' : headOnly ? '1 Hz main sample' : 'Three-camera observation';
   $('held').hidden = !headOnly || state.camera === 'main';
   $('back').disabled = i === 0;
-  $('forward').disabled = i === a.frames - 1;
+  $('forward').disabled = i === state.frames - 1;
 }
 function seek(i) {
   video.pause();
-  i = Math.max(0,Math.min(state.attempt.frames-1,i));
-  video.currentTime = (i + .02) / sampleRate;
+  i = Math.max(0,Math.min(state.frames-1,i));
+  video.currentTime = (i + .02) / state.rate;
   draw(i);
 }
 function playStatus() {
@@ -158,9 +174,7 @@ function controls() {
   $('views').onclick = ev => {
     const mode = ev.target.closest('[data-mode]')?.dataset.mode;
     if (!mode) return;
-    state.camera = $('screen').dataset.mode = mode;
-    for (const b of $('views').children) b.setAttribute('aria-pressed', b.dataset.mode===mode);
-    draw();
+    changeView(mode);
   };
   $('screen').onclick = $('play').onclick = toggle;
   $('speed').onchange = () => { video.playbackRate = Number($('speed').value); };
@@ -189,7 +203,7 @@ function controls() {
   });
 }
 async function init() {
-  const response = await fetch('episodes.json');
+  const response = await fetch('episodes.json?v=2');
   if (!response.ok) throw Error(response.status);
   const catalog = await response.json();
   state.items = catalog.episodes;
