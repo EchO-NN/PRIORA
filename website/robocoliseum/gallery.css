@@ -49,7 +49,7 @@ h2,h3{letter-spacing:-.034em;line-height:1.22}
 .screen{position:relative;overflow:hidden;aspect-ratio:640/var(--h,400);cursor:pointer}
 .screen video{position:absolute;display:block;width:150%;height:100%;left:0;top:0}
 .screen[data-mode=all]{aspect-ratio:960/var(--h,400)}
-.screen[data-mode=all] video{width:100%}
+.screen[data-mode=observer] video,.screen[data-mode=all] video{width:100%}
 .screen[data-mode=left] video,.screen[data-mode=right] video{height:200%;width:300%;left:-200%}
 .screen[data-mode=right] video{top:-100%}
 #overlay{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:58px;height:58px;background:#101828af;border:1px solid #ffffffb0;border-radius:50%;backdrop-filter:blur(4px)}
@@ -129,6 +129,7 @@ h3{font-size:1rem;letter-spacing:-.015em}
   #filters{margin-bottom:12px}
   #watch{padding:14px}
   .views{display:grid;grid-template-columns:repeat(4,1fr);width:100%}
+  #observer{grid-column:1/-1}
   .views button{font-size:.78rem;padding:7px 0}
   .tools{font-size:.72rem}
   .controls{padding:5px;gap:4px}

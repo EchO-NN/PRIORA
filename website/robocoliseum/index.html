@@ -9,8 +9,8 @@
   <meta property="og:image" content="https://echo-nn.github.io/PRIORA/robocoliseum/media/g2crsbwuji-stack-bowls-1.jpg">
   <link rel="icon" href="../assets/mark.svg" type="image/svg+xml">
   <link rel="preload" href="../assets/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="gallery.css">
-  <script defer src="gallery.js"></script>
+  <link rel="stylesheet" href="gallery.css?v=2">
+  <script defer src="gallery.js?v=2"></script>
 </head>
 <body>
   <header><nav class="wrap" aria-label="Project">
@@ -32,6 +32,7 @@
         <div class="topline"><div><span id="robot"></span><span id="episode"></span></div><span id="badge"></span></div>
         <h2 id="title"></h2>
         <div class="views" id="views" role="group" aria-label="Camera view">
+          <button id="observer" data-mode="observer" hidden>Observer · 30 fps</button>
           <button data-mode="main" aria-pressed="true">Main</button>
           <button data-mode="left" aria-pressed="false">Left wrist</button>
           <button data-mode="right" aria-pressed="false">Right wrist</button>
@@ -85,7 +86,7 @@
     <section id="notes">
       <h2>Reading the replays</h2>
       <div class="columns">
-        <div><h3>Recorded observations</h3><p>Each frame shows a saved observation. Playback advances at two samples per second. The spacing between observations varies. During extra 1 Hz main-camera samples, the wrist panels hold their most recent view.</p></div>
+        <div><h3>Recorded observations</h3><p>When available, Observer plays the simulator’s continuous recording. Main and wrist views play saved observations at two samples per second. The spacing between observations varies. During extra 1 Hz main-camera samples, the wrist panels hold their most recent view.</p></div>
         <div><h3>Attempts and scores</h3><p>Each episode opens on its latest scored attempt. Some failures were retried. Success requires the simulator’s end-to-end check. Stage mean averages partial credit across stages. The weighted score also uses task weights and the policy dispatch budget. Both scores use a 0–100 scale.</p></div>
         <div><h3>Evaluation settings</h3><p>These are development runs with evolving controllers. Whiteboard cleaning and two-item trash collection use <a href="https://github.com/AgibotTech/genie_sim/tree/ae14ebbae2ddaef81ad304ae8ec702c56c105a95/source/geniesim_benchmark/src/geniesim_benchmark/benchmark/config/llm_task">upstream task revisions</a> on Genie Sim v3.6.0. These runs are separate from the paper’s RoboDojo results.</p></div>
       </div>
