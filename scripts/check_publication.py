@@ -17,7 +17,33 @@ def read(path):
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+def verify_robocoliseum():
+    root = WEB / "robocoliseum"
+    manifest = read(root / "episodes.json")
+    images, clips, digests = set(), set(), set()
+    for item in manifest["episodes"]:
+        poster = item["id"] + ".jpg"
+        assert poster not in images and item["attempts"]
+        images.add(poster)
+        assert item["group"] in manifest["groups"]
+        for attempt in item["attempts"]:
+            clip = attempt["video"]
+            assert Path(clip).name == clip and clip not in clips
+            clips.add(clip)
+            digest = hashlib.sha256((root / "media" / clip).read_bytes()).hexdigest()
+            assert digest == attempt["sha256"] and digest not in digests, clip
+            digests.add(digest)
+            indices = attempt["observations"]
+            assert indices[0] == 0 and indices == sorted(set(indices))
+            assert indices[-1] == attempt["frames"] - 1
+            assert isinstance(attempt["success"], bool)
+            assert all(0 <= attempt[k] <= 1 for k in ("weighted", "stage"))
+    assert {p.name for p in (root / "media").iterdir()} == images | clips
+    print(f"Verified {len(clips)} RoboColiseum II replays for {len(images)} episodes.")
+
+
 def verify():
+    verify_robocoliseum()
     assert read(DATA / "paper.json") == build(), "Run python3 scripts/build_paper.py"
     print("Verified paper data and success rates from all 42 tasks.")
     panel = read(ROOT / "priora/benchmarks/dec210.json")

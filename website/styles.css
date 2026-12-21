@@ -1840,3 +1840,18 @@ body:has(dialog[open]) {
   html { scroll-behavior: auto; }
   *, *::before, *::after { transition: none !important; }
 }
+
+/* Separate camera replay archive for the direct-control experiments. */
+.actions .rcii-link { background: var(--pale); color: var(--deep); box-shadow: inset 0 0 0 1px #ceddfb; }
+.actions .rcii-link:hover { color: white; }
+.rcii-feature { margin-top: 28px; display: grid; grid-template-columns: .86fr 1.14fr; gap: 24px; align-items: center; background: var(--pale); border: 1px solid #dae5fa; border-radius: 18px; padding: 20px 24px; text-align: left; }
+.rcii-feature strong { font-size: 1.25rem; letter-spacing: -.04em; }
+.rcii-feature p { color: var(--muted); margin: 3px 0 10px; max-width: 43ch; font-size: .93rem; }
+.rcii-feature a { font-weight: 700; font-size: .91rem; }
+.rcii-shots { display: grid; grid-template-columns: repeat(3,1fr); gap: 9px; }
+.rcii-shots a { position: relative; overflow: hidden; border-radius: 11px; background: #dde6f6; }
+.rcii-shots span { position: absolute; bottom: 7px; left: 7px; border-radius: 5px; font-size: .73rem; color: white; background: #101c31dc; padding: 2px 7px; }
+.rcii-shots img { width: 100%; aspect-ratio: 1.43; object-fit: cover; display: block; transition: transform .2s; }
+.rcii-shots a:hover img { transform: scale(1.04); }
+@media (max-width: 760px) { .rcii-feature { grid-template-columns: 1fr; padding: 16px; gap: 14px; } .rcii-shots { gap: 6px; } }
+@media (max-width: 540px) { .actions .rcii-link { grid-column: span 2; } }

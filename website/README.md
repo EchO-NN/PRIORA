@@ -22,3 +22,11 @@ Examples use public names of the form `task--variant--1`. The matching JSON trac
 Each video stores three synchronized 640 × 360 views side by side at 25 frames per second, ordered main, left wrist, right wrist. Playback speed ranges from 0.25× to 4×. The camera controls, control timeline, and subtask display share the video clock at every speed.
 
 Triangles mark the first control step of each new recorded subtask within the episode. Select a triangle to seek to that boundary and see the previous and next instructions. The vertical line tracks the current playback time.
+
+## RoboColiseum II
+
+[Browse the separate replay archive](https://echo-nn.github.io/PRIORA/robocoliseum/). The December 22 development snapshot covers 72 scored episodes and 99 attempts across 47 task and robot combinations. Each row defaults to the latest scored attempt. The selector keeps earlier attempts accessible. Append `#<episode-id>~1` to link to the first attempt. Unscored attempts and active runs are excluded.
+
+The controller used GPT-6.3 Astra without WALL. The archive includes changes to dual-arm support, main-view history and the hold after a finish request. The selector shows the settings for each attempt. The whiteboard and two-item trash tasks use [upstream revisions](https://github.com/AgibotTech/genie_sim/tree/ae14ebbae2ddaef81ad304ae8ec702c56c105a95/source/geniesim_benchmark/src/geniesim_benchmark/benchmark/config/llm_task) on top of Genie Sim v3.6.0. These recordings are separate from the paper's RoboDojo evaluation.
+
+The [manifest](robocoliseum/episodes.json) stores outcomes, mean stage credits, dispatch-budget weighted scores and the SHA-256 of each MP4. The left 640 pixels contain the main view. The right 320 pixels contain the left wrist above the right wrist. Frames play in capture order at two samples per second. Only the frame indices in `observations` have fresh wrist views. Other frames show a historical main image and retain the preceding wrist views. A false `terminal` field means the simulator reported a result without saving a final camera observation.

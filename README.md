@@ -4,7 +4,7 @@
 
 Shanghai Jiao Tong University
 
-[Paper](https://arxiv.org/abs/2612.22936) · [PDF](https://arxiv.org/pdf/2612.22936) · [Project page](https://echo-nn.github.io/PRIORA/) · [Results](#robodojo-results) · [Quick start](#quick-start) · [BibTeX](#citation)
+[Paper](https://arxiv.org/abs/2612.22936) · [PDF](https://arxiv.org/pdf/2612.22936) · [Project page](https://echo-nn.github.io/PRIORA/) · [RoboColiseum II replays](https://echo-nn.github.io/PRIORA/robocoliseum/) · [Results](#robodojo-results) · [Quick start](#quick-start) · [BibTeX](#citation)
 
 > **Ongoing work**
 >
