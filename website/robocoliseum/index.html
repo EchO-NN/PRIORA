@@ -9,8 +9,8 @@
   <meta property="og:image" content="https://echo-nn.github.io/PRIORA/robocoliseum/media/g2crsbwuji-stack-bowls-3.jpg">
   <link rel="icon" href="../assets/mark.svg" type="image/svg+xml">
   <link rel="preload" href="../assets/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="gallery.css?v=paired2">
-  <script defer src="gallery.js?v=paired2"></script>
+  <link rel="stylesheet" href="gallery.css?v=tasks3">
+  <script defer src="gallery.js?v=tasks3"></script>
   <link rel="stylesheet" href="../project.css?v=paired2">
 </head>
 <body>
@@ -45,13 +45,30 @@
         <a href="#tasks">Compare tasks ↓</a><a href="results.csv" download>All results CSV ↓</a>
       </div>
     </section>
-    <div class="section-head replay-title"><h2>Episode replays</h2><span class="tag">30 fps · Execution only</span></div>
-    <div id="filters" aria-label="Replay category" role="group"></div>
-    <div class="layout" id="gallery" hidden>
-      <section aria-label="Selected replay" id="watch">
+    <section id="gallery" hidden aria-labelledby="gallery-title">
+      <div class="catalog-head">
+        <div><h2 id="gallery-title">RoboColiseum II replays</h2><span id="count" aria-live="polite"></span></div>
+        <div class="toolbar">
+          <input type="search" placeholder="Search tasks" id="query" aria-label="Search tasks">
+          <select id="series" aria-label="Replay batch"><option value="0">Both batches</option><option value="1">Batch 1</option><option value="2">Batch 2</option></select>
+          <select id="grouping" aria-label="Group by"><option value="task">By task</option><option value="name">Merge robot variants</option></select>
+          <select id="platform" aria-label="Robot"><option value="">All robots</option></select>
+          <select id="outcome" aria-label="Replay outcome"><option value="">All outcomes</option><option value="true">Successful replays</option><option value="false">Failed replays</option></select>
+        </div>
+      </div>
+      <div id="filters" aria-label="Dimension" role="group"></div>
+      <p id="scope">30 fps · Execution only. Success rates include every scored episode in the selected batch, even when a recording is unavailable.</p>
+      <div id="list" class="gallery-grid"></div>
+      <div id="gallery-pager" aria-label="Task pages"></div>
+    </section>
+    <dialog id="watch" aria-labelledby="title">
+        <button id="close-viewer" aria-label="Close replay" autofocus>×</button>
         <div class="topline"><div><span id="robot"></span><span id="episode"></span></div><span id="badge"></span></div>
         <h2 id="title"></h2>
+        <div id="embodiments" class="tabs" role="group" aria-label="Robot variant"></div>
+        <div id="examples" role="group" aria-label="Episodes for this task"></div>
         <div class="viewer">
+          <div id="no-capture">Only the score is available for this episode. No 30 fps recording was captured.</div>
           <div class="footage">
         <div id="player">
           <div class="screen" id="screen">
@@ -104,19 +121,7 @@
 
           </aside>
         </div>
-      </section>
-      <section class="library" aria-label="Browse episodes">
-        <div class="pick">
-          <div class="count"><h2>Episodes</h2><span id="count" aria-live="polite"></span></div>
-          <input type="search" placeholder="Search tasks or robots" id="query" aria-label="Search tasks or robots">
-          <div class="row">
-            <select id="platform" aria-label="Robot"><option value="">All robots</option></select>
-            <select id="outcome" aria-label="Episode outcome"><option value="">All outcomes</option><option value="true">Success</option><option value="false">Failure</option></select>
-          </div>
-        </div>
-        <div id="list"></div>
-      </section>
-    </div>
+    </dialog>
     <section id="tasks" aria-labelledby="compare-title">
       <div class="section-head"><h2 id="compare-title">Task comparison</h2>
         <select id="task-group" aria-label="Comparison dimension"><option value="">All dimensions</option></select>
