@@ -112,7 +112,7 @@ function taskCard(g) {
   img.height = 360;
   img.src = g.rows[0].poster;
   img.onerror = () => img.replaceWith(make('span', 'blankphoto', 'Preview unavailable'));
-  frame.append(img, make('span', 'play-icon'), make('span', 'episode-count', countLabel(g.rows.length, 'episode')));
+  frame.append(img, make('span', 'play-icon'), make('span', 'episode-count', countLabel(g.rows.length, 'replay')));
   const caption = make('span', 'task-body');
   const info = make('span', 'task-info');
   info.append(make('strong', 'task-name', g.name), make('span', 'dimension', g.dimension));
@@ -127,14 +127,18 @@ function renderGallery() {
   const search = normalize($('search').value);
   const variant = $('variant').value;
   const list = variant ? groups.filter((g) => g.variant === variant) : families;
-  const filtered = list.filter((g) =>
-    (!state.dimension || g.dimension === state.dimension) &&
-    (!search || [g.name, g.id].some((x) => normalize(x).includes(search)))
+  const matches = list.filter((g) =>
+    !search || [g.name, g.id].some((x) => normalize(x).includes(search))
   );
+  for (const filter of $('dimension-filters').children) {
+    const d = filter.dataset.dimension;
+    filter.querySelector('span').textContent = matches.filter(g => !d || g.dimension === d).length;
+  }
+  const filtered = matches.filter(g => !state.dimension || g.dimension === state.dimension);
   const grid = $('gallery-grid');
   const total = filtered.reduce((sum, g) => sum + g.rows.length, 0);
   $('gallery-count').textContent =
-    countLabel(filtered.length, 'task') + ' · ' + countLabel(total, 'episode');
+    countLabel(filtered.length, 'task') + ' · ' + countLabel(total, 'replay');
   const start = state.page * gallerySize;
   grid.replaceChildren(...filtered.slice(start, start + gallerySize).map(taskCard));
   if (!filtered.length) {
@@ -161,6 +165,8 @@ function initGallery() {
       for (const child of c.children) child.setAttribute('aria-pressed', String(child === b));
       resetPage();
     }, '', !d);
+    b.dataset.dimension = d;
+    b.append(make('span'));
     c.append(b);
   }
   $('search').oninput = resetPage;
@@ -168,59 +174,14 @@ function initGallery() {
 }
 
 function initPreviews() {
-  const toggle = $('preview-toggle');
-  const demos = [...document.querySelectorAll('.demo')];
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  let playing = !reduced.matches && !window.navigator?.connection?.saveData;
-  const visible = new Set();
-  const observer = new IntersectionObserver((entries) => {
-    for (const e of entries) {
-      if (e.isIntersecting) visible.add(e.target);
-      else visible.delete(e.target);
-    }
-    sync();
-  }, { threshold: 0.25 });
-
-  function sync() {
-    for (const demo of demos) {
-      const video = demo.querySelector('video');
-      if (!visible.has(demo) || !playing || document.hidden || $('viewer').open) {
-        video.pause();
-        continue;
-      }
-      if (!video.src) {
-        video.src = demo.dataset.video;
-        video.muted = true;
-        video.playbackRate = 2;
-      }
-      video.play().catch((err) => {
-        if (err.name === 'NotAllowedError') setPlaying(false);
-      });
-    }
-  }
-  function setPlaying(value) {
-    playing = value;
-    toggle.querySelector('span').textContent = playing ? 'Pause previews · 2×' : 'Play previews · 2×';
-    toggle.querySelector('use').setAttribute('href', playing ? '#pause' : '#play');
-    sync();
-  }
-  for (const demo of demos) {
-    const g = families.find((f) => f.id === demo.dataset.task);
-    if (!g) continue;
-    demo.dataset.video = g.rows[0].video;
-    demo.disabled = false;
-    demo.onclick = () => {
-      openGroup(g.id);
-      sync();
-    };
-    observer.observe(demo);
-  }
-  toggle.hidden = false;
-  toggle.onclick = () => setPlaying(!playing);
-  setPlaying(playing);
-  reduced.addEventListener('change', () => { if (reduced.matches) setPlaying(false); });
-  document.addEventListener('visibilitychange', sync);
-  $('viewer').addEventListener('close', sync);
+  const demos = ['play_Xylophone', 'fold_clothes', 'play_tic_tac_toe']
+    .map(id => families.find(f => f.id === id))
+    .filter(g => g?.rows.length)
+    .map(g => ({
+      name: g.name, poster: g.rows[0].poster, video: g.rows[0].video,
+      open: () => openGroup(g.id),
+    }));
+  window.initFeaturedReplays(demos, families.reduce((n, g) => n + g.rows.length, 0), $('viewer'));
 }
 
 function header(thead, cols, active, desc, change) {
@@ -863,7 +824,7 @@ function openGroup(key) {
   state.viewerRows = g.rows;
   $('viewer-title').textContent = g.name;
   $('viewer-dim').textContent = g.dimension;
-  $('viewer-rate').textContent = taskRate(g) + ' · ' + countLabel(g.rows.length, 'episode');
+  $('viewer-rate').textContent = taskRate(g) + ' · ' + countLabel(g.rows.length, 'replay');
   const variants = $('viewer-variants');
   const task = g.task || g.id;
   const options = [families.find((f) => f.id === task), ...groups.filter((v) => v.task === task)];
@@ -1228,7 +1189,7 @@ async function main() {
   renderSources();
   initPreviews();
   // The tables and gallery insert content above these anchors after the first paint.
-  if (['#results', '#agent-cost', '#agent-runtime', '#comparison', '#heatmap'].includes(location.hash)) {
+  if (['#benchmarks', '#gallery', '#results', '#agent-cost', '#agent-runtime', '#comparison', '#heatmap'].includes(location.hash)) {
     const anchor = location.hash;
     await document.fonts?.ready;
     if (location.hash === anchor) $(anchor.slice(1)).scrollIntoView({ behavior: 'instant' });

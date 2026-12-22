@@ -105,6 +105,7 @@ function groupRows(rows) {
   return [...map.values()].sort(([a],[b])=>a.title.localeCompare(b.title)||a.robot.localeCompare(b.robot));
 }
 function clearFilters() {
+  $('grouping').value='task';
   $('platform').value=$('outcome').value=$('query').value=state.group='';
 }
 function filters() {
@@ -118,6 +119,11 @@ function filters() {
   }
   $('task-group').onchange=comparison;
   for(const robot of [...new Set(state.all.map(x=>x.robot))].sort()) $('platform').add(new Option(robot,robot));
+  $('more-filters').onclick = () => {
+    const options = $('replay-options');
+    options.hidden = !options.hidden;
+    $('more-filters').setAttribute('aria-expanded', String(!options.hidden));
+  };
   $('query').oninput=$('platform').onchange=$('outcome').onchange=$('grouping').onchange=()=>refresh();
   function changeBatch(batch) {
     state.batch=Number(batch);
@@ -149,6 +155,23 @@ const perPage=12;
 function preview(rows) {
   return rows.find(x=>x.video && !x.video.dimPreview) || rows.find(x=>x.video) || rows[0];
 }
+function replaySource(clip) {
+  return clip.host === 'pages' ? 'media/' + clip.file
+    : 'https://raw.githubusercontent.com/EchO-NN/PRIORA/main/recordings/robocoliseum/' + clip.file;
+}
+function initPreviews() {
+  const demos = [
+    'g2crsbwuji-stack-bowls-3',
+    'arxone-write-uppercase-letter-with-pen-5',
+    'g2crsb90d-insert-building-block-3',
+  ].map(id => state.all.find(ep => ep.id === id))
+    .filter(ep => ep?.video)
+    .map(ep => ({
+      name: ep.title, poster: 'media/' + ep.id + '.jpg?v=cut2', video: replaySource(ep.video),
+      open: () => openTask(state.all.filter(row => row.task === ep.task), ep, '#benchmarks'),
+    }));
+  window.initFeaturedReplays(demos, replayCount(state.all), $('watch'));
+}
 function taskCard(rows) {
   const head=rows[0], clip=preview(rows);
   const b=el('button',null,'task');
@@ -167,7 +190,7 @@ function taskCard(rows) {
   const about=el('span',null,'task-info');
   const robots=new Set(rows.map(x=>x.robot));
   const robot=robots.size===1?head.robot:robots.size+' robots';
-  about.append(el('strong',head.title),el('span',robot+' · '+state.groups[head.group],'dimension'));
+  about.append(el('strong',head.title,'task-name'),el('span',robot+' · '+state.groups[head.group],'dimension'));
   const rate=el('span',null,'task-rate');
   const all=state.scored.filter(x=>rows.some(y=>y.task===x.task));
   rate.append(el('b',Number((mean(all,'success')*100).toFixed(2))+'%'),el('span','success'));
@@ -178,6 +201,9 @@ function taskCard(rows) {
   return b;
 }
 function refresh(page=0) {
+  const count = [$('platform').value, $('outcome').value, $('grouping').value === 'name'].filter(Boolean).length;
+  $('more-filters').querySelector('span').textContent = count || '';
+  $('more-filters').classList.toggle('active', count > 0);
   const words=norm($('query').value).split(' ');
   const matches=state.scored.filter(x=>{
     const text=norm([x.title,x.id,x.robot,state.groups[x.group],x.prompt].join(' '));
@@ -191,7 +217,10 @@ function refresh(page=0) {
   }
   const items=matches.filter(x=>!state.group||x.group===state.group);
   const groups=groupRows(items);
-  $('count').textContent=groups.length+($('grouping').value==='name'?' task names':' tasks')+' · '+replayCount(items)+' replays';
+  const noun = $('grouping').value === 'name' ? 'task name' : 'task';
+  const n = replayCount(items);
+  $('count').textContent = groups.length + ' ' + noun + (groups.length === 1 ? '' : 's')
+    + ' · ' + n + (n === 1 ? ' replay' : ' replays');
   const first=page*perPage;
   $('list').replaceChildren(...groups.slice(first,first+perPage).map(taskCard));
   const pager=$('gallery-pager');
@@ -207,6 +236,7 @@ function refresh(page=0) {
   function add(label,to,current=false) {
     const b=el('button',label);
     b.disabled=to<0||to>=pages;
+    if(/^\d+$/.test(label))b.setAttribute('aria-label','Page '+label);
     if(current)b.setAttribute('aria-current','page');
     b.onclick=()=>{
       refresh(to);
@@ -219,9 +249,9 @@ function refresh(page=0) {
   for(let i=0;i<pages;i++)add(String(i+1),i,i===page);
   add('Next',page+1);
 }
-function openTask(rows,initial) {
+function openTask(rows,initial,returnHash) {
   const dialog=$('watch');
-  state.returnHash=initial?'#gallery':location.hash||'#gallery';
+  state.returnHash=returnHash || (initial?'#gallery':location.hash||'#gallery');
   state.family=rows;
   const x=initial||preview(rows);
   const robots=[...new Set(rows.map(y=>y.robot))].sort();
@@ -295,7 +325,7 @@ function select(x, link=true) {
   $('error').hidden=true;
   $('screen').style.setProperty('--h',clip.height);
   $('sample').textContent=clip.camera+' · '+clip.fps+' fps · '+clip.frames.toLocaleString('en-US')+' frames';
-  const src=clip.host==='pages'?'media/'+clip.file:'https://raw.githubusercontent.com/EchO-NN/PRIORA/main/recordings/robocoliseum/'+clip.file;
+  const src=replaySource(clip);
   $('download').href=src;
   $('seek').max=clip.frames-1;
   video.pause();
@@ -472,9 +502,13 @@ async function init() {
   $('summary').hidden=$('gallery').hidden=false;
   $('loading').hidden=true;
   refresh();
+  initPreviews();
   const ep=state.all.find(x=>x.id===id);
   if(ep) openTask(state.all.filter(x=>x.task===ep.task),ep);
-  else if(['tasks','notes','summary','gallery','benchmarks'].includes(id)) $(id).scrollIntoView({block:'start'});
+  else if(['tasks','notes','summary','gallery','benchmarks'].includes(id)) {
+    await document.fonts.ready;
+    if(location.hash === '#' + id) $(id).scrollIntoView({block:'start',behavior:'instant'});
+  }
 }
 init().catch(error=>{
   $('loading').hidden=false;
