@@ -4,7 +4,7 @@
 
 Shanghai Jiao Tong University
 
-[Paper](https://arxiv.org/abs/2612.22936) · [PDF](https://arxiv.org/pdf/2612.22936) · [Project page](https://echo-nn.github.io/PRIORA/) · [RoboDojo](https://echo-nn.github.io/PRIORA/#benchmarks) · [RoboColiseum II](https://echo-nn.github.io/PRIORA/robocoliseum/#benchmarks) · [Quick start](#quick-start) · [BibTeX](#citation)
+[Paper](https://arxiv.org/abs/2612.22936) · [PDF](https://arxiv.org/pdf/2612.22936) · [Project page](https://echo-nn.github.io/PRIORA/) · [Benchmarks](https://echo-nn.github.io/PRIORA/#benchmarks) · [Episode library](https://echo-nn.github.io/PRIORA/#gallery) · [Quick start](#quick-start) · [BibTeX](#citation)
 
 > **Ongoing work**
 >
@@ -20,13 +20,13 @@ On RoboDojo, **PRIORA-Full averages 85.28% across all five dimensions**. On the 
 
 ### RoboDojo
 
-[Results](https://echo-nn.github.io/PRIORA/#results) · [Episode replays](https://echo-nn.github.io/PRIORA/#gallery) · [Success heatmap](https://echo-nn.github.io/PRIORA/#heatmap)
+[Results](https://echo-nn.github.io/PRIORA/#results) · [Episode replays](https://echo-nn.github.io/PRIORA/#gallery-dojo) · [Success heatmap](https://echo-nn.github.io/PRIORA/#heatmap)
 
 The five dimensions cover 42 tasks. The replay timeline shows which proposal GPT accepted, edited or replaced.
 
 ### RoboColiseum II
 
-[Development results and 30 fps replays](https://echo-nn.github.io/PRIORA/robocoliseum/) · [Episode CSV](website/robocoliseum/results.csv) · [Scoring and video coverage](website/README.md#robocoliseum-ii)
+[Development results](https://echo-nn.github.io/PRIORA/#summary) · [30 fps replays](https://echo-nn.github.io/PRIORA/#gallery-coliseum) · [Episode CSV](website/robocoliseum/results.csv) · [Scoring and video coverage](website/README.md#robocoliseum-ii)
 
 GPT-6.3 Astra sends commands directly to the arms, hands and mobile base. The replay timeline shows the command sequence with inference waits removed. The December 22 snapshot covers 297 scored episodes across 50 tasks. The four-dimension mean stage score is **58.37/100** and episode success is **32.32%**. Both batches are local development runs.
 
@@ -145,7 +145,7 @@ Under `runs/$CASE/`, read `sim/evaluation_outcome.json` for the native outcome a
 
 For offline use, supply a local copy of the official task card with `--card /path/to/card.json`. The runner checks its digest against the [card registry](priora/robodojo/wall_oss/cards.json).
 
-The [replay gallery](https://echo-nn.github.io/PRIORA/#gallery) contains 210 Full development rollouts. Appendix C.3 analyzes their motion sequences. Their outcome labels are separate from the main evaluation.
+The [RoboDojo archive](https://echo-nn.github.io/PRIORA/#gallery-dojo) contains 210 Full development rollouts. Appendix C.3 analyzes their motion sequences. Their outcome labels are separate from the main evaluation.
 
 ## Acknowledgments
 
