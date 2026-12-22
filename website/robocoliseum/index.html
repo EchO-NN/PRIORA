@@ -9,57 +9,43 @@
   <meta property="og:image" content="https://echo-nn.github.io/PRIORA/robocoliseum/media/g2crsbwuji-stack-bowls-3.jpg">
   <link rel="icon" href="../assets/mark.svg" type="image/svg+xml">
   <link rel="preload" href="../assets/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="gallery.css?v=tasks3">
-  <script defer src="gallery.js?v=tasks3"></script>
-  <link rel="stylesheet" href="../project.css?v=paired2">
+  <link rel="stylesheet" href="gallery.css?v=unified1">
+  <script defer src="gallery.js?v=unified1"></script>
+  <link rel="stylesheet" href="../project.css?v=unified1">
 </head>
 <body>
+  <a class="skip" href="#gallery">Skip to episode gallery</a>
   <div id="project" data-page="coliseum"></div>
-  <script src="../project.js?v=paired2"></script>
-  <main class="wrap">
-    <div class="heading">
-      <div><h2 class="rc-title">RoboColiseum II</h2>
-        <p>GPT-6.3 Astra writes commands directly for the arms, hands and mobile base.</p>
-      </div>
-      <a class="stamp" href="#notes">Development snapshot <span id="stamp"></span></a>
-    </div>
-    <p id="loading" role="status">Loading results…</p>
+  <script src="../project.js?v=unified1"></script>
+  <main>
+    <p class="wrap" id="loading" role="status">Loading results…</p>
     <noscript><p><a href="results.csv">Download all scored episodes</a></p></noscript>
-    <section id="summary" hidden aria-labelledby="result-heading">
-      <div class="section-head">
-        <h2 id="result-heading">Benchmark results</h2>
-        <div class="tabs" role="group" id="batches" aria-label="Evaluation batch">
-          <button data-batch="0" aria-pressed="true">Combined</button>
-          <button data-batch="1" aria-pressed="false">Batch 1</button>
-          <button data-batch="2" aria-pressed="false">Batch 2</button>
+    <section class="band" id="gallery" hidden aria-labelledby="gallery-title">
+      <div class="wrap section">
+        <div class="gallery-head">
+          <div><h2 id="gallery-title">RoboColiseum II replays</h2><span class="gallery-count" id="count" aria-live="polite"></span></div>
+          <div class="toolbar">
+            <label class="search">
+              <svg class="icon" aria-hidden="true"><use href="#magnifier"/></svg>
+              <input type="search" placeholder="Search tasks" id="query" aria-label="Search tasks">
+            </label>
+            <label class="select"><select id="series" aria-label="Replay batch"><option value="0">Both batches</option><option value="1">Batch 1</option><option value="2">Batch 2</option></select><svg class="icon" aria-hidden="true"><use href="#down"/></svg></label>
+            <button id="more-filters" aria-controls="replay-options" aria-expanded="false">
+              <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg>
+              Filters<span></span>
+            </button>
+          </div>
         </div>
-      </div>
-      <div id="metrics" aria-live="polite"></div>
-      <div class="scroll">
-        <table id="dimensions">
-          <thead><tr><th>Dimension</th><th>Scored</th><th>Success</th><th>Stage mean</th><th>Weighted</th><th>Replays</th></tr></thead>
-          <tbody></tbody><tfoot></tfoot>
-        </table>
-      </div>
-      <div class="caption"><span>Each dimension has equal weight. Pending runs and scoring errors are excluded.</span>
-        <a href="#tasks">Compare tasks ↓</a><a href="results.csv" download>All results CSV ↓</a>
-      </div>
-    </section>
-    <section id="gallery" hidden aria-labelledby="gallery-title">
-      <div class="catalog-head">
-        <div><h2 id="gallery-title">RoboColiseum II replays</h2><span id="count" aria-live="polite"></span></div>
-        <div class="toolbar">
-          <input type="search" placeholder="Search tasks" id="query" aria-label="Search tasks">
-          <select id="series" aria-label="Replay batch"><option value="0">Both batches</option><option value="1">Batch 1</option><option value="2">Batch 2</option></select>
-          <select id="grouping" aria-label="Group by"><option value="task">By task</option><option value="name">Merge robot variants</option></select>
-          <select id="platform" aria-label="Robot"><option value="">All robots</option></select>
-          <select id="outcome" aria-label="Replay outcome"><option value="">All outcomes</option><option value="true">Successful replays</option><option value="false">Failed replays</option></select>
+        <div id="replay-options" class="toolbar" hidden>
+          <label class="select"><select id="grouping" aria-label="Group by"><option value="task">By task</option><option value="name">Merge robot variants</option></select><svg class="icon" aria-hidden="true"><use href="#down"/></svg></label>
+          <label class="select"><select id="platform" aria-label="Robot"><option value="">All robots</option></select><svg class="icon" aria-hidden="true"><use href="#down"/></svg></label>
+          <label class="select"><select id="outcome" aria-label="Replay outcome"><option value="">All outcomes</option><option value="true">Successful replays</option><option value="false">Failed replays</option></select><svg class="icon" aria-hidden="true"><use href="#down"/></svg></label>
         </div>
+        <p class="gallery-note" id="scope">30 fps · Execution only. Success rates include every scored episode in the selected batch, even when a recording is unavailable. <a href="#summary">View the results ↓</a></p>
+        <div class="filters" id="filters" aria-label="Task dimension" role="group"></div>
+        <div id="list" class="gallery-grid"></div>
+        <nav id="gallery-pager" class="pager" aria-label="Gallery pages"></nav>
       </div>
-      <div id="filters" aria-label="Dimension" role="group"></div>
-      <p id="scope">30 fps · Execution only. Success rates include every scored episode in the selected batch, even when a recording is unavailable.</p>
-      <div id="list" class="gallery-grid"></div>
-      <div id="gallery-pager" aria-label="Task pages"></div>
     </section>
     <dialog id="watch" aria-labelledby="title">
         <button id="close-viewer" aria-label="Close replay" autofocus>×</button>
@@ -122,7 +108,30 @@
           </aside>
         </div>
     </dialog>
-    <section id="tasks" aria-labelledby="compare-title">
+    <section class="wrap section" id="summary" hidden aria-labelledby="result-heading">
+      <div class="section-head section-heading">
+        <div>
+          <h2 id="result-heading">RoboColiseum II results</h2>
+          <a class="stamp" href="#notes">Development snapshot · <span id="stamp"></span></a>
+        </div>
+        <div class="tabs scope-options" role="group" id="batches" aria-label="Evaluation batch">
+          <button data-batch="0" aria-pressed="true">Combined</button>
+          <button data-batch="1" aria-pressed="false">Batch 1</button>
+          <button data-batch="2" aria-pressed="false">Batch 2</button>
+        </div>
+      </div>
+      <div id="metrics" aria-live="polite"></div>
+      <div class="scroll">
+        <table id="dimensions">
+          <thead><tr><th>Dimension</th><th>Scored</th><th>Success</th><th>Stage mean</th><th>Weighted</th><th>Replays</th></tr></thead>
+          <tbody></tbody><tfoot></tfoot>
+        </table>
+      </div>
+      <div class="caption"><span>Each dimension has equal weight. Pending runs and scoring errors are excluded.</span>
+        <a href="#tasks">Compare tasks ↓</a><a href="results.csv" download>All results CSV ↓</a>
+      </div>
+    </section>
+    <section class="wrap section" id="tasks" aria-labelledby="compare-title">
       <div class="section-head"><h2 id="compare-title">Task comparison</h2>
         <select id="task-group" aria-label="Comparison dimension"><option value="">All dimensions</option></select>
       </div>
@@ -137,7 +146,7 @@
       </div>
       <p class="helper" id="paired"></p>
     </section>
-    <section id="notes">
+    <section class="wrap" id="notes">
       <h2>How to read these results</h2>
       <div class="columns">
         <div><h3>Scoring</h3><p>Success uses the simulator’s end-to-end check. Stage mean averages partial credit across stages on a 0–100 scale. Weighted uses the simulator’s stage weights and policy dispatch budget. A high partial score can still accompany a failure.</p></div>
@@ -146,4 +155,15 @@
       </div>
     </section>
   </main>
+  <footer>
+    <div class="wrap">
+      <a class="brand" href="#overview"><img src="../assets/mark.svg" width="30" height="30" alt="">PRIORA</a>
+      <div>
+        <a href="https://arxiv.org/abs/2612.22936">arXiv</a>
+        <a href="../assets/priora.bib" download>BibTeX</a>
+        <a href="https://github.com/EchO-NN/PRIORA">Repository</a>
+        <a href="#notes">Evaluation notes</a>
+      </div>
+    </div>
+  </footer>
 </body></html>
