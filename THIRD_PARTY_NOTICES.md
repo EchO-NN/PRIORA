@@ -5,3 +5,5 @@ The RoboDojo control harness builds on the synchronous proposal, review and corr
 The vendored JustRUA observation modules provide measured gripper feedback. Their license and source revision accompany the code. [License](priora/robodojo/justrua_sensors/LICENSE) · [Provenance](priora/robodojo/justrua_sensors/PROVENANCE.md)
 
 RoboDojo, Isaac Sim, Isaac Lab, cuRobo, Wall-X, WALL weights and Codex are external dependencies distributed by their respective providers. The bundled benchmark patch modifies RoboDojo task instruction text. The applicable upstream notice is included in [licenses/RoboDojo.txt](licenses/RoboDojo.txt). [RoboDojo](https://github.com/RoboDojo-Benchmark/RoboDojo)
+
+The RoboColiseum II adapter interfaces with [Genie Sim](https://github.com/AgibotTech/genie_sim/releases/tag/v3.6.0). The task catalog contains public identifiers and routing metadata. Users provide the simulator, robot descriptions, assets and optional Depth Pro 2-H implementation and weights under their respective terms. The geometry export utility builds local caches from the user's installation.

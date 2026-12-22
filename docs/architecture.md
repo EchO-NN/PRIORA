@@ -1,4 +1,15 @@
-# How PRIORA decides who acts
+# How PRIORA controls a robot
+
+The model can write motion directly. A learned action policy can supply proposals when the benchmark and robot have a compatible checkpoint. The two controllers share the Codex app-server transport and use separate observation formats, motion tools and simulators.
+
+| | [RoboColiseum II](robocoliseum.md) | [RoboDojo Full](reproduction.md) |
+| --- | --- | --- |
+| First motion candidate | GPT waypoints | WALL action chunk |
+| Camera history | 1 Hz incremental head RGB | 2 Hz incremental main RGB |
+| Geometry | Calibrated RGB projections, optional triangulation and estimated depth | Simulator RGB-D and dense spatial queries |
+| Control | Arms, grippers or hands, optional mobile base | Two arms and grippers |
+
+## How the RoboDojo controller assigns actions
 
 A control cycle has two separate questions. Did the last executed action advance the current subtask? Does the proposed action fit what needs to happen next? A failed grasp can be followed by a useful WALL recovery. A successful grasp can be followed by a proposal that carries the object to the wrong destination. GPT evaluates both questions before choosing an action. [Review criteria](../priora/robodojo/robodojo_server/gate_assessment.py)
 

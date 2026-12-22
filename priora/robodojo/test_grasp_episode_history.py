@@ -134,11 +134,17 @@ def test_main_rgbd_and_file_only_wrist_inputs(tmp_path, monkeypatch):
         dense_geometry={'cam_high': {'path': str(xyz)}}, sample=1.234567))
     items = content_items(packet, images=True)
     payload = json.loads(items[0]['text'])
-    assert [i['camera'] for i in payload['images'][:2]] == ['cam_high', 'cam_high_depth']
-    assert sum(i['type'] == 'inputImage' for i in items) == 4
-    assert all('codex_preview' not in i and Path(i['path']).is_file() for i in payload['images'][4:])
+    # Only historical RGB is attached. Its depth remains in the archive.
+    past, main, depth, *wrists = payload['images']
+    assert past['camera'] == 'cam_high' and past['evidence'] == 'actual_past_observation'
+    assert 'depth_preview' not in past
+    assert Path(history.rows[0]['depth_preview']['path']).is_file()
+    assert [main['camera'], depth['camera']] == ['cam_high', 'cam_high_depth']
+    assert sum(i['type'] == 'inputImage' for i in items) == 3
+    assert [i['camera'] for i in wrists] == [i['camera'] for i in current[2:]]
+    assert all('codex_preview' not in i and Path(i['path']).is_file() for i in wrists)
     assert payload['sample'] == 1.235 and packet['sample'] == 1.234567
-    assert np.load(payload['images'][3]['raw_depth_path']) == np.float32(1.234567)
+    assert np.load(depth['raw_depth_path']) == np.float32(1.234567)
     with np.load(payload['dense_geometry']['cam_high']['path']) as data:
         assert data['xyz_environment'][0] == 1.234567
     assert _normal_number(.999999) == '<1'
