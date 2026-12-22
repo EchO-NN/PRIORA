@@ -4,7 +4,7 @@
 
 Shanghai Jiao Tong University
 
-[Paper](https://arxiv.org/abs/2612.22936) · [PDF](https://arxiv.org/pdf/2612.22936) · [Project page](https://echo-nn.github.io/PRIORA/) · [RoboColiseum II results and replays](https://echo-nn.github.io/PRIORA/robocoliseum/) · [Results](#robodojo-results) · [Quick start](#quick-start) · [BibTeX](#citation)
+[Paper](https://arxiv.org/abs/2612.22936) · [PDF](https://arxiv.org/pdf/2612.22936) · [Project page](https://echo-nn.github.io/PRIORA/) · [RoboDojo](https://echo-nn.github.io/PRIORA/#benchmarks) · [RoboColiseum II](https://echo-nn.github.io/PRIORA/robocoliseum/#benchmarks) · [Quick start](#quick-start) · [BibTeX](#citation)
 
 > **Ongoing work**
 >
@@ -16,11 +16,19 @@ On RoboDojo, **PRIORA-Full averages 85.28% across all five dimensions**. On the 
 
 [![PRIORA Figure 1. GPT-6.3 Astra reviews motion proposals from WALL-OSS 1.0 Lite.](website/assets/priora-pipeline.png?v=2612.22936v1)](https://echo-nn.github.io/PRIORA/assets/priora-pipeline.svg?v=2612.22936v1)
 
-### Separate benchmark · RoboColiseum II
+## Benchmarks
+
+### RoboDojo
+
+[Results](https://echo-nn.github.io/PRIORA/#results) · [Episode replays](https://echo-nn.github.io/PRIORA/#gallery) · [Success heatmap](https://echo-nn.github.io/PRIORA/#heatmap)
+
+The five dimensions cover 42 tasks. The replay timeline shows which proposal GPT accepted, edited or replaced.
+
+### RoboColiseum II
 
 [Development results and 30 fps replays](https://echo-nn.github.io/PRIORA/robocoliseum/) · [Episode CSV](website/robocoliseum/results.csv) · [Scoring and video coverage](website/README.md#robocoliseum-ii)
 
-In this separate experiment GPT-6.3 Astra controls the robot directly without WALL. The December 22 snapshot covers 297 scored episodes across 50 tasks. The four-dimension mean stage score is **58.37/100** and episode success is **32.32%**. Both batches are local development runs. The RoboDojo results below use their own protocol and data.
+GPT-6.3 Astra sends commands directly to the arms, hands and mobile base. The replay timeline shows the command sequence with inference waits removed. The December 22 snapshot covers 297 scored episodes across 50 tasks. The four-dimension mean stage score is **58.37/100** and episode success is **32.32%**. Both batches are local development runs.
 
 ## Controllers
 

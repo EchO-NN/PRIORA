@@ -9,7 +9,7 @@ python3 -m http.server 8000 --directory website
 
 GitHub Pages uses the [publication workflow](../.github/workflows/pages.yml). Each task variant includes every video from the December selection. [Scoring and layout provenance](../docs/evaluation.md)
 
-The [pipeline figure](assets/priora-pipeline.svg) appears in the How PRIORA works section. The three featured videos preview the main camera at 2× speed. They pause when they leave the viewport or the player opens. Visitors can stop the previews, and reduced-motion or data-saving preferences disable automatic playback.
+Both benchmarks use the [same project introduction](project.js) and [pipeline figure](assets/priora-pipeline.svg). The learned policy is optional. The three featured videos preview the main camera at 2× speed. They pause when they leave the viewport or the player opens. Visitors can stop the previews, and reduced-motion or data-saving preferences disable automatic playback.
 
 ## Results and media
 
@@ -31,4 +31,13 @@ GPT-6.3 Astra controlled the robot directly without WALL. Dual-arm support, main
 
 The manifest stores the simulator’s end-to-end success, the mean of credited stages and the budget-weighted score. The four-dimension mean gives each dimension equal weight. The task comparison pools only task and robot pairs with scores in both batches. Episodes use different layouts in the two batches.
 
-The 199 continuous recordings preserve source frames at 30 fps, with one main or observer view per scored episode where available. The other 98 results have no replay. The manifest records SHA-256 digests for the source and playback files. A subset of MP4s is served directly by Pages. The rest stream from the [repository](../recordings/robocoliseum/) using filenames with content hashes. The gallery does not use sampled observations as video.
+The gallery includes 199 execution replays encoded at 30 fps. Each clip covers one episode from the main or observer camera. The other 98 results have no replay. The manifest records SHA-256 digests for the source and playback files. A subset of MP4s is served directly by Pages. The rest stream from the [repository](../recordings/robocoliseum/) using filenames with content hashes. The gallery does not use sampled observations as video.
+
+
+### Execution timeline
+
+For each of the 194 main-camera clips, match clean observation frames to the source recording in chronological order. Keep action windows using controller step counts, recorder cadence and visible motion. The five observer recordings already follow the execution clock. Command boundaries are estimates, particularly for slow motion, interrupted actions and camera changes. Display time measures the edited video, not wall time or inference speed.
+
+The simulator burned instructions and episode numbers into the main-camera recordings. We used nearby clean observations to restore matching background areas and interpolated over lettering in moving regions. These small regions are approximate. Scoring uses the original simulator results.
+
+Each entry in `video.timeline` starts at zero-based `frame` and points to the corresponding `sourceFrame`. Its exclusive end is the next entry or `video.frames`. The [labels](../scripts/replay_trace.py) describe the commands sent to the robot. A hand command need not have resulted in a successful grasp. The final stabilization hold has no additional scored steps. No inference attempt, preview or rejected command gets a segment.

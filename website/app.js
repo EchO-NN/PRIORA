@@ -223,21 +223,6 @@ function initPreviews() {
   $('viewer').addEventListener('close', sync);
 }
 
-function initNavigation() {
-  const links = [...document.querySelectorAll('.navlinks a')];
-  const sections = links.map((a) => $(a.getAttribute('href').slice(1)));
-  function update() {
-    const current = sections.filter((section) => section.getBoundingClientRect().top <= 130).pop();
-    links.forEach((link, i) => {
-      if (sections[i] === (current || sections[0])) link.setAttribute('aria-current', 'location');
-      else link.removeAttribute('aria-current');
-    });
-  }
-  window.addEventListener('scroll', update, { passive: true });
-  window.addEventListener('resize', update);
-  update();
-}
-
 function header(thead, cols, active, desc, change) {
   const row = make('tr');
   for (const [key, label] of cols) {
@@ -1241,7 +1226,6 @@ async function main() {
   renderAgentChart('runtime', [...studies, ...timingStudies].sort((a, b) => b.runs[0].score - a.runs[0].score));
   initMatrix();
   renderSources();
-  initNavigation();
   initPreviews();
   // The tables and gallery insert content above these anchors after the first paint.
   if (['#results', '#agent-cost', '#agent-runtime', '#comparison', '#heatmap'].includes(location.hash)) {
