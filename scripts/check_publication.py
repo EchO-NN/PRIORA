@@ -20,34 +20,55 @@ def read(path):
 def verify_robocoliseum():
     root = WEB / "robocoliseum"
     manifest = read(root / "episodes.json")
-    images, clips, digests = set(), set(), set()
+    assert set(manifest["groups"]) == {"crsemb", "finemanip", "dexmanip", "wbc"}
+    batches = {b["batch"]: b["planned"] for b in manifest["batches"]}
+    assert batches == {1: 250, 2: 250}
+    with (root / "results.csv").open(newline="") as stream:
+        rows = list(csv.DictReader(stream))
+    by_id = {r["id"]: r for r in rows}
+    assert len(rows) == len(by_id) == len(manifest["episodes"])
+    expected = {"pages": set(), "github": set()}
+    hosts = {"pages": root / "media", "github": ROOT / "recordings" / "robocoliseum"}
+    layouts, tasks, digests, sources = set(), set(), set(), set()
     for item in manifest["episodes"]:
-        poster = item["id"] + ".jpg"
-        assert poster not in images and item["attempts"]
-        images.add(poster)
-        assert item["group"] in manifest["groups"]
-        for attempt in item["attempts"]:
-            clip = attempt["video"]
-            assert Path(clip).name == clip and clip not in clips
-            clips.add(clip)
-            digest = hashlib.sha256((root / "media" / clip).read_bytes()).hexdigest()
-            assert digest == attempt["sha256"] and digest not in digests, clip
-            digests.add(digest)
-            if observer := attempt.get("observer"):
-                name = observer["video"]
-                assert Path(name).name == name and name not in clips
-                assert observer["fps"] > 0 and observer["frames"] > 0
-                checksum = hashlib.sha256((root / "media" / name).read_bytes()).hexdigest()
-                assert checksum == observer["sha256"] and checksum not in digests
-                clips.add(name)
-                digests.add(checksum)
-            indices = attempt["observations"]
-            assert indices[0] == 0 and indices == sorted(set(indices))
-            assert indices[-1] == attempt["frames"] - 1
-            assert isinstance(attempt["success"], bool)
-            assert all(0 <= attempt[k] <= 1 for k in ("weighted", "stage"))
-    assert {p.name for p in (root / "media").iterdir()} == images | clips
-    print(f"Verified {len(clips)} RoboColiseum II replays for {len(images)} episodes.")
+        key = item["task"], item["number"]
+        assert key not in layouts and 1 <= key[1] <= 10
+        layouts.add(key)
+        tasks.add(key[0])
+        assert item["batch"] == (key[1] - 1) // 5 + 1
+        robot, group, task = key[0].split("_", 2)
+        assert group == item["group"] and group in manifest["groups"]
+        slug = f"{robot}-{task.replace('_', '-')}-{key[1]}"
+        assert slug == item["id"] and Path(slug).name == slug
+        row = by_id[slug]
+        assert all(str(item[k]) == row[k] for k in ("task", "robot", "group", "number", "batch", "steps", "blocks"))
+        assert isinstance(item["success"], bool) and int(row["success"]) == item["success"]
+        assert all(0 <= item[k] == float(row[k]) <= 1 for k in ("weighted", "stage"))
+        if "video" not in item:
+            assert not any(row[k] for k in ("replay", "fps", "frames"))
+            continue
+        clip = item["video"]
+        assert clip["fps"] == int(row["fps"]) == 30
+        assert clip["frames"] == int(row["frames"]) > 0
+        assert row["replay"] == "https://echo-nn.github.io/PRIORA/robocoliseum/#" + slug
+        assert clip["camera"] in {"Main", "Observer"}
+        assert clip["width"] == 640 and clip["height"] in (400, 480)
+        source = clip["sourceSha256"]
+        assert len(bytes.fromhex(source)) == 32 and source not in sources
+        sources.add(source)
+        name = clip["file"]
+        assert name == f"{slug}-{clip['sha256'][:12]}.mp4"
+        path = hosts[clip["host"]] / name
+        assert path.stat().st_size == clip["bytes"]
+        digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        assert digest == clip["sha256"] and digest not in digests, name
+        digests.add(digest)
+        expected[clip["host"]].add(name)
+        expected["pages"].add(slug + ".jpg")
+    assert len(tasks) == 50 and len(layouts) == len(rows)
+    for host, folder in hosts.items():
+        assert {p.name for p in folder.iterdir()} == expected[host]
+    print(f"Verified {len(digests)} unique 30 fps replays and {len(rows)} scored RoboColiseum II episodes.")
 
 
 def verify():

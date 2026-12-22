@@ -4,7 +4,7 @@
 
 Shanghai Jiao Tong University
 
-[Paper](https://arxiv.org/abs/2612.22936) · [PDF](https://arxiv.org/pdf/2612.22936) · [Project page](https://echo-nn.github.io/PRIORA/) · [RoboColiseum II replays](https://echo-nn.github.io/PRIORA/robocoliseum/) · [Results](#robodojo-results) · [Quick start](#quick-start) · [BibTeX](#citation)
+[Paper](https://arxiv.org/abs/2612.22936) · [PDF](https://arxiv.org/pdf/2612.22936) · [Project page](https://echo-nn.github.io/PRIORA/) · [RoboColiseum II results and replays](https://echo-nn.github.io/PRIORA/robocoliseum/) · [Results](#robodojo-results) · [Quick start](#quick-start) · [BibTeX](#citation)
 
 > **Ongoing work**
 >
@@ -15,6 +15,12 @@ PRIORA combines a multimodal reasoning model with a learned action policy for tw
 On RoboDojo, **PRIORA-Full averages 85.28% across all five dimensions**. On the 34 tasks shared by both configurations, Full averages **89.31%** and RGB averages **85.42%**.
 
 [![PRIORA Figure 1. GPT-6.3 Astra reviews motion proposals from WALL-OSS 1.0 Lite.](website/assets/priora-pipeline.png?v=2612.22936v1)](https://echo-nn.github.io/PRIORA/assets/priora-pipeline.svg?v=2612.22936v1)
+
+### Separate benchmark · RoboColiseum II
+
+[Development results and 30 fps replays](https://echo-nn.github.io/PRIORA/robocoliseum/) · [Episode CSV](website/robocoliseum/results.csv) · [Scoring and video coverage](website/README.md#robocoliseum-ii)
+
+In this separate experiment GPT-6.3 Astra controls the robot directly without WALL. The December 22 snapshot covers 297 scored episodes across 50 tasks. The four-dimension mean stage score is **58.37/100** and episode success is **32.32%**. Both batches are local development runs. The RoboDojo results below use their own protocol and data.
 
 ## Controllers
 
