@@ -1,0 +1,298 @@
+id,batch,task,group,robot,number,success,stage,weighted,steps,blocks,fps,frames,replay
+agilex-hang-cups-on-cup-tree-1,1,agilex_crsemb_hang_cups_on_cup_tree,crsemb,AgileX,1,0,0.5,0.16,521,9,,,
+agilex-hang-cups-on-cup-tree-2,1,agilex_crsemb_hang_cups_on_cup_tree,crsemb,AgileX,2,0,0.5,0.16,1052,29,,,
+agilex-hang-cups-on-cup-tree-3,1,agilex_crsemb_hang_cups_on_cup_tree,crsemb,AgileX,3,0,0.5,0.16,482,12,30,4274,https://echo-nn.github.io/PRIORA/robocoliseum/#agilex-hang-cups-on-cup-tree-3
+agilex-hang-cups-on-cup-tree-4,1,agilex_crsemb_hang_cups_on_cup_tree,crsemb,AgileX,4,0,0.5,0.16,669,25,30,6686,https://echo-nn.github.io/PRIORA/robocoliseum/#agilex-hang-cups-on-cup-tree-4
+agilex-hang-cups-on-cup-tree-5,1,agilex_crsemb_hang_cups_on_cup_tree,crsemb,AgileX,5,0,0.5,0.16,1017,28,30,3435,https://echo-nn.github.io/PRIORA/robocoliseum/#agilex-hang-cups-on-cup-tree-5
+agilex-hang-cups-on-cup-tree-6,2,agilex_crsemb_hang_cups_on_cup_tree,crsemb,AgileX,6,0,0.5,0.16,1092,35,30,6164,https://echo-nn.github.io/PRIORA/robocoliseum/#agilex-hang-cups-on-cup-tree-6
+agilex-hang-cups-on-cup-tree-7,2,agilex_crsemb_hang_cups_on_cup_tree,crsemb,AgileX,7,0,0.5,0.16,1024,34,30,6267,https://echo-nn.github.io/PRIORA/robocoliseum/#agilex-hang-cups-on-cup-tree-7
+agilex-keyboard-keycap-swap-1,1,agilex_crsemb_keyboard_keycap_swap,crsemb,AgileX,1,0,0.6667,0.4,1392,24,,,
+agilex-keyboard-keycap-swap-2,1,agilex_crsemb_keyboard_keycap_swap,crsemb,AgileX,2,0,0.3333,0.08,1130,30,,,
+agilex-keyboard-keycap-swap-3,1,agilex_crsemb_keyboard_keycap_swap,crsemb,AgileX,3,0,0.3333,0.08,1145,26,30,1891,https://echo-nn.github.io/PRIORA/robocoliseum/#agilex-keyboard-keycap-swap-3
+agilex-keyboard-keycap-swap-4,1,agilex_crsemb_keyboard_keycap_swap,crsemb,AgileX,4,0,0.3333,0.08,1295,20,30,2472,https://echo-nn.github.io/PRIORA/robocoliseum/#agilex-keyboard-keycap-swap-4
+agilex-keyboard-keycap-swap-5,1,agilex_crsemb_keyboard_keycap_swap,crsemb,AgileX,5,0,0.6667,0.4,1046,27,30,4860,https://echo-nn.github.io/PRIORA/robocoliseum/#agilex-keyboard-keycap-swap-5
+agilex-keyboard-keycap-swap-6,2,agilex_crsemb_keyboard_keycap_swap,crsemb,AgileX,6,0,0.6667,0.4,1772,37,30,8419,https://echo-nn.github.io/PRIORA/robocoliseum/#agilex-keyboard-keycap-swap-6
+agilex-open-short-trash-can-and-throw-garbage-1,1,agilex_crsemb_open_short_trash_can_and_throw_garbage,crsemb,AgileX,1,1,1.0,1.0,533,16,,,
+agilex-open-short-trash-can-and-throw-garbage-2,1,agilex_crsemb_open_short_trash_can_and_throw_garbage,crsemb,AgileX,2,1,1.0,1.0,435,13,,,
+agilex-open-short-trash-can-and-throw-garbage-3,1,agilex_crsemb_open_short_trash_can_and_throw_garbage,crsemb,AgileX,3,0,0.3333,0.08,528,19,30,8758,https://echo-nn.github.io/PRIORA/robocoliseum/#agilex-open-short-trash-can-and-throw-garbage-3
+agilex-open-short-trash-can-and-throw-garbage-4,1,agilex_crsemb_open_short_trash_can_and_throw_garbage,crsemb,AgileX,4,0,1.0,0.8,587,11,30,1131,https://echo-nn.github.io/PRIORA/robocoliseum/#agilex-open-short-trash-can-and-throw-garbage-4
+agilex-open-short-trash-can-and-throw-garbage-5,1,agilex_crsemb_open_short_trash_can_and_throw_garbage,crsemb,AgileX,5,1,1.0,1.0,496,12,30,2798,https://echo-nn.github.io/PRIORA/robocoliseum/#agilex-open-short-trash-can-and-throw-garbage-5
+agilex-open-short-trash-can-and-throw-garbage-6,2,agilex_crsemb_open_short_trash_can_and_throw_garbage,crsemb,AgileX,6,0,0.6667,0.32,517,14,30,2110,https://echo-nn.github.io/PRIORA/robocoliseum/#agilex-open-short-trash-can-and-throw-garbage-6
+agilex-open-short-trash-can-and-throw-garbage-7,2,agilex_crsemb_open_short_trash_can_and_throw_garbage,crsemb,AgileX,7,1,1.0,1.0,281,9,30,3416,https://echo-nn.github.io/PRIORA/robocoliseum/#agilex-open-short-trash-can-and-throw-garbage-7
+agilex-pour-50ml-into-graduated-cylinder-1,1,agilex_crsemb_pour_50ml_into_graduated_cylinder,crsemb,AgileX,1,0,0.5,0.16,1181,27,,,
+agilex-pour-50ml-into-graduated-cylinder-2,1,agilex_crsemb_pour_50ml_into_graduated_cylinder,crsemb,AgileX,2,0,0.5,0.16,1223,35,,,
+agilex-pour-50ml-into-graduated-cylinder-3,1,agilex_crsemb_pour_50ml_into_graduated_cylinder,crsemb,AgileX,3,0,0.5,0.16,787,20,30,224,https://echo-nn.github.io/PRIORA/robocoliseum/#agilex-pour-50ml-into-graduated-cylinder-3
+agilex-pour-50ml-into-graduated-cylinder-4,1,agilex_crsemb_pour_50ml_into_graduated_cylinder,crsemb,AgileX,4,0,0.5,0.16,894,23,30,295,https://echo-nn.github.io/PRIORA/robocoliseum/#agilex-pour-50ml-into-graduated-cylinder-4
+agilex-pour-50ml-into-graduated-cylinder-5,1,agilex_crsemb_pour_50ml_into_graduated_cylinder,crsemb,AgileX,5,0,0.5,0.16,976,25,30,344,https://echo-nn.github.io/PRIORA/robocoliseum/#agilex-pour-50ml-into-graduated-cylinder-5
+agilex-pour-50ml-into-graduated-cylinder-6,2,agilex_crsemb_pour_50ml_into_graduated_cylinder,crsemb,AgileX,6,0,0.5,0.16,894,33,30,308,https://echo-nn.github.io/PRIORA/robocoliseum/#agilex-pour-50ml-into-graduated-cylinder-6
+agilex-scrape-chicken-bone-into-bin-1,1,agilex_crsemb_scrape_chicken_bone_into_bin,crsemb,AgileX,1,1,1.0,1.0,698,18,,,
+agilex-scrape-chicken-bone-into-bin-2,1,agilex_crsemb_scrape_chicken_bone_into_bin,crsemb,AgileX,2,1,1.0,1.0,847,21,,,
+agilex-scrape-chicken-bone-into-bin-3,1,agilex_crsemb_scrape_chicken_bone_into_bin,crsemb,AgileX,3,1,1.0,1.0,913,12,30,2735,https://echo-nn.github.io/PRIORA/robocoliseum/#agilex-scrape-chicken-bone-into-bin-3
+agilex-scrape-chicken-bone-into-bin-4,1,agilex_crsemb_scrape_chicken_bone_into_bin,crsemb,AgileX,4,1,1.0,1.0,767,21,30,7231,https://echo-nn.github.io/PRIORA/robocoliseum/#agilex-scrape-chicken-bone-into-bin-4
+agilex-scrape-chicken-bone-into-bin-5,1,agilex_crsemb_scrape_chicken_bone_into_bin,crsemb,AgileX,5,1,1.0,1.0,1028,23,30,10635,https://echo-nn.github.io/PRIORA/robocoliseum/#agilex-scrape-chicken-bone-into-bin-5
+agilex-scrape-chicken-bone-into-bin-6,2,agilex_crsemb_scrape_chicken_bone_into_bin,crsemb,AgileX,6,1,1.0,1.0,889,16,30,12725,https://echo-nn.github.io/PRIORA/robocoliseum/#agilex-scrape-chicken-bone-into-bin-6
+agilex-write-uppercase-letter-with-pen-1,1,agilex_crsemb_write_uppercase_letter_with_pen,crsemb,AgileX,1,1,1.0,1.0,1520,26,,,
+agilex-write-uppercase-letter-with-pen-2,1,agilex_crsemb_write_uppercase_letter_with_pen,crsemb,AgileX,2,1,1.0,1.0,1447,30,,,
+agilex-write-uppercase-letter-with-pen-3,1,agilex_crsemb_write_uppercase_letter_with_pen,crsemb,AgileX,3,1,1.0,1.0,1035,22,30,18214,https://echo-nn.github.io/PRIORA/robocoliseum/#agilex-write-uppercase-letter-with-pen-3
+agilex-write-uppercase-letter-with-pen-4,1,agilex_crsemb_write_uppercase_letter_with_pen,crsemb,AgileX,4,0,0.5,0.16,1570,28,30,13511,https://echo-nn.github.io/PRIORA/robocoliseum/#agilex-write-uppercase-letter-with-pen-4
+agilex-write-uppercase-letter-with-pen-5,1,agilex_crsemb_write_uppercase_letter_with_pen,crsemb,AgileX,5,0,0.5,0.16,1011,23,30,19272,https://echo-nn.github.io/PRIORA/robocoliseum/#agilex-write-uppercase-letter-with-pen-5
+agilex-write-uppercase-letter-with-pen-6,2,agilex_crsemb_write_uppercase_letter_with_pen,crsemb,AgileX,6,1,1.0,1.0,992,26,30,11412,https://echo-nn.github.io/PRIORA/robocoliseum/#agilex-write-uppercase-letter-with-pen-6
+arxone-hang-cups-on-cup-tree-1,1,arxone_crsemb_hang_cups_on_cup_tree,crsemb,ARX,1,0,0.5,0.16,1117,22,,,
+arxone-hang-cups-on-cup-tree-2,1,arxone_crsemb_hang_cups_on_cup_tree,crsemb,ARX,2,0,0.5,0.16,514,12,,,
+arxone-hang-cups-on-cup-tree-3,1,arxone_crsemb_hang_cups_on_cup_tree,crsemb,ARX,3,0,0.5,0.16,1041,17,30,1955,https://echo-nn.github.io/PRIORA/robocoliseum/#arxone-hang-cups-on-cup-tree-3
+arxone-hang-cups-on-cup-tree-4,1,arxone_crsemb_hang_cups_on_cup_tree,crsemb,ARX,4,0,0.5,0.16,612,19,30,3770,https://echo-nn.github.io/PRIORA/robocoliseum/#arxone-hang-cups-on-cup-tree-4
+arxone-hang-cups-on-cup-tree-5,1,arxone_crsemb_hang_cups_on_cup_tree,crsemb,ARX,5,0,0.5,0.16,417,11,30,3406,https://echo-nn.github.io/PRIORA/robocoliseum/#arxone-hang-cups-on-cup-tree-5
+arxone-hang-cups-on-cup-tree-6,2,arxone_crsemb_hang_cups_on_cup_tree,crsemb,ARX,6,0,0.5,0.16,615,13,30,2460,https://echo-nn.github.io/PRIORA/robocoliseum/#arxone-hang-cups-on-cup-tree-6
+arxone-keyboard-keycap-swap-1,1,arxone_crsemb_keyboard_keycap_swap,crsemb,ARX,1,0,0.6667,0.4,1586,23,,,
+arxone-keyboard-keycap-swap-2,1,arxone_crsemb_keyboard_keycap_swap,crsemb,ARX,2,0,0.6667,0.4,866,19,,,
+arxone-keyboard-keycap-swap-3,1,arxone_crsemb_keyboard_keycap_swap,crsemb,ARX,3,0,0.6667,0.4,1033,25,30,4315,https://echo-nn.github.io/PRIORA/robocoliseum/#arxone-keyboard-keycap-swap-3
+arxone-keyboard-keycap-swap-4,1,arxone_crsemb_keyboard_keycap_swap,crsemb,ARX,4,0,0.6667,0.4,1163,21,30,2509,https://echo-nn.github.io/PRIORA/robocoliseum/#arxone-keyboard-keycap-swap-4
+arxone-keyboard-keycap-swap-5,1,arxone_crsemb_keyboard_keycap_swap,crsemb,ARX,5,0,0.6667,0.4,1251,24,30,2839,https://echo-nn.github.io/PRIORA/robocoliseum/#arxone-keyboard-keycap-swap-5
+arxone-keyboard-keycap-swap-6,2,arxone_crsemb_keyboard_keycap_swap,crsemb,ARX,6,0,0.6667,0.4,1305,30,30,2921,https://echo-nn.github.io/PRIORA/robocoliseum/#arxone-keyboard-keycap-swap-6
+arxone-open-short-trash-can-and-throw-garbage-1,1,arxone_crsemb_open_short_trash_can_and_throw_garbage,crsemb,ARX,1,1,1.0,1.0,443,9,,,
+arxone-open-short-trash-can-and-throw-garbage-2,1,arxone_crsemb_open_short_trash_can_and_throw_garbage,crsemb,ARX,2,1,1.0,1.0,279,7,,,
+arxone-open-short-trash-can-and-throw-garbage-3,1,arxone_crsemb_open_short_trash_can_and_throw_garbage,crsemb,ARX,3,1,1.0,1.0,731,16,30,3931,https://echo-nn.github.io/PRIORA/robocoliseum/#arxone-open-short-trash-can-and-throw-garbage-3
+arxone-open-short-trash-can-and-throw-garbage-4,1,arxone_crsemb_open_short_trash_can_and_throw_garbage,crsemb,ARX,4,1,1.0,1.0,479,11,30,1575,https://echo-nn.github.io/PRIORA/robocoliseum/#arxone-open-short-trash-can-and-throw-garbage-4
+arxone-open-short-trash-can-and-throw-garbage-5,1,arxone_crsemb_open_short_trash_can_and_throw_garbage,crsemb,ARX,5,1,1.0,1.0,452,6,30,1604,https://echo-nn.github.io/PRIORA/robocoliseum/#arxone-open-short-trash-can-and-throw-garbage-5
+arxone-open-short-trash-can-and-throw-garbage-6,2,arxone_crsemb_open_short_trash_can_and_throw_garbage,crsemb,ARX,6,1,1.0,1.0,407,14,30,1627,https://echo-nn.github.io/PRIORA/robocoliseum/#arxone-open-short-trash-can-and-throw-garbage-6
+arxone-pour-50ml-into-graduated-cylinder-1,1,arxone_crsemb_pour_50ml_into_graduated_cylinder,crsemb,ARX,1,0,0.5,0.16,1125,31,,,
+arxone-pour-50ml-into-graduated-cylinder-2,1,arxone_crsemb_pour_50ml_into_graduated_cylinder,crsemb,ARX,2,0,0.5,0.16,1407,43,,,
+arxone-pour-50ml-into-graduated-cylinder-3,1,arxone_crsemb_pour_50ml_into_graduated_cylinder,crsemb,ARX,3,0,0.5,0.16,820,29,30,235,https://echo-nn.github.io/PRIORA/robocoliseum/#arxone-pour-50ml-into-graduated-cylinder-3
+arxone-pour-50ml-into-graduated-cylinder-4,1,arxone_crsemb_pour_50ml_into_graduated_cylinder,crsemb,ARX,4,0,0.5,0.16,1753,44,30,603,https://echo-nn.github.io/PRIORA/robocoliseum/#arxone-pour-50ml-into-graduated-cylinder-4
+arxone-pour-50ml-into-graduated-cylinder-5,1,arxone_crsemb_pour_50ml_into_graduated_cylinder,crsemb,ARX,5,0,0.5,0.16,602,25,30,212,https://echo-nn.github.io/PRIORA/robocoliseum/#arxone-pour-50ml-into-graduated-cylinder-5
+arxone-pour-50ml-into-graduated-cylinder-6,2,arxone_crsemb_pour_50ml_into_graduated_cylinder,crsemb,ARX,6,0,0.5,0.16,625,17,30,198,https://echo-nn.github.io/PRIORA/robocoliseum/#arxone-pour-50ml-into-graduated-cylinder-6
+arxone-scrape-chicken-bone-into-bin-1,1,arxone_crsemb_scrape_chicken_bone_into_bin,crsemb,ARX,1,1,1.0,1.0,972,22,,,
+arxone-scrape-chicken-bone-into-bin-2,1,arxone_crsemb_scrape_chicken_bone_into_bin,crsemb,ARX,2,1,1.0,1.0,1200,20,,,
+arxone-scrape-chicken-bone-into-bin-3,1,arxone_crsemb_scrape_chicken_bone_into_bin,crsemb,ARX,3,1,1.0,1.0,1042,16,30,1925,https://echo-nn.github.io/PRIORA/robocoliseum/#arxone-scrape-chicken-bone-into-bin-3
+arxone-scrape-chicken-bone-into-bin-4,1,arxone_crsemb_scrape_chicken_bone_into_bin,crsemb,ARX,4,1,1.0,1.0,1206,23,30,5933,https://echo-nn.github.io/PRIORA/robocoliseum/#arxone-scrape-chicken-bone-into-bin-4
+arxone-scrape-chicken-bone-into-bin-5,1,arxone_crsemb_scrape_chicken_bone_into_bin,crsemb,ARX,5,1,1.0,1.0,987,13,30,5085,https://echo-nn.github.io/PRIORA/robocoliseum/#arxone-scrape-chicken-bone-into-bin-5
+arxone-scrape-chicken-bone-into-bin-6,2,arxone_crsemb_scrape_chicken_bone_into_bin,crsemb,ARX,6,0,0.5,0.24,1246,16,30,12459,https://echo-nn.github.io/PRIORA/robocoliseum/#arxone-scrape-chicken-bone-into-bin-6
+arxone-write-uppercase-letter-with-pen-1,1,arxone_crsemb_write_uppercase_letter_with_pen,crsemb,ARX,1,0,0.5,0.16,1656,41,,,
+arxone-write-uppercase-letter-with-pen-2,1,arxone_crsemb_write_uppercase_letter_with_pen,crsemb,ARX,2,0,0.5,0.16,1511,26,,,
+arxone-write-uppercase-letter-with-pen-3,1,arxone_crsemb_write_uppercase_letter_with_pen,crsemb,ARX,3,0,0.5,0.16,1297,39,30,25222,https://echo-nn.github.io/PRIORA/robocoliseum/#arxone-write-uppercase-letter-with-pen-3
+arxone-write-uppercase-letter-with-pen-4,1,arxone_crsemb_write_uppercase_letter_with_pen,crsemb,ARX,4,0,0.5,0.16,1441,35,30,16430,https://echo-nn.github.io/PRIORA/robocoliseum/#arxone-write-uppercase-letter-with-pen-4
+arxone-write-uppercase-letter-with-pen-5,1,arxone_crsemb_write_uppercase_letter_with_pen,crsemb,ARX,5,1,1.0,1.0,840,19,30,9937,https://echo-nn.github.io/PRIORA/robocoliseum/#arxone-write-uppercase-letter-with-pen-5
+arxone-write-uppercase-letter-with-pen-6,2,arxone_crsemb_write_uppercase_letter_with_pen,crsemb,ARX,6,0,0.5,0.16,1436,29,30,9257,https://echo-nn.github.io/PRIORA/robocoliseum/#arxone-write-uppercase-letter-with-pen-6
+g1-hang-cups-on-cup-tree-1,1,g1_crsemb_hang_cups_on_cup_tree,crsemb,G1,1,0,0.5,0.16,1245,27,,,
+g1-hang-cups-on-cup-tree-2,1,g1_crsemb_hang_cups_on_cup_tree,crsemb,G1,2,0,0.5,0.16,1147,23,,,
+g1-hang-cups-on-cup-tree-3,1,g1_crsemb_hang_cups_on_cup_tree,crsemb,G1,3,0,0.0,0.0,484,12,30,3262,https://echo-nn.github.io/PRIORA/robocoliseum/#g1-hang-cups-on-cup-tree-3
+g1-hang-cups-on-cup-tree-4,1,g1_crsemb_hang_cups_on_cup_tree,crsemb,G1,4,0,0.5,0.16,685,18,30,5155,https://echo-nn.github.io/PRIORA/robocoliseum/#g1-hang-cups-on-cup-tree-4
+g1-hang-cups-on-cup-tree-5,1,g1_crsemb_hang_cups_on_cup_tree,crsemb,G1,5,0,0.0,0.0,484,14,30,1474,https://echo-nn.github.io/PRIORA/robocoliseum/#g1-hang-cups-on-cup-tree-5
+g1-hang-cups-on-cup-tree-6,2,g1_crsemb_hang_cups_on_cup_tree,crsemb,G1,6,0,0.5,0.16,694,20,30,3879,https://echo-nn.github.io/PRIORA/robocoliseum/#g1-hang-cups-on-cup-tree-6
+g1-keyboard-keycap-swap-1,1,g1_crsemb_keyboard_keycap_swap,crsemb,G1,1,0,0.6667,0.4,991,33,,,
+g1-keyboard-keycap-swap-2,1,g1_crsemb_keyboard_keycap_swap,crsemb,G1,2,0,0.3333,0.08,1378,27,,,
+g1-keyboard-keycap-swap-3,1,g1_crsemb_keyboard_keycap_swap,crsemb,G1,3,0,0.6667,0.4,1510,24,30,4477,https://echo-nn.github.io/PRIORA/robocoliseum/#g1-keyboard-keycap-swap-3
+g1-keyboard-keycap-swap-4,1,g1_crsemb_keyboard_keycap_swap,crsemb,G1,4,0,0.3333,0.08,1329,36,30,4575,https://echo-nn.github.io/PRIORA/robocoliseum/#g1-keyboard-keycap-swap-4
+g1-keyboard-keycap-swap-5,1,g1_crsemb_keyboard_keycap_swap,crsemb,G1,5,0,0.6667,0.4,1430,33,30,3518,https://echo-nn.github.io/PRIORA/robocoliseum/#g1-keyboard-keycap-swap-5
+g1-keyboard-keycap-swap-6,2,g1_crsemb_keyboard_keycap_swap,crsemb,G1,6,0,0.3333,0.08,1247,31,30,7181,https://echo-nn.github.io/PRIORA/robocoliseum/#g1-keyboard-keycap-swap-6
+g1-open-short-trash-can-and-throw-garbage-1,1,g1_crsemb_open_short_trash_can_and_throw_garbage,crsemb,G1,1,1,1.0,1.0,351,14,,,
+g1-open-short-trash-can-and-throw-garbage-2,1,g1_crsemb_open_short_trash_can_and_throw_garbage,crsemb,G1,2,1,1.0,0.7733333333333333,718,21,,,
+g1-open-short-trash-can-and-throw-garbage-3,1,g1_crsemb_open_short_trash_can_and_throw_garbage,crsemb,G1,3,1,1.0,1.0,390,15,30,1001,https://echo-nn.github.io/PRIORA/robocoliseum/#g1-open-short-trash-can-and-throw-garbage-3
+g1-open-short-trash-can-and-throw-garbage-4,1,g1_crsemb_open_short_trash_can_and_throw_garbage,crsemb,G1,4,1,1.0,1.0,244,11,30,4296,https://echo-nn.github.io/PRIORA/robocoliseum/#g1-open-short-trash-can-and-throw-garbage-4
+g1-open-short-trash-can-and-throw-garbage-5,1,g1_crsemb_open_short_trash_can_and_throw_garbage,crsemb,G1,5,1,1.0,1.0,505,16,30,3182,https://echo-nn.github.io/PRIORA/robocoliseum/#g1-open-short-trash-can-and-throw-garbage-5
+g1-open-short-trash-can-and-throw-garbage-6,2,g1_crsemb_open_short_trash_can_and_throw_garbage,crsemb,G1,6,1,1.0,1.0,432,16,30,2024,https://echo-nn.github.io/PRIORA/robocoliseum/#g1-open-short-trash-can-and-throw-garbage-6
+g1-pour-50ml-into-graduated-cylinder-1,1,g1_crsemb_pour_50ml_into_graduated_cylinder,crsemb,G1,1,0,0.5,0.16,1807,46,,,
+g1-pour-50ml-into-graduated-cylinder-2,1,g1_crsemb_pour_50ml_into_graduated_cylinder,crsemb,G1,2,0,0.5,0.16,1520,48,,,
+g1-pour-50ml-into-graduated-cylinder-3,1,g1_crsemb_pour_50ml_into_graduated_cylinder,crsemb,G1,3,0,0.5,0.16,984,29,30,390,https://echo-nn.github.io/PRIORA/robocoliseum/#g1-pour-50ml-into-graduated-cylinder-3
+g1-pour-50ml-into-graduated-cylinder-4,1,g1_crsemb_pour_50ml_into_graduated_cylinder,crsemb,G1,4,0,0.5,0.16,303,11,30,144,https://echo-nn.github.io/PRIORA/robocoliseum/#g1-pour-50ml-into-graduated-cylinder-4
+g1-pour-50ml-into-graduated-cylinder-5,1,g1_crsemb_pour_50ml_into_graduated_cylinder,crsemb,G1,5,0,0.5,0.16,804,20,30,267,https://echo-nn.github.io/PRIORA/robocoliseum/#g1-pour-50ml-into-graduated-cylinder-5
+g1-pour-50ml-into-graduated-cylinder-6,2,g1_crsemb_pour_50ml_into_graduated_cylinder,crsemb,G1,6,0,0.5,0.16,1200,37,30,479,https://echo-nn.github.io/PRIORA/robocoliseum/#g1-pour-50ml-into-graduated-cylinder-6
+g1-scrape-chicken-bone-into-bin-1,1,g1_crsemb_scrape_chicken_bone_into_bin,crsemb,G1,1,0,0.5,0.24,1228,21,,,
+g1-scrape-chicken-bone-into-bin-2,1,g1_crsemb_scrape_chicken_bone_into_bin,crsemb,G1,2,0,0.0,0.0,484,11,,,
+g1-scrape-chicken-bone-into-bin-3,1,g1_crsemb_scrape_chicken_bone_into_bin,crsemb,G1,3,0,0.5,0.24,1211,33,30,5204,https://echo-nn.github.io/PRIORA/robocoliseum/#g1-scrape-chicken-bone-into-bin-3
+g1-scrape-chicken-bone-into-bin-4,1,g1_crsemb_scrape_chicken_bone_into_bin,crsemb,G1,4,1,1.0,1.0,969,16,30,5299,https://echo-nn.github.io/PRIORA/robocoliseum/#g1-scrape-chicken-bone-into-bin-4
+g1-scrape-chicken-bone-into-bin-5,1,g1_crsemb_scrape_chicken_bone_into_bin,crsemb,G1,5,0,0.5,0.24,1312,27,30,6542,https://echo-nn.github.io/PRIORA/robocoliseum/#g1-scrape-chicken-bone-into-bin-5
+g1-scrape-chicken-bone-into-bin-6,2,g1_crsemb_scrape_chicken_bone_into_bin,crsemb,G1,6,0,0.5,0.24,1280,27,30,6617,https://echo-nn.github.io/PRIORA/robocoliseum/#g1-scrape-chicken-bone-into-bin-6
+g1-write-uppercase-letter-with-pen-1,1,g1_crsemb_write_uppercase_letter_with_pen,crsemb,G1,1,1,1.0,1.0,902,24,,,
+g1-write-uppercase-letter-with-pen-2,1,g1_crsemb_write_uppercase_letter_with_pen,crsemb,G1,2,1,1.0,1.0,1166,22,,,
+g1-write-uppercase-letter-with-pen-3,1,g1_crsemb_write_uppercase_letter_with_pen,crsemb,G1,3,1,1.0,1.0,1013,30,30,3570,https://echo-nn.github.io/PRIORA/robocoliseum/#g1-write-uppercase-letter-with-pen-3
+g1-write-uppercase-letter-with-pen-4,1,g1_crsemb_write_uppercase_letter_with_pen,crsemb,G1,4,0,0.5,0.16,1501,33,30,3391,https://echo-nn.github.io/PRIORA/robocoliseum/#g1-write-uppercase-letter-with-pen-4
+g1-write-uppercase-letter-with-pen-5,1,g1_crsemb_write_uppercase_letter_with_pen,crsemb,G1,5,0,0.5,0.16,1448,28,30,12117,https://echo-nn.github.io/PRIORA/robocoliseum/#g1-write-uppercase-letter-with-pen-5
+g1-write-uppercase-letter-with-pen-6,2,g1_crsemb_write_uppercase_letter_with_pen,crsemb,G1,6,1,1.0,1.0,966,22,30,3030,https://echo-nn.github.io/PRIORA/robocoliseum/#g1-write-uppercase-letter-with-pen-6
+g2crsb90d-insert-building-block-1,1,g2crsb90d_finemanip_insert_building_block,finemanip,G2 90D,1,1,1.0,1.0,653,12,,,
+g2crsb90d-insert-building-block-2,1,g2crsb90d_finemanip_insert_building_block,finemanip,G2 90D,2,1,1.0,1.0,729,13,,,
+g2crsb90d-insert-building-block-3,1,g2crsb90d_finemanip_insert_building_block,finemanip,G2 90D,3,1,1.0,1.0,489,10,30,3104,https://echo-nn.github.io/PRIORA/robocoliseum/#g2crsb90d-insert-building-block-3
+g2crsb90d-insert-building-block-4,1,g2crsb90d_finemanip_insert_building_block,finemanip,G2 90D,4,1,1.0,1.0,816,16,30,4328,https://echo-nn.github.io/PRIORA/robocoliseum/#g2crsb90d-insert-building-block-4
+g2crsb90d-insert-building-block-5,1,g2crsb90d_finemanip_insert_building_block,finemanip,G2 90D,5,1,1.0,1.0,412,13,30,2982,https://echo-nn.github.io/PRIORA/robocoliseum/#g2crsb90d-insert-building-block-5
+g2crsb90d-insert-building-block-6,2,g2crsb90d_finemanip_insert_building_block,finemanip,G2 90D,6,1,1.0,1.0,452,9,30,2022,https://echo-nn.github.io/PRIORA/robocoliseum/#g2crsb90d-insert-building-block-6
+g2crsb90d-insert-coin-into-money-box-1,1,g2crsb90d_finemanip_insert_coin_into_money_box,finemanip,G2 90D,1,0,0.5,0.32,541,15,,,
+g2crsb90d-insert-coin-into-money-box-2,1,g2crsb90d_finemanip_insert_coin_into_money_box,finemanip,G2 90D,2,1,1.0,1.0,619,17,,,
+g2crsb90d-insert-coin-into-money-box-3,1,g2crsb90d_finemanip_insert_coin_into_money_box,finemanip,G2 90D,3,1,1.0,1.0,456,11,30,5001,https://echo-nn.github.io/PRIORA/robocoliseum/#g2crsb90d-insert-coin-into-money-box-3
+g2crsb90d-insert-coin-into-money-box-4,1,g2crsb90d_finemanip_insert_coin_into_money_box,finemanip,G2 90D,4,1,1.0,1.0,757,17,30,6919,https://echo-nn.github.io/PRIORA/robocoliseum/#g2crsb90d-insert-coin-into-money-box-4
+g2crsb90d-insert-coin-into-money-box-5,1,g2crsb90d_finemanip_insert_coin_into_money_box,finemanip,G2 90D,5,1,1.0,1.0,451,13,30,4861,https://echo-nn.github.io/PRIORA/robocoliseum/#g2crsb90d-insert-coin-into-money-box-5
+g2crsb90d-insert-coin-into-money-box-6,2,g2crsb90d_finemanip_insert_coin_into_money_box,finemanip,G2 90D,6,1,1.0,1.0,520,11,30,3587,https://echo-nn.github.io/PRIORA/robocoliseum/#g2crsb90d-insert-coin-into-money-box-6
+g2crsb90d-insert-ethernet-cable-1,1,g2crsb90d_finemanip_insert_ethernet_cable,finemanip,G2 90D,1,0,0.5,0.16,750,15,,,
+g2crsb90d-insert-ethernet-cable-2,1,g2crsb90d_finemanip_insert_ethernet_cable,finemanip,G2 90D,2,0,0.5,0.16,700,14,,,
+g2crsb90d-insert-ethernet-cable-3,1,g2crsb90d_finemanip_insert_ethernet_cable,finemanip,G2 90D,3,0,0.5,0.16,640,15,30,3439,https://echo-nn.github.io/PRIORA/robocoliseum/#g2crsb90d-insert-ethernet-cable-3
+g2crsb90d-insert-ethernet-cable-4,1,g2crsb90d_finemanip_insert_ethernet_cable,finemanip,G2 90D,4,0,0.5,0.16,947,16,30,4113,https://echo-nn.github.io/PRIORA/robocoliseum/#g2crsb90d-insert-ethernet-cable-4
+g2crsb90d-insert-ethernet-cable-5,1,g2crsb90d_finemanip_insert_ethernet_cable,finemanip,G2 90D,5,0,0.5,0.16,569,16,30,4132,https://echo-nn.github.io/PRIORA/robocoliseum/#g2crsb90d-insert-ethernet-cable-5
+g2crsb90d-insert-ethernet-cable-6,2,g2crsb90d_finemanip_insert_ethernet_cable,finemanip,G2 90D,6,0,0.5,0.16,860,19,30,3926,https://echo-nn.github.io/PRIORA/robocoliseum/#g2crsb90d-insert-ethernet-cable-6
+g2crsb90d-insert-straw-into-milk-tea-cup-1,1,g2crsb90d_finemanip_insert_straw_into_milk_tea_cup,finemanip,G2 90D,1,0,0.5,0.32,623,9,,,
+g2crsb90d-insert-straw-into-milk-tea-cup-2,1,g2crsb90d_finemanip_insert_straw_into_milk_tea_cup,finemanip,G2 90D,2,1,1.0,1.0,538,10,,,
+g2crsb90d-insert-straw-into-milk-tea-cup-3,1,g2crsb90d_finemanip_insert_straw_into_milk_tea_cup,finemanip,G2 90D,3,0,0.5,0.32,547,10,30,3338,https://echo-nn.github.io/PRIORA/robocoliseum/#g2crsb90d-insert-straw-into-milk-tea-cup-3
+g2crsb90d-insert-straw-into-milk-tea-cup-4,1,g2crsb90d_finemanip_insert_straw_into_milk_tea_cup,finemanip,G2 90D,4,0,0.5,0.32,484,10,30,3143,https://echo-nn.github.io/PRIORA/robocoliseum/#g2crsb90d-insert-straw-into-milk-tea-cup-4
+g2crsb90d-insert-straw-into-milk-tea-cup-5,1,g2crsb90d_finemanip_insert_straw_into_milk_tea_cup,finemanip,G2 90D,5,1,1.0,1.0,535,12,30,6991,https://echo-nn.github.io/PRIORA/robocoliseum/#g2crsb90d-insert-straw-into-milk-tea-cup-5
+g2crsb90d-insert-straw-into-milk-tea-cup-6,2,g2crsb90d_finemanip_insert_straw_into_milk_tea_cup,finemanip,G2 90D,6,1,1.0,1.0,518,12,30,5431,https://echo-nn.github.io/PRIORA/robocoliseum/#g2crsb90d-insert-straw-into-milk-tea-cup-6
+g2crsb90d-install-bearing-shaft-seat5mm-1,1,g2crsb90d_finemanip_install_bearing_shaft_seat5mm,finemanip,G2 90D,1,0,0.3333,0.16,572,8,,,
+g2crsb90d-install-bearing-shaft-seat5mm-2,1,g2crsb90d_finemanip_install_bearing_shaft_seat5mm,finemanip,G2 90D,2,0,0.6667,0.4,697,13,,,
+g2crsb90d-install-bearing-shaft-seat5mm-3,1,g2crsb90d_finemanip_install_bearing_shaft_seat5mm,finemanip,G2 90D,3,0,0.6667,0.4,1244,17,30,3773,https://echo-nn.github.io/PRIORA/robocoliseum/#g2crsb90d-install-bearing-shaft-seat5mm-3
+g2crsb90d-install-bearing-shaft-seat5mm-4,1,g2crsb90d_finemanip_install_bearing_shaft_seat5mm,finemanip,G2 90D,4,0,0.6667,0.4,469,10,30,2465,https://echo-nn.github.io/PRIORA/robocoliseum/#g2crsb90d-install-bearing-shaft-seat5mm-4
+g2crsb90d-install-bearing-shaft-seat5mm-5,1,g2crsb90d_finemanip_install_bearing_shaft_seat5mm,finemanip,G2 90D,5,0,0.6667,0.4,1273,21,30,5336,https://echo-nn.github.io/PRIORA/robocoliseum/#g2crsb90d-install-bearing-shaft-seat5mm-5
+g2crsb90d-install-bearing-shaft-seat5mm-6,2,g2crsb90d_finemanip_install_bearing_shaft_seat5mm,finemanip,G2 90D,6,0,0.6667,0.4,1288,19,30,5190,https://echo-nn.github.io/PRIORA/robocoliseum/#g2crsb90d-install-bearing-shaft-seat5mm-6
+g2crsb90d-phone-packaging-1,1,g2crsb90d_finemanip_phone_packaging,finemanip,G2 90D,1,0,0.6667,0.48,1251,20,,,
+g2crsb90d-phone-packaging-2,1,g2crsb90d_finemanip_phone_packaging,finemanip,G2 90D,2,0,0.6667,0.48,1005,22,,,
+g2crsb90d-phone-packaging-3,1,g2crsb90d_finemanip_phone_packaging,finemanip,G2 90D,3,0,0.1667,0.08,1051,21,30,6939,https://echo-nn.github.io/PRIORA/robocoliseum/#g2crsb90d-phone-packaging-3
+g2crsb90d-phone-packaging-4,1,g2crsb90d_finemanip_phone_packaging,finemanip,G2 90D,4,0,0.6667,0.48,1239,25,30,8815,https://echo-nn.github.io/PRIORA/robocoliseum/#g2crsb90d-phone-packaging-4
+g2crsb90d-phone-packaging-5,1,g2crsb90d_finemanip_phone_packaging,finemanip,G2 90D,5,0,0.1667,0.08,1094,18,30,7116,https://echo-nn.github.io/PRIORA/robocoliseum/#g2crsb90d-phone-packaging-5
+g2crsb90d-phone-packaging-6,2,g2crsb90d_finemanip_phone_packaging,finemanip,G2 90D,6,0,0.6667,0.48,1663,28,30,9992,https://echo-nn.github.io/PRIORA/robocoliseum/#g2crsb90d-phone-packaging-6
+g2crsb90d-plug-charging-cable-into-phone-1,1,g2crsb90d_finemanip_plug_charging_cable_into_phone,finemanip,G2 90D,1,1,1.0,1.0,858,22,,,
+g2crsb90d-plug-charging-cable-into-phone-2,1,g2crsb90d_finemanip_plug_charging_cable_into_phone,finemanip,G2 90D,2,0,0.0,0.0,513,8,,,
+g2crsb90d-plug-charging-cable-into-phone-3,1,g2crsb90d_finemanip_plug_charging_cable_into_phone,finemanip,G2 90D,3,0,0.0,0.0,524,9,30,4564,https://echo-nn.github.io/PRIORA/robocoliseum/#g2crsb90d-plug-charging-cable-into-phone-3
+g2crsb90d-plug-charging-cable-into-phone-4,1,g2crsb90d_finemanip_plug_charging_cable_into_phone,finemanip,G2 90D,4,0,0.0,0.0,565,8,30,3489,https://echo-nn.github.io/PRIORA/robocoliseum/#g2crsb90d-plug-charging-cable-into-phone-4
+g2crsb90d-plug-charging-cable-into-phone-5,1,g2crsb90d_finemanip_plug_charging_cable_into_phone,finemanip,G2 90D,5,0,0.0,0.0,512,11,30,4567,https://echo-nn.github.io/PRIORA/robocoliseum/#g2crsb90d-plug-charging-cable-into-phone-5
+g2crsb90d-plug-charging-cable-into-phone-6,2,g2crsb90d_finemanip_plug_charging_cable_into_phone,finemanip,G2 90D,6,0,0.0,0.0,579,6,30,2784,https://echo-nn.github.io/PRIORA/robocoliseum/#g2crsb90d-plug-charging-cable-into-phone-6
+g2crsb90d-put-the-cap-on-the-pen-new-1,1,g2crsb90d_finemanip_put_the_cap_on_the_pen_new,finemanip,G2 90D,1,1,1.0,1.0,740,17,,,
+g2crsb90d-put-the-cap-on-the-pen-new-2,1,g2crsb90d_finemanip_put_the_cap_on_the_pen_new,finemanip,G2 90D,2,1,1.0,1.0,511,13,,,
+g2crsb90d-put-the-cap-on-the-pen-new-3,1,g2crsb90d_finemanip_put_the_cap_on_the_pen_new,finemanip,G2 90D,3,0,0.25,0.08,576,10,30,3242,https://echo-nn.github.io/PRIORA/robocoliseum/#g2crsb90d-put-the-cap-on-the-pen-new-3
+g2crsb90d-put-the-cap-on-the-pen-new-4,1,g2crsb90d_finemanip_put_the_cap_on_the_pen_new,finemanip,G2 90D,4,1,1.0,1.0,319,11,30,3621,https://echo-nn.github.io/PRIORA/robocoliseum/#g2crsb90d-put-the-cap-on-the-pen-new-4
+g2crsb90d-put-the-cap-on-the-pen-new-5,1,g2crsb90d_finemanip_put_the_cap_on_the_pen_new,finemanip,G2 90D,5,0,0.25,0.08,488,13,30,3812,https://echo-nn.github.io/PRIORA/robocoliseum/#g2crsb90d-put-the-cap-on-the-pen-new-5
+g2crsb90d-put-the-cap-on-the-pen-new-6,2,g2crsb90d_finemanip_put_the_cap_on_the_pen_new,finemanip,G2 90D,6,0,0.25,0.08,458,13,30,2979,https://echo-nn.github.io/PRIORA/robocoliseum/#g2crsb90d-put-the-cap-on-the-pen-new-6
+g2crsb90d-clean-the-blackboard-1,1,g2crsb90d_wbc_clean_the_blackboard,wbc,G2 90D,1,1,1.0,1.0,1931,18,,,
+g2crsb90d-clean-the-blackboard-2,1,g2crsb90d_wbc_clean_the_blackboard,wbc,G2 90D,2,0,0.9998,0.799616,1115,18,,,
+g2crsb90d-clean-the-blackboard-3,1,g2crsb90d_wbc_clean_the_blackboard,wbc,G2 90D,3,0,0.9999,0.799872,1619,21,30,5587,https://echo-nn.github.io/PRIORA/robocoliseum/#g2crsb90d-clean-the-blackboard-3
+g2crsb90d-clean-the-blackboard-4,1,g2crsb90d_wbc_clean_the_blackboard,wbc,G2 90D,4,0,0.9649,0.732608,1177,23,30,4790,https://echo-nn.github.io/PRIORA/robocoliseum/#g2crsb90d-clean-the-blackboard-4
+g2crsb90d-clean-the-blackboard-5,1,g2crsb90d_wbc_clean_the_blackboard,wbc,G2 90D,5,0,1.0,0.799936,1595,25,30,8433,https://echo-nn.github.io/PRIORA/robocoliseum/#g2crsb90d-clean-the-blackboard-5
+g2crsb90d-deliver-tissues-1,1,g2crsb90d_wbc_deliver_tissues,wbc,G2 90D,1,0,0.5,0.32,1579,37,,,
+g2crsb90d-deliver-tissues-2,1,g2crsb90d_wbc_deliver_tissues,wbc,G2 90D,2,0,0.25,0.16,2019,35,30,6610,https://echo-nn.github.io/PRIORA/robocoliseum/#g2crsb90d-deliver-tissues-2
+g2crsb90d-deliver-tissues-3,1,g2crsb90d_wbc_deliver_tissues,wbc,G2 90D,3,0,0.0,0.0,1568,31,30,7772,https://echo-nn.github.io/PRIORA/robocoliseum/#g2crsb90d-deliver-tissues-3
+g2crsb90d-deliver-tissues-4,1,g2crsb90d_wbc_deliver_tissues,wbc,G2 90D,4,0,0.5,0.32,841,13,30,3320,https://echo-nn.github.io/PRIORA/robocoliseum/#g2crsb90d-deliver-tissues-4
+g2crsb90d-deliver-tissues-5,1,g2crsb90d_wbc_deliver_tissues,wbc,G2 90D,5,0,0.0,0.0,1535,39,30,6952,https://echo-nn.github.io/PRIORA/robocoliseum/#g2crsb90d-deliver-tissues-5
+g2crsb90d-deliver-tissues-6,2,g2crsb90d_wbc_deliver_tissues,wbc,G2 90D,6,0,0.5,0.32,1273,14,30,3178,https://echo-nn.github.io/PRIORA/robocoliseum/#g2crsb90d-deliver-tissues-6
+g2crsb90d-match-and-pick-from-conveyor-1,1,g2crsb90d_wbc_match_and_pick_from_conveyor,wbc,G2 90D,1,0,0.0,0.0,729,25,,,
+g2crsb90d-match-and-pick-from-conveyor-2,1,g2crsb90d_wbc_match_and_pick_from_conveyor,wbc,G2 90D,2,0,0.0,0.0,967,26,,,
+g2crsb90d-match-and-pick-from-conveyor-3,1,g2crsb90d_wbc_match_and_pick_from_conveyor,wbc,G2 90D,3,0,0.0,0.0,943,27,30,6482,https://echo-nn.github.io/PRIORA/robocoliseum/#g2crsb90d-match-and-pick-from-conveyor-3
+g2crsb90d-match-and-pick-from-conveyor-4,1,g2crsb90d_wbc_match_and_pick_from_conveyor,wbc,G2 90D,4,0,0.0,0.0,949,29,30,4550,https://echo-nn.github.io/PRIORA/robocoliseum/#g2crsb90d-match-and-pick-from-conveyor-4
+g2crsb90d-match-and-pick-from-conveyor-5,1,g2crsb90d_wbc_match_and_pick_from_conveyor,wbc,G2 90D,5,0,0.0,0.0,733,25,30,5333,https://echo-nn.github.io/PRIORA/robocoliseum/#g2crsb90d-match-and-pick-from-conveyor-5
+g2crsb90d-match-and-pick-from-conveyor-6,2,g2crsb90d_wbc_match_and_pick_from_conveyor,wbc,G2 90D,6,0,0.0,0.0,945,37,30,7470,https://echo-nn.github.io/PRIORA/robocoliseum/#g2crsb90d-match-and-pick-from-conveyor-6
+g2crsb90d-open-the-door-1,1,g2crsb90d_wbc_open_the_door,wbc,G2 90D,1,1,1.0,1.0,1391,18,,,
+g2crsb90d-open-the-door-2,1,g2crsb90d_wbc_open_the_door,wbc,G2 90D,2,1,1.0,1.0,1651,25,,,
+g2crsb90d-open-the-door-3,1,g2crsb90d_wbc_open_the_door,wbc,G2 90D,3,1,1.0,1.0,1366,22,30,4487,https://echo-nn.github.io/PRIORA/robocoliseum/#g2crsb90d-open-the-door-3
+g2crsb90d-open-the-door-4,1,g2crsb90d_wbc_open_the_door,wbc,G2 90D,4,1,1.0,1.0,1030,19,30,4432,https://echo-nn.github.io/PRIORA/robocoliseum/#g2crsb90d-open-the-door-4
+g2crsb90d-open-the-door-5,1,g2crsb90d_wbc_open_the_door,wbc,G2 90D,5,1,1.0,1.0,1099,18,30,4702,https://echo-nn.github.io/PRIORA/robocoliseum/#g2crsb90d-open-the-door-5
+g2crsb90d-open-the-door-6,2,g2crsb90d_wbc_open_the_door,wbc,G2 90D,6,1,1.0,1.0,859,22,30,3660,https://echo-nn.github.io/PRIORA/robocoliseum/#g2crsb90d-open-the-door-6
+g2crsb90d-open-the-roller-shutter-1,1,g2crsb90d_wbc_open_the_roller_shutter,wbc,G2 90D,1,0,0.0,0.0,969,23,,,
+g2crsb90d-open-the-roller-shutter-2,1,g2crsb90d_wbc_open_the_roller_shutter,wbc,G2 90D,2,0,0.6,0.48,3008,60,,,
+g2crsb90d-open-the-roller-shutter-3,1,g2crsb90d_wbc_open_the_roller_shutter,wbc,G2 90D,3,0,0.6,0.48,2775,78,30,24900,https://echo-nn.github.io/PRIORA/robocoliseum/#g2crsb90d-open-the-roller-shutter-3
+g2crsb90d-open-the-roller-shutter-4,1,g2crsb90d_wbc_open_the_roller_shutter,wbc,G2 90D,4,0,0.6,0.48,3119,76,30,19940,https://echo-nn.github.io/PRIORA/robocoliseum/#g2crsb90d-open-the-roller-shutter-4
+g2crsb90d-open-the-roller-shutter-5,1,g2crsb90d_wbc_open_the_roller_shutter,wbc,G2 90D,5,0,0.6,0.48,3184,98,30,25544,https://echo-nn.github.io/PRIORA/robocoliseum/#g2crsb90d-open-the-roller-shutter-5
+g2crsb90d-open-the-roller-shutter-6,2,g2crsb90d_wbc_open_the_roller_shutter,wbc,G2 90D,6,0,0.0,0.0,960,18,30,3635,https://echo-nn.github.io/PRIORA/robocoliseum/#g2crsb90d-open-the-roller-shutter-6
+g2crsb90d-pick-up-trash-1,1,g2crsb90d_wbc_pick_up_trash,wbc,G2 90D,1,1,1.0,1.0,838,22,,,
+g2crsb90d-pick-up-trash-2,1,g2crsb90d_wbc_pick_up_trash,wbc,G2 90D,2,1,1.0,1.0,1024,29,30,5119,https://echo-nn.github.io/PRIORA/robocoliseum/#g2crsb90d-pick-up-trash-2
+g2crsb90d-pick-up-trash-3,1,g2crsb90d_wbc_pick_up_trash,wbc,G2 90D,3,0,0.5714,0.32,1004,20,30,4406,https://echo-nn.github.io/PRIORA/robocoliseum/#g2crsb90d-pick-up-trash-3
+g2crsb90d-pick-up-trash-4,1,g2crsb90d_wbc_pick_up_trash,wbc,G2 90D,4,1,1.0,1.0,1277,27,30,4707,https://echo-nn.github.io/PRIORA/robocoliseum/#g2crsb90d-pick-up-trash-4
+g2crsb90d-pick-up-trash-5,1,g2crsb90d_wbc_pick_up_trash,wbc,G2 90D,5,1,1.0,1.0,1375,20,30,5732,https://echo-nn.github.io/PRIORA/robocoliseum/#g2crsb90d-pick-up-trash-5
+g2crsb90d-put-the-plates-on-the-shelf-1,1,g2crsb90d_wbc_put_the_plates_on_the_shelf,wbc,G2 90D,1,1,1.0,1.0,2385,44,,,
+g2crsb90d-put-the-plates-on-the-shelf-2,1,g2crsb90d_wbc_put_the_plates_on_the_shelf,wbc,G2 90D,2,1,1.0,1.0,1874,37,30,13006,https://echo-nn.github.io/PRIORA/robocoliseum/#g2crsb90d-put-the-plates-on-the-shelf-2
+g2crsb90d-put-the-plates-on-the-shelf-3,1,g2crsb90d_wbc_put_the_plates_on_the_shelf,wbc,G2 90D,3,1,1.0,1.0,1614,27,30,7474,https://echo-nn.github.io/PRIORA/robocoliseum/#g2crsb90d-put-the-plates-on-the-shelf-3
+g2crsb90d-put-the-plates-on-the-shelf-4,1,g2crsb90d_wbc_put_the_plates_on_the_shelf,wbc,G2 90D,4,1,1.0,1.0,1676,34,30,15929,https://echo-nn.github.io/PRIORA/robocoliseum/#g2crsb90d-put-the-plates-on-the-shelf-4
+g2crsb90d-put-the-plates-on-the-shelf-5,1,g2crsb90d_wbc_put_the_plates_on_the_shelf,wbc,G2 90D,5,1,1.0,1.0,1823,42,30,11252,https://echo-nn.github.io/PRIORA/robocoliseum/#g2crsb90d-put-the-plates-on-the-shelf-5
+g2crsb90d-put-the-plates-on-the-shelf-6,2,g2crsb90d_wbc_put_the_plates_on_the_shelf,wbc,G2 90D,6,1,1.0,1.0,1865,32,30,14393,https://echo-nn.github.io/PRIORA/robocoliseum/#g2crsb90d-put-the-plates-on-the-shelf-6
+g2crsb90d-transport-cartons-to-table-1,1,g2crsb90d_wbc_transport_cartons_to_table,wbc,G2 90D,1,0,0.3077,0.08,3984,85,,,
+g2crsb90d-transport-cartons-to-table-2,1,g2crsb90d_wbc_transport_cartons_to_table,wbc,G2 90D,2,0,0.3077,0.08,3736,106,30,26906,https://echo-nn.github.io/PRIORA/robocoliseum/#g2crsb90d-transport-cartons-to-table-2
+g2crsb90d-transport-cartons-to-table-3,1,g2crsb90d_wbc_transport_cartons_to_table,wbc,G2 90D,3,0,0.3077,0.08,5948,146,30,35434,https://echo-nn.github.io/PRIORA/robocoliseum/#g2crsb90d-transport-cartons-to-table-3
+g2crsb90d-transport-cartons-to-table-4,1,g2crsb90d_wbc_transport_cartons_to_table,wbc,G2 90D,4,0,0.3077,0.08,5553,114,30,38400,https://echo-nn.github.io/PRIORA/robocoliseum/#g2crsb90d-transport-cartons-to-table-4
+g2crsb90d-transport-cartons-to-table-5,1,g2crsb90d_wbc_transport_cartons_to_table,wbc,G2 90D,5,0,0.3846,0.1,3825,97,30,21569,https://echo-nn.github.io/PRIORA/robocoliseum/#g2crsb90d-transport-cartons-to-table-5
+g2crsb90d-transport-cartons-to-table-6,2,g2crsb90d_wbc_transport_cartons_to_table,wbc,G2 90D,6,0,0.0769,0.02,3054,56,30,14612,https://echo-nn.github.io/PRIORA/robocoliseum/#g2crsb90d-transport-cartons-to-table-6
+g2crsbwuji-cloth-hanger-1,1,g2crsbwuji_dexmanip_cloth_hanger,dexmanip,G2 Wuji,1,0,0.4,0.16,674,23,,,
+g2crsbwuji-cloth-hanger-2,1,g2crsbwuji_dexmanip_cloth_hanger,dexmanip,G2 Wuji,2,0,0.2,0.08,447,20,,,
+g2crsbwuji-cloth-hanger-3,1,g2crsbwuji_dexmanip_cloth_hanger,dexmanip,G2 Wuji,3,0,0.2,0.0425,843,61,,,
+g2crsbwuji-cloth-hanger-4,1,g2crsbwuji_dexmanip_cloth_hanger,dexmanip,G2 Wuji,4,0,0.2,0.08,612,41,,,
+g2crsbwuji-cloth-hanger-5,1,g2crsbwuji_dexmanip_cloth_hanger,dexmanip,G2 Wuji,5,0,0.2,0.08,649,19,,,
+g2crsbwuji-cover-cup-lid-1,1,g2crsbwuji_dexmanip_cover_cup_lid,dexmanip,G2 Wuji,1,1,1.0,1.0,391,12,,,
+g2crsbwuji-cover-cup-lid-2,1,g2crsbwuji_dexmanip_cover_cup_lid,dexmanip,G2 Wuji,2,1,1.0,1.0,603,10,30,4817,https://echo-nn.github.io/PRIORA/robocoliseum/#g2crsbwuji-cover-cup-lid-2
+g2crsbwuji-cover-cup-lid-3,1,g2crsbwuji_dexmanip_cover_cup_lid,dexmanip,G2 Wuji,3,1,1.0,1.0,452,12,30,6498,https://echo-nn.github.io/PRIORA/robocoliseum/#g2crsbwuji-cover-cup-lid-3
+g2crsbwuji-cover-cup-lid-4,1,g2crsbwuji_dexmanip_cover_cup_lid,dexmanip,G2 Wuji,4,0,0.6667,0.32,446,7,30,4686,https://echo-nn.github.io/PRIORA/robocoliseum/#g2crsbwuji-cover-cup-lid-4
+g2crsbwuji-cover-cup-lid-5,1,g2crsbwuji_dexmanip_cover_cup_lid,dexmanip,G2 Wuji,5,0,0.6667,0.32,703,14,30,8163,https://echo-nn.github.io/PRIORA/robocoliseum/#g2crsbwuji-cover-cup-lid-5
+g2crsbwuji-cover-cup-lid-6,2,g2crsbwuji_dexmanip_cover_cup_lid,dexmanip,G2 Wuji,6,0,0.6667,0.32,470,16,30,7074,https://echo-nn.github.io/PRIORA/robocoliseum/#g2crsbwuji-cover-cup-lid-6
+g2crsbwuji-drawstring-bag-1,1,g2crsbwuji_dexmanip_drawstring_bag,dexmanip,G2 Wuji,1,0,0.6,0.16,667,36,,,
+g2crsbwuji-drawstring-bag-2,1,g2crsbwuji_dexmanip_drawstring_bag,dexmanip,G2 Wuji,2,0,0.8,0.4,807,26,,,
+g2crsbwuji-drawstring-bag-3,1,g2crsbwuji_dexmanip_drawstring_bag,dexmanip,G2 Wuji,3,1,1.0,1.0,874,30,,,
+g2crsbwuji-fold-cloth-1,1,g2crsbwuji_dexmanip_fold_cloth,dexmanip,G2 Wuji,1,0,0.0,0.0,904,33,,,
+g2crsbwuji-fold-cloth-2,1,g2crsbwuji_dexmanip_fold_cloth,dexmanip,G2 Wuji,2,0,0.3333,0.2,825,31,,,
+g2crsbwuji-fold-cloth-3,1,g2crsbwuji_dexmanip_fold_cloth,dexmanip,G2 Wuji,3,0,0.3333,0.2,856,34,,,
+g2crsbwuji-fold-cloth-4,1,g2crsbwuji_dexmanip_fold_cloth,dexmanip,G2 Wuji,4,0,0.0,0.0,611,26,,,
+g2crsbwuji-fold-cloth-5,1,g2crsbwuji_dexmanip_fold_cloth,dexmanip,G2 Wuji,5,0,0.0,0.0,898,38,,,
+g2crsbwuji-pick-up-a-package-1,1,g2crsbwuji_dexmanip_pick_up_a_package,dexmanip,G2 Wuji,1,0,0.931,0.722715558122082,499,15,,,
+g2crsbwuji-pick-up-a-package-2,1,g2crsbwuji_dexmanip_pick_up_a_package,dexmanip,G2 Wuji,2,0,0.0,0.0,535,15,30,3890,https://echo-nn.github.io/PRIORA/robocoliseum/#g2crsbwuji-pick-up-a-package-2
+g2crsbwuji-pick-up-a-package-3,1,g2crsbwuji_dexmanip_pick_up_a_package,dexmanip,G2 Wuji,3,0,0.9363,0.7286271814890285,393,10,30,2181,https://echo-nn.github.io/PRIORA/robocoliseum/#g2crsbwuji-pick-up-a-package-3
+g2crsbwuji-pick-up-a-package-4,1,g2crsbwuji_dexmanip_pick_up_a_package,dexmanip,G2 Wuji,4,0,0.5,0.24,244,7,30,1947,https://echo-nn.github.io/PRIORA/robocoliseum/#g2crsbwuji-pick-up-a-package-4
+g2crsbwuji-pick-up-a-package-5,1,g2crsbwuji_dexmanip_pick_up_a_package,dexmanip,G2 Wuji,5,0,0.5,0.24,335,9,30,2225,https://echo-nn.github.io/PRIORA/robocoliseum/#g2crsbwuji-pick-up-a-package-5
+g2crsbwuji-pick-up-a-package-6,2,g2crsbwuji_dexmanip_pick_up_a_package,dexmanip,G2 Wuji,6,0,0.507,0.2478567010976145,169,4,30,3195,https://echo-nn.github.io/PRIORA/robocoliseum/#g2crsbwuji-pick-up-a-package-6
+g2crsbwuji-rubik-cube-solve-1,1,g2crsbwuji_dexmanip_rubik_cube_solve,dexmanip,G2 Wuji,1,0,0.6667,0.0,790,37,,,
+g2crsbwuji-rubik-cube-solve-2,1,g2crsbwuji_dexmanip_rubik_cube_solve,dexmanip,G2 Wuji,2,0,0.3333,0.0,805,33,,,
+g2crsbwuji-rubik-cube-solve-3,1,g2crsbwuji_dexmanip_rubik_cube_solve,dexmanip,G2 Wuji,3,0,0.0,0.0,612,22,,,
+g2crsbwuji-rubik-cube-solve-4,1,g2crsbwuji_dexmanip_rubik_cube_solve,dexmanip,G2 Wuji,4,0,0.6667,0.0,767,33,,,
+g2crsbwuji-rubik-cube-solve-5,1,g2crsbwuji_dexmanip_rubik_cube_solve,dexmanip,G2 Wuji,5,0,0.3333,0.0,926,23,,,
+g2crsbwuji-rubik-cube-solve-6,2,g2crsbwuji_dexmanip_rubik_cube_solve,dexmanip,G2 Wuji,6,0,0.0,0.0,126,6,,,
+g2crsbwuji-rubik-cube-solve-7,2,g2crsbwuji_dexmanip_rubik_cube_solve,dexmanip,G2 Wuji,7,0,0.0,0.0,391,10,,,
+g2crsbwuji-rubik-cube-solve-8,2,g2crsbwuji_dexmanip_rubik_cube_solve,dexmanip,G2 Wuji,8,1,1.0,0.5,519,24,,,
+g2crsbwuji-rubik-cube-solve-9,2,g2crsbwuji_dexmanip_rubik_cube_solve,dexmanip,G2 Wuji,9,0,0.3333,0.16,197,12,,,
+g2crsbwuji-rubik-cube-solve-10,2,g2crsbwuji_dexmanip_rubik_cube_solve,dexmanip,G2 Wuji,10,1,0.6667,0.5866666666666667,429,23,,,
+g2crsbwuji-stack-bowls-1,1,g2crsbwuji_dexmanip_stack_bowls,dexmanip,G2 Wuji,1,1,1.0,1.0,1058,21,,,
+g2crsbwuji-stack-bowls-2,1,g2crsbwuji_dexmanip_stack_bowls,dexmanip,G2 Wuji,2,1,1.0,1.0,1703,28,30,8480,https://echo-nn.github.io/PRIORA/robocoliseum/#g2crsbwuji-stack-bowls-2
+g2crsbwuji-stack-bowls-3,1,g2crsbwuji_dexmanip_stack_bowls,dexmanip,G2 Wuji,3,1,1.0,1.0,781,18,30,4467,https://echo-nn.github.io/PRIORA/robocoliseum/#g2crsbwuji-stack-bowls-3
+g2crsbwuji-stack-bowls-4,1,g2crsbwuji_dexmanip_stack_bowls,dexmanip,G2 Wuji,4,0,0.0,0.0,670,10,30,3423,https://echo-nn.github.io/PRIORA/robocoliseum/#g2crsbwuji-stack-bowls-4
+g2crsbwuji-stack-bowls-5,1,g2crsbwuji_dexmanip_stack_bowls,dexmanip,G2 Wuji,5,1,1.0,1.0,976,17,30,3488,https://echo-nn.github.io/PRIORA/robocoliseum/#g2crsbwuji-stack-bowls-5
+g2crsbwuji-stack-bowls-6,2,g2crsbwuji_dexmanip_stack_bowls,dexmanip,G2 Wuji,6,1,1.0,1.0,1095,24,30,8460,https://echo-nn.github.io/PRIORA/robocoliseum/#g2crsbwuji-stack-bowls-6
+g2crsbwuji-take-the-book-1,1,g2crsbwuji_dexmanip_take_the_book,dexmanip,G2 Wuji,1,0,0.0,0.0,421,10,,,
+g2crsbwuji-take-the-book-2,1,g2crsbwuji_dexmanip_take_the_book,dexmanip,G2 Wuji,2,0,0.0,0.0,405,14,30,4498,https://echo-nn.github.io/PRIORA/robocoliseum/#g2crsbwuji-take-the-book-2
+g2crsbwuji-take-the-book-3,1,g2crsbwuji_dexmanip_take_the_book,dexmanip,G2 Wuji,3,0,0.0,0.0,584,17,30,3892,https://echo-nn.github.io/PRIORA/robocoliseum/#g2crsbwuji-take-the-book-3
+g2crsbwuji-take-the-book-4,1,g2crsbwuji_dexmanip_take_the_book,dexmanip,G2 Wuji,4,0,0.0,0.0,400,9,30,2234,https://echo-nn.github.io/PRIORA/robocoliseum/#g2crsbwuji-take-the-book-4
+g2crsbwuji-take-the-book-5,1,g2crsbwuji_dexmanip_take_the_book,dexmanip,G2 Wuji,5,0,0.0,0.0,162,4,30,1352,https://echo-nn.github.io/PRIORA/robocoliseum/#g2crsbwuji-take-the-book-5
+g2crsbwuji-take-the-book-6,2,g2crsbwuji_dexmanip_take_the_book,dexmanip,G2 Wuji,6,0,0.5,0.32,542,19,30,4790,https://echo-nn.github.io/PRIORA/robocoliseum/#g2crsbwuji-take-the-book-6
+g2crsbwuji-take-the-scissors-1,1,g2crsbwuji_dexmanip_take_the_scissors,dexmanip,G2 Wuji,1,0,0.6667,0.4,662,16,,,
+g2crsbwuji-take-the-scissors-2,1,g2crsbwuji_dexmanip_take_the_scissors,dexmanip,G2 Wuji,2,0,0.3333,0.08,685,17,30,7759,https://echo-nn.github.io/PRIORA/robocoliseum/#g2crsbwuji-take-the-scissors-2
+g2crsbwuji-take-the-scissors-3,1,g2crsbwuji_dexmanip_take_the_scissors,dexmanip,G2 Wuji,3,0,0.3333,0.08,457,16,30,5834,https://echo-nn.github.io/PRIORA/robocoliseum/#g2crsbwuji-take-the-scissors-3
+g2crsbwuji-take-the-scissors-4,1,g2crsbwuji_dexmanip_take_the_scissors,dexmanip,G2 Wuji,4,0,0.3333,0.08,844,18,30,6075,https://echo-nn.github.io/PRIORA/robocoliseum/#g2crsbwuji-take-the-scissors-4
+g2crsbwuji-take-the-scissors-5,1,g2crsbwuji_dexmanip_take_the_scissors,dexmanip,G2 Wuji,5,0,0.3333,0.08,864,25,30,8025,https://echo-nn.github.io/PRIORA/robocoliseum/#g2crsbwuji-take-the-scissors-5
+g2crsbwuji-take-the-scissors-6,2,g2crsbwuji_dexmanip_take_the_scissors,dexmanip,G2 Wuji,6,0,0.3333,0.08,796,17,30,16455,https://echo-nn.github.io/PRIORA/robocoliseum/#g2crsbwuji-take-the-scissors-6
+g2crsbwuji-wok-flip-1,1,g2crsbwuji_dexmanip_wok_flip,dexmanip,G2 Wuji,1,0,0.5,0.24,349,14,30,221,https://echo-nn.github.io/PRIORA/robocoliseum/#g2crsbwuji-wok-flip-1
+g2crsbwuji-wok-flip-2,1,g2crsbwuji_dexmanip_wok_flip,dexmanip,G2 Wuji,2,0,0.5,0.24,251,13,30,172,https://echo-nn.github.io/PRIORA/robocoliseum/#g2crsbwuji-wok-flip-2
+g2crsbwuji-wok-flip-3,1,g2crsbwuji_dexmanip_wok_flip,dexmanip,G2 Wuji,3,0,0.0,0.0,456,18,30,273,https://echo-nn.github.io/PRIORA/robocoliseum/#g2crsbwuji-wok-flip-3
+g2crsbwuji-wok-flip-4,1,g2crsbwuji_dexmanip_wok_flip,dexmanip,G2 Wuji,4,0,0.0,0.0,243,12,30,167,https://echo-nn.github.io/PRIORA/robocoliseum/#g2crsbwuji-wok-flip-4
+g2crsbwuji-wok-flip-5,1,g2crsbwuji_dexmanip_wok_flip,dexmanip,G2 Wuji,5,0,0.0,0.0,254,11,30,172,https://echo-nn.github.io/PRIORA/robocoliseum/#g2crsbwuji-wok-flip-5
+g2op-hang-cups-on-cup-tree-1,1,g2op_crsemb_hang_cups_on_cup_tree,crsemb,G2 OmniPicker,1,0,0.5,0.16,292,10,,,
+g2op-hang-cups-on-cup-tree-2,1,g2op_crsemb_hang_cups_on_cup_tree,crsemb,G2 OmniPicker,2,0,0.5,0.16,985,44,30,14882,https://echo-nn.github.io/PRIORA/robocoliseum/#g2op-hang-cups-on-cup-tree-2
+g2op-hang-cups-on-cup-tree-3,1,g2op_crsemb_hang_cups_on_cup_tree,crsemb,G2 OmniPicker,3,0,0.5,0.16,1027,31,30,9202,https://echo-nn.github.io/PRIORA/robocoliseum/#g2op-hang-cups-on-cup-tree-3
+g2op-hang-cups-on-cup-tree-4,1,g2op_crsemb_hang_cups_on_cup_tree,crsemb,G2 OmniPicker,4,0,0.5,0.16,652,12,30,8627,https://echo-nn.github.io/PRIORA/robocoliseum/#g2op-hang-cups-on-cup-tree-4
+g2op-hang-cups-on-cup-tree-5,1,g2op_crsemb_hang_cups_on_cup_tree,crsemb,G2 OmniPicker,5,0,0.5,0.16,396,13,30,8327,https://echo-nn.github.io/PRIORA/robocoliseum/#g2op-hang-cups-on-cup-tree-5
+g2op-hang-cups-on-cup-tree-6,2,g2op_crsemb_hang_cups_on_cup_tree,crsemb,G2 OmniPicker,6,0,0.5,0.16,817,21,30,11868,https://echo-nn.github.io/PRIORA/robocoliseum/#g2op-hang-cups-on-cup-tree-6
+g2op-keyboard-keycap-swap-1,1,g2op_crsemb_keyboard_keycap_swap,crsemb,G2 OmniPicker,1,0,0.3333,0.08,1264,29,,,
+g2op-keyboard-keycap-swap-2,1,g2op_crsemb_keyboard_keycap_swap,crsemb,G2 OmniPicker,2,0,0.3333,0.08,1167,20,30,10729,https://echo-nn.github.io/PRIORA/robocoliseum/#g2op-keyboard-keycap-swap-2
+g2op-keyboard-keycap-swap-3,1,g2op_crsemb_keyboard_keycap_swap,crsemb,G2 OmniPicker,3,0,0.3333,0.08,1206,26,30,6911,https://echo-nn.github.io/PRIORA/robocoliseum/#g2op-keyboard-keycap-swap-3
+g2op-keyboard-keycap-swap-4,1,g2op_crsemb_keyboard_keycap_swap,crsemb,G2 OmniPicker,4,0,0.3333,0.08,917,41,30,20660,https://echo-nn.github.io/PRIORA/robocoliseum/#g2op-keyboard-keycap-swap-4
+g2op-keyboard-keycap-swap-5,1,g2op_crsemb_keyboard_keycap_swap,crsemb,G2 OmniPicker,5,0,0.3333,0.08,1078,30,30,17693,https://echo-nn.github.io/PRIORA/robocoliseum/#g2op-keyboard-keycap-swap-5
+g2op-keyboard-keycap-swap-6,2,g2op_crsemb_keyboard_keycap_swap,crsemb,G2 OmniPicker,6,0,0.3333,0.08,1160,21,30,9588,https://echo-nn.github.io/PRIORA/robocoliseum/#g2op-keyboard-keycap-swap-6
+g2op-open-short-trash-can-and-throw-garbage-1,1,g2op_crsemb_open_short_trash_can_and_throw_garbage,crsemb,G2 OmniPicker,1,1,1.0,1.0,382,10,,,
+g2op-open-short-trash-can-and-throw-garbage-2,1,g2op_crsemb_open_short_trash_can_and_throw_garbage,crsemb,G2 OmniPicker,2,1,1.0,1.0,483,8,30,12648,https://echo-nn.github.io/PRIORA/robocoliseum/#g2op-open-short-trash-can-and-throw-garbage-2
+g2op-open-short-trash-can-and-throw-garbage-3,1,g2op_crsemb_open_short_trash_can_and_throw_garbage,crsemb,G2 OmniPicker,3,1,1.0,1.0,544,13,30,4958,https://echo-nn.github.io/PRIORA/robocoliseum/#g2op-open-short-trash-can-and-throw-garbage-3
+g2op-open-short-trash-can-and-throw-garbage-4,1,g2op_crsemb_open_short_trash_can_and_throw_garbage,crsemb,G2 OmniPicker,4,1,1.0,1.0,298,6,30,3363,https://echo-nn.github.io/PRIORA/robocoliseum/#g2op-open-short-trash-can-and-throw-garbage-4
+g2op-open-short-trash-can-and-throw-garbage-5,1,g2op_crsemb_open_short_trash_can_and_throw_garbage,crsemb,G2 OmniPicker,5,1,1.0,1.0,342,8,30,5273,https://echo-nn.github.io/PRIORA/robocoliseum/#g2op-open-short-trash-can-and-throw-garbage-5
+g2op-open-short-trash-can-and-throw-garbage-6,2,g2op_crsemb_open_short_trash_can_and_throw_garbage,crsemb,G2 OmniPicker,6,0,0.6667,0.32,346,14,30,9827,https://echo-nn.github.io/PRIORA/robocoliseum/#g2op-open-short-trash-can-and-throw-garbage-6
+g2op-pour-50ml-into-graduated-cylinder-1,1,g2op_crsemb_pour_50ml_into_graduated_cylinder,crsemb,G2 OmniPicker,1,1,1.0,1.0,2267,47,,,
+g2op-pour-50ml-into-graduated-cylinder-2,1,g2op_crsemb_pour_50ml_into_graduated_cylinder,crsemb,G2 OmniPicker,2,0,0.5,0.16,1393,40,30,527,https://echo-nn.github.io/PRIORA/robocoliseum/#g2op-pour-50ml-into-graduated-cylinder-2
+g2op-pour-50ml-into-graduated-cylinder-3,1,g2op_crsemb_pour_50ml_into_graduated_cylinder,crsemb,G2 OmniPicker,3,0,0.5,0.16,1190,39,30,508,https://echo-nn.github.io/PRIORA/robocoliseum/#g2op-pour-50ml-into-graduated-cylinder-3
+g2op-pour-50ml-into-graduated-cylinder-4,1,g2op_crsemb_pour_50ml_into_graduated_cylinder,crsemb,G2 OmniPicker,4,0,0.5,0.16,1214,40,30,479,https://echo-nn.github.io/PRIORA/robocoliseum/#g2op-pour-50ml-into-graduated-cylinder-4
+g2op-pour-50ml-into-graduated-cylinder-5,1,g2op_crsemb_pour_50ml_into_graduated_cylinder,crsemb,G2 OmniPicker,5,0,0.5,0.16,1841,49,30,781,https://echo-nn.github.io/PRIORA/robocoliseum/#g2op-pour-50ml-into-graduated-cylinder-5
+g2op-scrape-chicken-bone-into-bin-1,1,g2op_crsemb_scrape_chicken_bone_into_bin,crsemb,G2 OmniPicker,1,1,1.0,1.0,603,18,,,
+g2op-scrape-chicken-bone-into-bin-2,1,g2op_crsemb_scrape_chicken_bone_into_bin,crsemb,G2 OmniPicker,2,1,1.0,1.0,776,16,30,3905,https://echo-nn.github.io/PRIORA/robocoliseum/#g2op-scrape-chicken-bone-into-bin-2
+g2op-scrape-chicken-bone-into-bin-3,1,g2op_crsemb_scrape_chicken_bone_into_bin,crsemb,G2 OmniPicker,3,0,0.5,0.24,1094,30,30,5508,https://echo-nn.github.io/PRIORA/robocoliseum/#g2op-scrape-chicken-bone-into-bin-3
+g2op-scrape-chicken-bone-into-bin-4,1,g2op_crsemb_scrape_chicken_bone_into_bin,crsemb,G2 OmniPicker,4,1,1.0,1.0,683,18,30,9372,https://echo-nn.github.io/PRIORA/robocoliseum/#g2op-scrape-chicken-bone-into-bin-4
+g2op-scrape-chicken-bone-into-bin-5,1,g2op_crsemb_scrape_chicken_bone_into_bin,crsemb,G2 OmniPicker,5,1,1.0,1.0,950,16,30,4998,https://echo-nn.github.io/PRIORA/robocoliseum/#g2op-scrape-chicken-bone-into-bin-5
+g2op-scrape-chicken-bone-into-bin-6,2,g2op_crsemb_scrape_chicken_bone_into_bin,crsemb,G2 OmniPicker,6,1,1.0,1.0,546,17,30,7474,https://echo-nn.github.io/PRIORA/robocoliseum/#g2op-scrape-chicken-bone-into-bin-6
+g2op-write-uppercase-letter-with-pen-1,1,g2op_crsemb_write_uppercase_letter_with_pen,crsemb,G2 OmniPicker,1,0,0.5,0.16,1471,32,,,
+g2op-write-uppercase-letter-with-pen-2,1,g2op_crsemb_write_uppercase_letter_with_pen,crsemb,G2 OmniPicker,2,0,0.5,0.16,1061,26,30,14321,https://echo-nn.github.io/PRIORA/robocoliseum/#g2op-write-uppercase-letter-with-pen-2
+g2op-write-uppercase-letter-with-pen-3,1,g2op_crsemb_write_uppercase_letter_with_pen,crsemb,G2 OmniPicker,3,0,0.5,0.16,1050,33,30,19479,https://echo-nn.github.io/PRIORA/robocoliseum/#g2op-write-uppercase-letter-with-pen-3
+g2op-write-uppercase-letter-with-pen-4,1,g2op_crsemb_write_uppercase_letter_with_pen,crsemb,G2 OmniPicker,4,1,1.0,1.0,650,17,30,30007,https://echo-nn.github.io/PRIORA/robocoliseum/#g2op-write-uppercase-letter-with-pen-4
+g2op-write-uppercase-letter-with-pen-5,1,g2op_crsemb_write_uppercase_letter_with_pen,crsemb,G2 OmniPicker,5,1,1.0,1.0,578,13,30,8522,https://echo-nn.github.io/PRIORA/robocoliseum/#g2op-write-uppercase-letter-with-pen-5
+g2op-write-uppercase-letter-with-pen-6,2,g2op_crsemb_write_uppercase_letter_with_pen,crsemb,G2 OmniPicker,6,0,0.5,0.16,1170,31,30,29992,https://echo-nn.github.io/PRIORA/robocoliseum/#g2op-write-uppercase-letter-with-pen-6

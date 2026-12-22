@@ -4,45 +4,61 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#ffffff">
-  <title>RoboColiseum II · PRIORA Replays</title>
-  <meta name="description" content="Explore robot control experiments on RoboColiseum II. Compare attempts and inspect the head and wrist views from each episode.">
-  <meta property="og:image" content="https://echo-nn.github.io/PRIORA/robocoliseum/media/g2crsbwuji-stack-bowls-1.jpg">
+  <title>RoboColiseum II · PRIORA Results and Replays</title>
+  <meta name="description" content="GPT-6.3 Astra on RoboColiseum II. Compare two development batches across 50 tasks and watch continuous 30 fps recordings.">
+  <meta property="og:image" content="https://echo-nn.github.io/PRIORA/robocoliseum/media/g2crsbwuji-stack-bowls-3.jpg">
   <link rel="icon" href="../assets/mark.svg" type="image/svg+xml">
   <link rel="preload" href="../assets/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="gallery.css?v=2">
-  <script defer src="gallery.js?v=2"></script>
+  <link rel="stylesheet" href="gallery.css?v=rc30-1">
+  <script defer src="gallery.js?v=rc30-1"></script>
 </head>
 <body>
   <header><nav class="wrap" aria-label="Project">
     <a class="brand" href="../"><img src="../assets/mark.svg" alt="" width="30" height="30">PRIORA</a>
-    <a href="../#gallery">RoboDojo</a>
+    <a href="../#results">RoboDojo</a>
     <a href="./" aria-current="page">RoboColiseum II</a>
     <a class="source" href="https://github.com/EchO-NN/PRIORA/tree/main/website/robocoliseum">GitHub ↗</a>
   </nav></header>
   <main class="wrap">
     <div class="heading">
-      <div><h1>RoboColiseum II</h1><p>GPT-6.3 Astra controls the robot directly, without a learned action policy.</p></div>
-      <a class="stamp" href="#notes">Development snapshot <span>22 Dec 2026</span></a>
+      <div><h1>RoboColiseum II</h1>
+        <p>GPT-6.3 Astra controls the robot directly without WALL. <a href="../#results">View RoboDojo separately ↗</a></p>
+      </div>
+      <a class="stamp" href="#notes">Development snapshot <span id="stamp"></span></a>
     </div>
-    <div id="filters" aria-label="Task category" role="group"></div>
-    <p id="loading" role="status">Loading replays…</p>
-    <noscript><p><a href="https://github.com/EchO-NN/PRIORA/tree/main/website/robocoliseum/media">Browse the recordings on GitHub</a></p></noscript>
+    <p id="loading" role="status">Loading results…</p>
+    <noscript><p><a href="results.csv">Download all scored episodes</a></p></noscript>
+    <section id="summary" hidden aria-labelledby="result-heading">
+      <div class="section-head">
+        <h2 id="result-heading">Benchmark results</h2>
+        <div class="tabs" role="group" id="batches" aria-label="Evaluation batch">
+          <button data-batch="0" aria-pressed="true">Combined</button>
+          <button data-batch="1" aria-pressed="false">Batch 1</button>
+          <button data-batch="2" aria-pressed="false">Batch 2</button>
+        </div>
+      </div>
+      <div id="metrics" aria-live="polite"></div>
+      <div class="scroll">
+        <table id="dimensions">
+          <thead><tr><th>Dimension</th><th>Scored</th><th>Success</th><th>Stage mean</th><th>Weighted</th><th>Replays</th></tr></thead>
+          <tbody></tbody><tfoot></tfoot>
+        </table>
+      </div>
+      <div class="caption"><span>Each dimension has equal weight. Pending runs and scoring errors are excluded.</span>
+        <a href="#tasks">Compare tasks ↓</a><a href="results.csv" download>All results CSV ↓</a>
+      </div>
+    </section>
+    <div class="section-head replay-title"><h2>Episode replays</h2><span class="tag">30 fps · Native capture</span></div>
+    <div id="filters" aria-label="Replay category" role="group"></div>
     <div class="layout" id="gallery" hidden>
       <section aria-label="Selected replay" id="watch">
         <div class="topline"><div><span id="robot"></span><span id="episode"></span></div><span id="badge"></span></div>
         <h2 id="title"></h2>
-        <div class="views" id="views" role="group" aria-label="Camera view">
-          <button id="observer" data-mode="observer" hidden>Observer · 30 fps</button>
-          <button data-mode="main" aria-pressed="true">Main</button>
-          <button data-mode="left" aria-pressed="false">Left wrist</button>
-          <button data-mode="right" aria-pressed="false">Right wrist</button>
-          <button data-mode="all" aria-pressed="false">All views</button>
-        </div>
         <div id="player">
-          <div class="screen" id="screen" data-mode="main">
+          <div class="screen" id="screen">
             <video id="video" playsinline muted preload="metadata" aria-label="Silent simulation replay"></video>
             <button id="overlay" aria-label="Play"><svg viewBox="0 0 48 48"><path d="M16 10v28l22-14z" fill="currentColor"/></svg></button>
-            <span id="held" hidden>Wrist views held</span>
+
           </div>
           <div class="controls">
             <button id="play" aria-label="Play" title="Play or pause"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M6 3v18l15-9z"/></svg></button>
@@ -62,14 +78,14 @@
           <a id="download" download>MP4 ↓</a>
         </div>
         <div class="info">
-          <label class="choice">Attempt<select id="attempt"></select></label>
+          <div>Control steps<strong id="steps"></strong></div>
           <div>Stage mean<strong id="stage"></strong></div>
           <div>Budget-weighted<strong id="weighted"></strong></div>
         </div>
         <p id="prompt"></p>
-        <p id="setup"></p>
+
         <p id="revision" hidden>This task uses the upstream configuration update. <a href="#notes">Read the notes</a></p>
-        <p id="sampling"></p>
+
       </section>
       <section class="library" aria-label="Browse episodes">
         <div class="pick">
@@ -77,18 +93,33 @@
           <input type="search" placeholder="Search tasks or robots" id="query" aria-label="Search tasks or robots">
           <div class="row">
             <select id="platform" aria-label="Robot"><option value="">All robots</option></select>
-            <select id="outcome" aria-label="Latest outcome"><option value="">All outcomes</option><option value="true">Success</option><option value="false">Failure</option></select>
+            <select id="outcome" aria-label="Episode outcome"><option value="">All outcomes</option><option value="true">Success</option><option value="false">Failure</option></select>
           </div>
         </div>
         <div id="list"></div>
       </section>
     </div>
+    <section id="tasks" aria-labelledby="compare-title">
+      <div class="section-head"><h2 id="compare-title">Task comparison</h2>
+        <select id="task-group" aria-label="Comparison dimension"><option value="">All dimensions</option></select>
+      </div>
+      <p class="helper">Each row pairs the same task and robot across different layouts. Only scored episodes count. Select a play link to watch that task.</p>
+      <div class="scroll">
+        <table id="comparison">
+          <thead>
+            <tr><th rowspan="2" scope="col">Task and robot</th><th colspan="2">Batch 1</th><th colspan="2">Batch 2</th><th rowspan="2">Stage Δ</th><th rowspan="2">30 fps</th></tr>
+            <tr><th>Success</th><th>Stage</th><th>Success</th><th>Stage</th></tr>
+          </thead><tbody></tbody><tfoot></tfoot>
+        </table>
+      </div>
+      <p class="helper" id="paired"></p>
+    </section>
     <section id="notes">
-      <h2>Reading the replays</h2>
+      <h2>How to read these results</h2>
       <div class="columns">
-        <div><h3>Recorded observations</h3><p>When available, Observer plays the simulator’s continuous recording. Main and wrist views play saved observations at two samples per second. The spacing between observations varies. During extra 1 Hz main-camera samples, the wrist panels hold their most recent view.</p></div>
-        <div><h3>Attempts and scores</h3><p>Each episode opens on its latest scored attempt. Some failures were retried. Success requires the simulator’s end-to-end check. Stage mean averages partial credit across stages. The weighted score also uses task weights and the policy dispatch budget. Both scores use a 0–100 scale.</p></div>
-        <div><h3>Evaluation settings</h3><p>These are development runs with evolving controllers. Whiteboard cleaning and two-item trash collection use <a href="https://github.com/AgibotTech/genie_sim/tree/ae14ebbae2ddaef81ad304ae8ec702c56c105a95/source/geniesim_benchmark/src/geniesim_benchmark/benchmark/config/llm_task">upstream task revisions</a> on Genie Sim v3.6.0. These runs are separate from the paper’s RoboDojo results.</p></div>
+        <div><h3>Scoring</h3><p>Success uses the simulator’s end-to-end check. Stage mean averages partial credit across stages on a 0–100 scale. Weighted uses the simulator’s stage weights and policy dispatch budget. A high partial score can still accompany a failure.</p></div>
+        <div><h3>Video coverage</h3><p>Every replay uses a continuous main or observer recording at its native 30 fps. The player preserves pauses. Episodes with only sampled observations still count in the results. <a href="episodes.json">Download the manifest</a>.</p></div>
+        <div><h3>Development protocol</h3><p>Each batch targets five layouts per task. We use the latest completed attempt for each layout. Controller settings evolved across runs. Whiteboard cleaning and trash collection use <a href="https://github.com/AgibotTech/genie_sim/tree/ae14ebbae2ddaef81ad304ae8ec702c56c105a95/source/geniesim_benchmark/src/geniesim_benchmark/benchmark/config/llm_task">upstream revisions</a>. These local results are separate from the official leaderboard.</p></div>
       </div>
     </section>
   </main>
