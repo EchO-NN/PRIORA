@@ -1,9 +1,8 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const video = $('video');
-const state = {group:'', batch:0, active:null};
+const state = {batch:0, active:null};
 const outcome = a => a.success ? 'Success' : 'Failure';
-const norm = s => s.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
 const mean = (a,key) => a.length ? a.reduce((n,x) => n + Number(x[key]),0)/a.length : null;
 const score = n => n == null ? '—' : (n*100).toFixed(2);
 const pct = n => n == null ? '—' : score(n)+'%';
@@ -59,7 +58,7 @@ function comparison() {
     if (!tasks.has(row.task)) tasks.set(row.task,[]);
     tasks.get(row.task).push(row);
   }
-  const table=$('comparison');
+  const table=$('batch-comparison');
   const ordered=[...tasks.values()].sort(([a],[b])=>a.title.localeCompare(b.title)||a.robot.localeCompare(b.robot));
   const paired=ordered.filter(a=>a.some(x=>x.batch===1)&&a.some(x=>x.batch===2));
   function render(a,isTotal=false) {
@@ -94,8 +93,7 @@ function comparison() {
   table.tFoot.replaceChildren(...(paired.length?[render(paired.flat(),true)]:[]));
   $('paired').textContent='Success shows wins / scored episodes. The last row pools episodes across the '+paired.length+' tasks scored in both batches. Stage Δ is the change from Batch 1 to Batch 2.';
 }
-function groupRows(rows) {
-  const byTitle=$('grouping').value==='name';
+function groupRows(rows, byTitle) {
   const map=new Map();
   for(const x of rows) {
     const key=byTitle ? x.title : x.task;
@@ -105,18 +103,13 @@ function groupRows(rows) {
   return [...map.values()].sort(([a],[b])=>a.title.localeCompare(b.title)||a.robot.localeCompare(b.robot));
 }
 function clearFilters() {
-  $('grouping').value='task';
-  $('platform').value=$('outcome').value=$('query').value=state.group='';
+  $('grouping').value = 'task';
+  $('platform').value = $('outcome').value = '';
+  state.batch = 0;
+  summary();
 }
-function filters() {
-  for(const [key,title] of Object.entries({'':'All tasks',...state.groups})) {
-    const b=el('button',title);
-    b.dataset.group=key;
-    b.append(el('span'));
-    b.onclick=()=>{state.group=key;refresh();};
-    $('filters').append(b);
-    if(key) $('task-group').add(new Option(title,key));
-  }
+function filters(refresh) {
+  for (const [key,title] of Object.entries(state.groups)) $('task-group').add(new Option(title,key));
   $('task-group').onchange=comparison;
   for(const robot of [...new Set(state.all.map(x=>x.robot))].sort()) $('platform').add(new Option(robot,robot));
   $('more-filters').onclick = () => {
@@ -124,14 +117,14 @@ function filters() {
     options.hidden = !options.hidden;
     $('more-filters').setAttribute('aria-expanded', String(!options.hidden));
   };
-  $('query').oninput=$('platform').onchange=$('outcome').onchange=$('grouping').onchange=()=>refresh();
+  $('platform').onchange=$('outcome').onchange=$('grouping').onchange=()=>refresh();
   function changeBatch(batch) {
     state.batch=Number(batch);
     summary(); refresh();
   }
   for(const b of $('batches').children) b.onclick=()=>changeBatch(b.dataset.batch);
   $('series').onchange=()=>changeBatch($('series').value);
-  $('close-viewer').onclick=()=>$('watch').close();
+  $('close-watch').onclick=()=>$('watch').close();
   $('watch').addEventListener('click',e=>{
     if(e.target!==$('watch'))return;
     const box=e.target.getBoundingClientRect();
@@ -139,119 +132,73 @@ function filters() {
   });
   $('revision').querySelector('a').onclick=e=>{
     e.preventDefault();
-    state.returnHash='#notes';
     $('watch').close();
-    $('notes').scrollIntoView({block:'start'});
+    location.hash = 'notes';
   };
   $('watch').onclose=()=>{
     video.pause();video.removeAttribute('src');video.load();
-    $('player').classList.remove('large');
+    $('watch-player').classList.remove('large');
     document.documentElement.classList.remove('viewing');
-    history.replaceState(null,'',state.returnHash||'#gallery');
+    if (location.hash === '#' + state.active?.id) history.replaceState(null, '', state.returnHash);
     state.active=null;
   };
 }
-const perPage=12;
 function preview(rows) {
   return rows.find(x=>x.video && !x.video.dimPreview) || rows.find(x=>x.video) || rows[0];
 }
 function replaySource(clip) {
-  return clip.host === 'pages' ? 'media/' + clip.file
+  return clip.host === 'pages' ? 'robocoliseum/media/' + clip.file
     : 'https://raw.githubusercontent.com/EchO-NN/PRIORA/main/recordings/robocoliseum/' + clip.file;
 }
-function initPreviews() {
-  const demos = [
+function featuredReplays() {
+  return [
     'g2crsbwuji-stack-bowls-3',
     'arxone-write-uppercase-letter-with-pen-5',
     'g2crsb90d-insert-building-block-3',
   ].map(id => state.all.find(ep => ep.id === id))
     .filter(ep => ep?.video)
     .map(ep => ({
-      name: ep.title, poster: 'media/' + ep.id + '.jpg?v=cut2', video: replaySource(ep.video),
+      name: ep.title, poster: 'robocoliseum/media/' + ep.id + '.jpg?v=cut2', video: replaySource(ep.video),
       open: () => openTask(state.all.filter(row => row.task === ep.task), ep, '#benchmarks'),
     }));
-  window.initFeaturedReplays(demos, replayCount(state.all), $('watch'));
 }
-function taskCard(rows) {
-  const head=rows[0], clip=preview(rows);
-  const b=el('button',null,'task');
-  b.dataset.task=head.task;
-  const cover=el('span',null,'poster');
-  if(clip.video){
-    const img=el('img',null,'photo');
-    img.alt='';img.loading='lazy';img.src='media/'+clip.id+'.jpg?v=cut2';
-    cover.append(img,el('span',null,'play-icon'));
-  }else{
-    cover.append(el('span','Scores only','unrecorded'));
-  }
-  const n=replayCount(rows);
-  cover.append(el('span',n===1?'1 replay':n+' replays','episode-count'));
-  const footer=el('span',null,'task-body');
-  const about=el('span',null,'task-info');
-  const robots=new Set(rows.map(x=>x.robot));
-  const robot=robots.size===1?head.robot:robots.size+' robots';
-  about.append(el('strong',head.title,'task-name'),el('span',robot+' · '+state.groups[head.group],'dimension'));
-  const rate=el('span',null,'task-rate');
-  const all=state.scored.filter(x=>rows.some(y=>y.task===x.task));
-  rate.append(el('b',Number((mean(all,'success')*100).toFixed(2))+'%'),el('span','success'));
-  rate.title=won(all)+' of '+all.length+' scored episodes';
-  footer.append(about,rate);
-  b.append(cover,footer);
-  b.onclick=()=>openTask(rows);
-  return b;
-}
-function refresh(page=0) {
-  const count = [$('platform').value, $('outcome').value, $('grouping').value === 'name'].filter(Boolean).length;
+function galleryTasks(matches, filtered) {
+  const robot = filtered && $('platform').value;
+  const outcomeFilter = filtered && $('outcome').value;
+  const byTitle = filtered && $('grouping').value === 'name';
+  const count = [robot, outcomeFilter, byTitle].filter(Boolean).length;
   $('more-filters').querySelector('span').textContent = count || '';
   $('more-filters').classList.toggle('active', count > 0);
-  const words=norm($('query').value).split(' ');
-  const matches=state.scored.filter(x=>{
-    const text=norm([x.title,x.id,x.robot,state.groups[x.group],x.prompt].join(' '));
-    return (!$('platform').value||$('platform').value===x.robot) &&
-      (!$('outcome').value||(x.video && $('outcome').value===String(x.success))) &&
-      words.every(w=>text.includes(w));
-  });
-  for(const b of $('filters').children) {
-    b.setAttribute('aria-pressed',b.dataset.group===state.group);
-    b.querySelector('span').textContent=groupRows(matches.filter(x=>!b.dataset.group||x.group===b.dataset.group)).length;
-  }
-  const items=matches.filter(x=>!state.group||x.group===state.group);
-  const groups=groupRows(items);
-  const noun = $('grouping').value === 'name' ? 'task name' : 'task';
-  const n = replayCount(items);
-  $('count').textContent = groups.length + ' ' + noun + (groups.length === 1 ? '' : 's')
-    + ' · ' + n + (n === 1 ? ' replay' : ' replays');
-  const first=page*perPage;
-  $('list').replaceChildren(...groups.slice(first,first+perPage).map(taskCard));
-  const pager=$('gallery-pager');
-  pager.replaceChildren();
-  if(!groups.length){
-    const p=el('p','No tasks match your filters. ');
-    const reset=el('button','Clear filters');
-    reset.onclick=()=>{clearFilters();refresh();};
-    p.append(reset);$('list').append(p);
-  }
-  const pages=Math.ceil(groups.length/perPage);
-  if(pages<=1)return;
-  function add(label,to,current=false) {
-    const b=el('button',label);
-    b.disabled=to<0||to>=pages;
-    if(/^\d+$/.test(label))b.setAttribute('aria-label','Page '+label);
-    if(current)b.setAttribute('aria-current','page');
-    b.onclick=()=>{
-      refresh(to);
-      $('list').firstElementChild.focus({preventScroll:true});
-      $('gallery').scrollIntoView({block:'start'});
+  // The combined gallery always includes both batches, independently of
+  // the batch being inspected in the results table.
+  const scored = filtered ? state.scored : state.all;
+  const rows = scored.filter(x =>
+    (!robot || robot === x.robot) &&
+    (!outcomeFilter || (x.video && outcomeFilter === String(x.success))) &&
+    matches(x.title, x.id, x.robot, state.groups[x.group], x.prompt, 'RoboColiseum II')
+  );
+  return groupRows(rows, byTitle).map(group => {
+    const head = group[0], clip = preview(group);
+    const robots = new Set(group.map(x => x.robot));
+    const label = robots.size === 1 ? head.robot : robots.size + ' robots';
+    // Scored layouts without a recording also contribute to task success.
+    const tasks = new Set(group.map(x => x.task));
+    const all = scored.filter(x => tasks.has(x.task));
+    return {
+      name: head.title,
+      dimension: state.groups[head.group],
+      detail: label + ' · ' + state.groups[head.group],
+      count: replayCount(group),
+      poster: clip.video ? 'robocoliseum/media/' + clip.id + '.jpg?v=cut2' : null,
+      rate: mean(all, 'success') * 100,
+      rateLabel: won(all) + ' of ' + all.length + ' scored episodes',
+      open: () => openTask(group),
     };
-    pager.append(b);
-  }
-  add('Previous',page-1);
-  for(let i=0;i<pages;i++)add(String(i+1),i,i===page);
-  add('Next',page+1);
+  });
 }
 function openTask(rows,initial,returnHash) {
   const dialog=$('watch');
-  state.returnHash=returnHash || (initial?'#gallery':location.hash||'#gallery');
+  state.returnHash = returnHash || location.hash || '#gallery';
   state.family=rows;
   const x=initial||preview(rows);
   const robots=[...new Set(rows.map(y=>y.robot))].sort();
@@ -303,7 +250,7 @@ function select(x, link=true) {
   state.active=x;
   const clip=x.video;
   if (link) history.replaceState(null,'','#'+x.id);
-  $('robot').textContent=x.robot;
+  $('robot').textContent='RoboColiseum II · ' + x.robot;
   $('episode').textContent='Batch '+x.batch+' · Ep. '+x.number+' · '+state.groups[x.group];
   $('title').textContent=x.title;
   $('prompt').textContent=x.prompt;
@@ -329,7 +276,7 @@ function select(x, link=true) {
   $('download').href=src;
   $('seek').max=clip.frames-1;
   video.pause();
-  video.poster='media/'+x.id+'.jpg?v=cut2';
+  video.poster='robocoliseum/media/'+x.id+'.jpg?v=cut2';
   video.src=src;
   video.setAttribute('aria-label',x.robot+' · '+x.title+' · Episode '+x.number);
   video.load();
@@ -470,7 +417,7 @@ function controls() {
   video.onerror = showError;
   video.ontimeupdate = video.onseeked = () => draw();
   $('expand').onclick = async () => {
-    const p = $('player');
+    const p = $('watch-player');
     if (document.fullscreenElement) return document.exitFullscreen();
     if (!p.classList.contains('large') && p.requestFullscreen) {
       try { await p.requestFullscreen(); return; } catch {}
@@ -479,8 +426,8 @@ function controls() {
   };
   document.addEventListener('keydown', e => {
     if (!$('watch').open||!state.active?.video) return;
-    if (e.key === 'Escape' && $('player').classList.contains('large')) {
-      e.preventDefault();$('player').classList.remove('large');return;
+    if (e.key === 'Escape' && $('watch-player').classList.contains('large')) {
+      e.preventDefault();$('watch-player').classList.remove('large');return;
     }
     if (/INPUT|SELECT|BUTTON|A/.test(e.target.tagName) || e.altKey || e.ctrlKey || e.metaKey) return;
     if (e.key === 'ArrowRight') seek(current()+1);
@@ -490,28 +437,29 @@ function controls() {
     e.preventDefault();
   });
 }
-async function init() {
-  const response=await fetch('episodes.json?v=tasks3');
-  if(!response.ok) throw Error(response.status);
-  const catalog=await response.json();
-  state.all=catalog.episodes;
-  state.groups=catalog.groups;
-  state.batches=catalog.batches;
-  const id=location.hash.slice(1).split('~')[0];
-  controls(); filters(); summary(); comparison();
-  $('summary').hidden=$('gallery').hidden=false;
-  $('loading').hidden=true;
-  refresh();
-  initPreviews();
-  const ep=state.all.find(x=>x.id===id);
-  if(ep) openTask(state.all.filter(x=>x.task===ep.task),ep);
-  else if(['tasks','notes','summary','gallery','benchmarks'].includes(id)) {
-    await document.fonts.ready;
-    if(location.hash === '#' + id) $(id).scrollIntoView({block:'start',behavior:'instant'});
-  }
+function openEpisode(id) {
+  const ep = state.all.find(x => x.id === id.split('~')[0]);
+  if (!ep) return false;
+  openTask(state.all.filter(x => x.task === ep.task), ep, '#gallery-coliseum');
+  return true;
 }
-init().catch(error=>{
-  $('loading').hidden=false;
-  $('loading').textContent='Could not load the snapshot. Refresh this page to retry.';
-  console.error(error);
-});
+
+export async function initColiseum(refresh) {
+  const response = await fetch('robocoliseum/episodes.json?v=tasks3');
+  if (!response.ok) throw Error(response.status);
+  const catalog = await response.json();
+  state.all = catalog.episodes;
+  state.groups = catalog.groups;
+  state.batches = catalog.batches;
+  controls();
+  filters(refresh);
+  summary();
+  comparison();
+  return {
+    dimensions: Object.values(state.groups),
+    tasks: galleryTasks,
+    demos: featuredReplays(),
+    openEpisode,
+    reset: clearFilters,
+  };
+}

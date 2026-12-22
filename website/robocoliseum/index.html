@@ -1,169 +1,19 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#ffffff">
-  <title>RoboColiseum II · PRIORA Results and Replays</title>
-  <meta name="description" content="GPT-6.3 Astra on RoboColiseum II. Compare two development batches across 50 tasks and watch 30 fps action replays.">
-  <meta property="og:image" content="https://echo-nn.github.io/PRIORA/robocoliseum/media/g2crsbwuji-stack-bowls-3.jpg">
-  <link rel="icon" href="../assets/mark.svg" type="image/svg+xml">
-  <link rel="preload" href="../assets/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="gallery.css?v=unified1">
-  <script defer src="gallery.js?v=unified1"></script>
-  <link rel="stylesheet" href="../project.css?v=unified1">
-</head>
-<body>
-  <a class="skip" href="#gallery">Skip to episode gallery</a>
-  <div id="project" data-page="coliseum"></div>
-  <script src="../project.js?v=unified1"></script>
-  <main>
-    <p class="wrap" id="loading" role="status">Loading results…</p>
-    <noscript><p><a href="results.csv">Download all scored episodes</a></p></noscript>
-    <section class="band" id="gallery" hidden aria-labelledby="gallery-title">
-      <div class="wrap section">
-        <div class="gallery-head">
-          <div><h2 id="gallery-title">RoboColiseum II replays</h2><span class="gallery-count" id="count" aria-live="polite"></span></div>
-          <div class="toolbar">
-            <label class="search">
-              <svg class="icon" aria-hidden="true"><use href="#magnifier"/></svg>
-              <input type="search" placeholder="Search tasks" id="query" aria-label="Search tasks">
-            </label>
-            <label class="select"><select id="series" aria-label="Replay batch"><option value="0">Both batches</option><option value="1">Batch 1</option><option value="2">Batch 2</option></select><svg class="icon" aria-hidden="true"><use href="#down"/></svg></label>
-            <button id="more-filters" aria-controls="replay-options" aria-expanded="false">
-              <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg>
-              Filters<span></span>
-            </button>
-          </div>
-        </div>
-        <div id="replay-options" class="toolbar" hidden>
-          <label class="select"><select id="grouping" aria-label="Group by"><option value="task">By task</option><option value="name">Merge robot variants</option></select><svg class="icon" aria-hidden="true"><use href="#down"/></svg></label>
-          <label class="select"><select id="platform" aria-label="Robot"><option value="">All robots</option></select><svg class="icon" aria-hidden="true"><use href="#down"/></svg></label>
-          <label class="select"><select id="outcome" aria-label="Replay outcome"><option value="">All outcomes</option><option value="true">Successful replays</option><option value="false">Failed replays</option></select><svg class="icon" aria-hidden="true"><use href="#down"/></svg></label>
-        </div>
-        <p class="gallery-note" id="scope">30 fps · Execution only. Success rates include every scored episode in the selected batch, even when a recording is unavailable. <a href="#summary">View the results ↓</a></p>
-        <div class="filters" id="filters" aria-label="Task dimension" role="group"></div>
-        <div id="list" class="gallery-grid"></div>
-        <nav id="gallery-pager" class="pager" aria-label="Gallery pages"></nav>
-      </div>
-    </section>
-    <dialog id="watch" aria-labelledby="title">
-        <button id="close-viewer" aria-label="Close replay" autofocus>×</button>
-        <div class="topline"><div><span id="robot"></span><span id="episode"></span></div><span id="badge"></span></div>
-        <h2 id="title"></h2>
-        <div id="embodiments" class="tabs" role="group" aria-label="Robot variant"></div>
-        <div id="examples" role="group" aria-label="Episodes for this task"></div>
-        <div class="viewer">
-          <div id="no-capture">Only the score is available for this episode. No 30 fps recording was captured.</div>
-          <div class="footage">
-        <div id="player">
-          <div class="screen" id="screen">
-            <video id="video" playsinline muted preload="metadata" aria-label="Silent simulation replay"></video>
-            <button id="overlay" aria-label="Play"><svg viewBox="0 0 48 48"><path d="M16 10v28l22-14z" fill="currentColor"/></svg></button>
-
-          </div>
-          <div class="controls">
-            <button id="play" aria-label="Play" title="Play or pause"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M6 3v18l15-9z"/></svg></button>
-            <input type="range" id="seek" min="0" max="1" step="1" value="0" aria-label="Recorded frame">
-            <span id="frame"></span>
-            <select id="speed" aria-label="Playback speed">
-              <option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option>
-              <option value="1.5">1.5×</option><option value="2">2×</option><option value="4">4×</option>
-            </select>
-            <button id="expand" aria-label="Toggle fullscreen" title="Toggle fullscreen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5" stroke="currentColor" fill="none" stroke-width="2"/></svg></button>
-          </div>
-        </div>
-        <p id="error" role="alert" hidden></p>
-        <div class="tools">
-          <button id="back" aria-label="Previous frame">←</button><button id="forward" aria-label="Next frame">→</button>
-          <span id="sample"></span>
-          <a id="download" download>MP4 ↓</a>
-        </div>
-        <section id="process" aria-label="Action timeline">
-          <div class="trace-head">
-            <strong>Action timeline</strong><span id="block-count"></span>
-            <button id="prev-action" type="button" aria-label="Previous action" title="Previous action">‹</button>
-            <button id="next-action" type="button" aria-label="Next action" title="Next action">›</button>
-          </div>
-          <div class="strip-wrap">
-            <div id="strip" role="slider" tabindex="0" aria-label="Seek by action" aria-valuemin="1"></div>
-            <div id="playhead"></div><span id="hint" hidden></span>
-          </div>
-          <div id="legend"></div>
-        </section>
-          </div>
-          <aside class="inspector" aria-label="Episode details">
-          <h3>Instruction</h3>
-          <p id="prompt"></p>
-          <div class="info">
-          <div>Control steps<strong id="steps"></strong></div>
-          <div>Stage mean<strong id="stage"></strong></div>
-          <div>Budget-weighted<strong id="weighted"></strong></div>
-        </div>
-          <div class="action-head"><h3>Current action</h3><span id="step-index"></span></div>
-          <p id="now"></p><p id="mode"></p>
-          <div id="moves" role="group" aria-label="Jump to an action"></div>
-        <p id="revision" hidden>This task uses the upstream configuration update. <a href="#notes">Read the notes</a></p>
-
-          </aside>
-        </div>
-    </dialog>
-    <section class="wrap section" id="summary" hidden aria-labelledby="result-heading">
-      <div class="section-head section-heading">
-        <div>
-          <h2 id="result-heading">RoboColiseum II results</h2>
-          <a class="stamp" href="#notes">Development snapshot · <span id="stamp"></span></a>
-        </div>
-        <div class="tabs scope-options" role="group" id="batches" aria-label="Evaluation batch">
-          <button data-batch="0" aria-pressed="true">Combined</button>
-          <button data-batch="1" aria-pressed="false">Batch 1</button>
-          <button data-batch="2" aria-pressed="false">Batch 2</button>
-        </div>
-      </div>
-      <div id="metrics" aria-live="polite"></div>
-      <div class="scroll">
-        <table id="dimensions">
-          <thead><tr><th>Dimension</th><th>Scored</th><th>Success</th><th>Stage mean</th><th>Weighted</th><th>Replays</th></tr></thead>
-          <tbody></tbody><tfoot></tfoot>
-        </table>
-      </div>
-      <div class="caption"><span>Each dimension has equal weight. Pending runs and scoring errors are excluded.</span>
-        <a href="#tasks">Compare tasks ↓</a><a href="results.csv" download>All results CSV ↓</a>
-      </div>
-    </section>
-    <section class="wrap section" id="tasks" aria-labelledby="compare-title">
-      <div class="section-head"><h2 id="compare-title">Task comparison</h2>
-        <select id="task-group" aria-label="Comparison dimension"><option value="">All dimensions</option></select>
-      </div>
-      <p class="helper">Each row pairs the same task and robot across different layouts. Only scored episodes count. Select a play link to watch that task.</p>
-      <div class="scroll">
-        <table id="comparison">
-          <thead>
-            <tr><th rowspan="2" scope="col">Task and robot</th><th colspan="2">Batch 1</th><th colspan="2">Batch 2</th><th rowspan="2">Stage Δ</th><th rowspan="2">30 fps</th></tr>
-            <tr><th>Success</th><th>Stage</th><th>Success</th><th>Stage</th></tr>
-          </thead><tbody></tbody><tfoot></tfoot>
-        </table>
-      </div>
-      <p class="helper" id="paired"></p>
-    </section>
-    <section class="wrap" id="notes">
-      <h2>How to read these results</h2>
-      <div class="columns">
-        <div><h3>Scoring</h3><p>Success uses the simulator’s end-to-end check. Stage mean averages partial credit across stages on a 0–100 scale. Weighted uses the simulator’s stage weights and policy dispatch budget. A high partial score can still accompany a failure.</p></div>
-        <div><h3>Video coverage</h3><p>Replays show recorded action intervals at 30 fps. We aligned main-camera recordings with decision observations and removed inference waits. Original caption pixels are reconstructed from nearby observations and surrounding pixels. Observer clips already contain only execution. Timeline colors indicate recorded commands. Cut boundaries and the cursor within a command are approximate. Episodes with only sampled observations still count in the results. <a href="episodes.json">Download the manifest</a>.</p></div>
-        <div><h3>Development protocol</h3><p>Each batch targets five layouts per task. We use the latest completed attempt for each layout. Controller settings evolved across runs. Whiteboard cleaning and trash collection use <a href="https://github.com/AgibotTech/genie_sim/tree/ae14ebbae2ddaef81ad304ae8ec702c56c105a95/source/geniesim_benchmark/src/geniesim_benchmark/benchmark/config/llm_task">upstream revisions</a>. These local results are separate from the official leaderboard.</p></div>
-      </div>
-    </section>
-  </main>
-  <footer>
-    <div class="wrap">
-      <a class="brand" href="#overview"><img src="../assets/mark.svg" width="30" height="30" alt="">PRIORA</a>
-      <div>
-        <a href="https://arxiv.org/abs/2612.22936">arXiv</a>
-        <a href="../assets/priora.bib" download>BibTeX</a>
-        <a href="https://github.com/EchO-NN/PRIORA">Repository</a>
-        <a href="#notes">Evaluation notes</a>
-      </div>
-    </div>
-  </footer>
-</body></html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>RoboColiseum II · PRIORA</title>
+    <link rel="canonical" href="https://echo-nn.github.io/PRIORA/" />
+    <script>
+      // Keep links to earlier results, gallery views and individual episodes working.
+      const hash = location.hash;
+      const target = !hash || hash === '#gallery' ? '#gallery-coliseum' : hash;
+      location.replace('../' + location.search + target);
+    </script>
+  </head>
+  <body>
+    <a href="../#gallery-coliseum">RoboColiseum II replays on PRIORA</a>
+    <a href="results.csv" download>Download all scored episodes</a>
+  </body>
+</html>
