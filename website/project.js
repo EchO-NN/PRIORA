@@ -1,194 +1,346 @@
-// Shared project header, benchmark navigation and featured replays.
-(() => {
-  const root = document.getElementById('project');
-  const coliseum = root.dataset.page === 'coliseum';
-  const base = coliseum ? '../' : './';
-  const figure = base + 'assets/priora-pipeline.';
-  const repo = 'https://github.com/EchO-NN/PRIORA';
-  const panels = [
-    {
-      name: 'RoboDojo', path: base, tasks: 42, dimensions: 5,
-      results: 'results', more: 'heatmap', label: 'Heatmap',
-      description: 'WALL proposes a two-arm motion. GPT reviews the trajectory and can accept part of it, edit it or write new waypoints.',
-    },
-    {
-      name: 'RoboColiseum II', path: base + 'robocoliseum/', tasks: 50, dimensions: 4,
-      results: 'summary', more: 'tasks', label: 'Tasks',
-      description: 'GPT-6.3 Astra writes commands directly for the arms, hands and mobile base.',
-    },
-  ];
-  const current = panels[Number(coliseum)];
-  const icon = name => `<svg class="icon" aria-hidden="true"><use href="#${name}"/></svg>`;
+// One page owns navigation, featured replays and the searchable library.
+// Each archive provides its own task groups, player and evaluation protocol.
+import { initDojo } from './app.js?v=shared2';
+import { initColiseum } from './robocoliseum/gallery.js?v=shared2';
 
-  root.innerHTML = `
-    <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-      <symbol id="github" viewBox="0 0 24 24">
-        <path fill="currentColor" stroke="none" d="M12 .7a11.6 11.6 0 0 0-3.66 22.61c.58.1.79-.25.79-.56v-2.18c-3.23.7-3.91-1.37-3.91-1.37-.53-1.34-1.29-1.7-1.29-1.7-1.06-.72.08-.7.08-.7 1.17.08 1.78 1.2 1.78 1.2 1.04 1.78 2.72 1.26 3.39.96.11-.75.41-1.27.74-1.56-2.57-.29-5.28-1.29-5.28-5.74 0-1.27.45-2.3 1.2-3.11-.12-.3-.52-1.48.11-3.07 0 0 .98-.31 3.19 1.19a11 11 0 0 1 5.81 0c2.21-1.5 3.19-1.19 3.19-1.19.63 1.59.23 2.77.11 3.07.74.81 1.19 1.84 1.19 3.11 0 4.46-2.71 5.44-5.29 5.73.42.36.79 1.07.79 2.16v3.2c0 .31.21.67.8.56A11.6 11.6 0 0 0 12 .7Z"/>
-      </symbol>
-      <symbol id="pr-play" viewBox="0 0 24 24"><path d="M6 4.8a1 1 0 0 1 1.5-.86l12 7.2a1 1 0 0 1 0 1.72l-12 7.2a1 1 0 0 1-1.5-.86Z" fill="currentColor" stroke="none"/></symbol>
-      <symbol id="pr-pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4"/></symbol>
-      <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
-      <symbol id="paper" viewBox="0 0 24 24"><path d="M14 2.5H5a1 1 0 0 0-1 1v17a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-12Zm0 0v6h6M8 12h8M8 16h6"/></symbol>
-      <symbol id="book" viewBox="0 0 24 24"><path d="M12 6c-3-2-6-2-10-1v14c4-1 7-1 10 1 3-2 6-2 10-1V5c-4-1-7-1-10 1Zm0 0v14"/></symbol>
-      <symbol id="magnifier" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></symbol>
-      <symbol id="pr-expand" viewBox="0 0 24 24"><path d="M14 4h6v6m-6 0 6-6M4 14v6h6m-6 0 6-6"/></symbol>
-      <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
-      <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
-      <symbol id="diagram" viewBox="0 0 24 24">
-        <rect x="8" y="3" width="8" height="6" rx="1.5"/><path d="M12 9v4m-7 2v-2h14v2"/>
-        <rect x="2" y="15" width="6" height="6" rx="1.5"/><rect x="16" y="15" width="6" height="6" rx="1.5"/>
-      </symbol>
-    </svg>
-    <header class="mast">
-      <div class="wrap pr-bar">
-        <a class="brand" href="#overview"><img src="${base}assets/mark.svg" width="30" height="30" alt="">PRIORA</a>
-        <nav class="pr-links" aria-label="Page sections">
-          <a href="#overview">Overview</a>
-          <a href="#benchmarks">Benchmarks</a>
-          <a href="#gallery">Replays</a>
-          <a href="#${current.results}">Results</a>
-          <a href="#${current.more}">${current.label}</a>
-        </nav>
-        <a class="pr-git" href="${repo}" aria-label="GitHub">${icon('github')}<span>GitHub</span>${icon('external')}</a>
-      </div>
-    </header>
-    <div id="overview">
-      <div class="pr-intro">
-        <h1><span class="wordmark">PRIORA</span>
-          Integrating <em>Multimodal Reasoning</em> and <em>Learned Action Priors</em>
-          <span class="pr-subtitle">for Generalist Robot Manipulation</span></h1>
-        <p class="authors">Yuanzhe Ni <span>·</span> Zhangzheng Tu <span>·</span> Yao Mu</p>
-        <div class="pr-actions">
-          <a href="https://arxiv.org/abs/2612.22936">${icon('paper')}Paper</a>
-          <a href="${repo}">${icon('github')}Code</a>
-          <button id="show-pipeline" aria-expanded="false" aria-controls="pipeline">${icon('diagram')}Pipeline</button>
-          <a href="${repo}/blob/main/docs/architecture.md">${icon('book')}Architecture</a>
-        </div>
-      </div>
-      <figure class="wrap" id="pipeline" hidden>
-        <a href="${figure}svg?v=2612.22936v1" aria-label="Open full pipeline figure">
-          <img src="${figure}png?v=2612.22936v1" width="973" height="508" loading="lazy"
-            alt="PRIORA uses visual feedback to review, revise and execute robot actions. The figure shows the optional learned policy.">
-        </a>
-        <figcaption>PRIORA pipeline <a href="${figure}svg?v=2612.22936v1">Full figure ↗</a></figcaption>
-      </figure>
-    </div>
-    <section class="wrap" id="benchmarks" aria-label="Benchmarks">
-      <div class="pr-switch">
-        <nav aria-label="Select benchmark">
-          ${panels.map(p => `
-            <a href="${p === current ? '' : p.path}#benchmarks" ${p === current ? 'aria-current="page"' : ''}>
-              ${p.name}<span>${p.tasks} tasks</span>
-            </a>`).join('')}
-        </nav>
-        <button id="preview-toggle" hidden>${icon('pr-pause')}<span>Pause previews · 2×</span></button>
-      </div>
-      <p class="pr-description">${current.description}</p>
-      <div class="reel" role="group" aria-label="Featured ${current.name} episodes"></div>
-      <div class="pr-caption">
-        <span>${current.tasks} tasks · ${current.dimensions} dimensions <span id="replay-total"></span></span>
-        <div>
-          <a href="#gallery">All replays ↓</a>
-          <a href="#${current.results}">Results ↓</a>
-          <a href="#${current.more}">${current.label} ↓</a>
-        </div>
-      </div>
-    </section>`;
+const $ = id => document.getElementById(id);
+const names = { dojo: 'RoboDojo', coliseum: 'RoboColiseum II' };
+const archives = {};
+const pageSize = 12;
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+const nav = [...document.querySelectorAll('.pr-links a')];
+const sections = nav.map(link => document.querySelector(link.hash));
+const galleryLink = document.querySelector('.pr-links [href="#gallery"]');
+const resultsLink = document.querySelector('.pr-links [href="#results"]');
 
-  const pipeline = document.getElementById('pipeline');
-  const pipelineToggle = document.getElementById('show-pipeline');
-  function showPipeline(open) {
-    pipeline.hidden = !open;
-    pipelineToggle.setAttribute('aria-expanded', String(open));
-  }
-  pipelineToggle.onclick = () => {
-    showPipeline(pipeline.hidden);
-    if (!pipeline.hidden) pipeline.scrollIntoView({ block: 'nearest' });
-    else if (location.hash === '#pipeline') history.replaceState(null, '', '#overview');
-  };
-  function followHash() {
-    if (location.hash === '#pipeline') showPipeline(true);
-  }
-  followHash();
-  window.addEventListener('hashchange', followHash);
-
-  document.addEventListener('DOMContentLoaded', () => {
-    const links = [...root.querySelectorAll('.pr-links a')];
-    const sections = links.map(a => document.querySelector(a.hash));
-    let active;
-    function markSection() {
-      const next = links[sections.findLastIndex(s => !s.hidden && s.getBoundingClientRect().top < 125)] || links[0];
-      if (active === next) return;
-      active?.removeAttribute('aria-current');
-      active = next;
-      active.setAttribute('aria-current', 'location');
+// A repeated click on the current hash does not fire a hashchange event.
+for (const [link, target] of [[galleryLink, $('gallery')], [resultsLink, $('results')]]) {
+  link.addEventListener('click', event => {
+    if (link.hash === location.hash && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
+      event.preventDefault();
+      target.scrollIntoView();
     }
-    window.addEventListener('scroll', markSection, { passive: true });
-    window.addEventListener('resize', markSection);
-    markSection();
   });
+}
 
-  // Keep the visible main-camera stream in sync with motion preferences and the player.
-  window.initFeaturedReplays = (clips, total, viewer) => {
-    const toggle = document.getElementById('preview-toggle');
-    const reel = root.querySelector('.reel');
-    document.getElementById('replay-total').textContent = '· ' + total + ' development replays';
-    if (!clips.length) {
-      reel.hidden = true;
-      return;
-    }
-    const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-    const visible = new Set();
-    let playing;
-    const observer = new IntersectionObserver(entries => {
-      for (const e of entries) {
-        if (e.intersectionRatio >= 0.25) visible.add(e.target);
-        else visible.delete(e.target);
-      }
-      sync();
-    }, { threshold: 0.25 });
+function markSection() {
+  const index = sections.findLastIndex(s => s.getBoundingClientRect().top < 125);
+  nav.forEach((link, i) => {
+    if (i === Math.max(0, index)) link.setAttribute('aria-current', 'location');
+    else link.removeAttribute('aria-current');
+  });
+}
+window.addEventListener('scroll', markSection, { passive: true });
+window.addEventListener('resize', markSection);
 
-    function sync() {
-      for (const video of reel.querySelectorAll('video')) {
-        if (!visible.has(video) || !playing || document.hidden || viewer.open) {
-          video.pause();
-          continue;
-        }
-        if (!video.src) {
-          video.src = video.dataset.src;
-          video.muted = true;
-          video.playbackRate = 2;
-        }
-        video.play().catch(error => {
-          if (error.name === 'NotAllowedError') setPlaying(false);
-        });
-      }
-    }
-    function setPlaying(value) {
-      playing = value;
-      toggle.querySelector('span').textContent = (value ? 'Pause' : 'Play') + ' previews · 2×';
-      toggle.querySelector('use').setAttribute('href', value ? '#pr-pause' : '#pr-play');
-      sync();
-    }
-    for (const clip of clips) {
-      const button = document.createElement('button');
-      button.className = 'demo';
-      button.setAttribute('aria-label', 'Watch ' + clip.name);
-      button.innerHTML = `<video muted playsinline loop preload="none" aria-hidden="true"></video>
-        <span>${icon('pr-play')}<strong></strong>${icon('pr-expand')}</span>`;
-      button.querySelector('strong').textContent = clip.name;
-      const video = button.querySelector('video');
-      video.poster = clip.poster;
-      video.dataset.src = clip.video;
-      button.onclick = clip.open;
-      reel.append(button);
-      observer.observe(video);
-    }
-    toggle.hidden = false;
-    toggle.onclick = () => setPlaying(!playing);
-    setPlaying(!reduced.matches && !navigator.connection?.saveData);
-    reduced.addEventListener('change', () => { if (reduced.matches) setPlaying(false); });
-    document.addEventListener('visibilitychange', sync);
-    new MutationObserver(sync).observe(viewer, { attributes: true, attributeFilter: ['open'] });
+function showPipeline(open) {
+  $('pipeline').hidden = !open;
+  $('show-pipeline').setAttribute('aria-expanded', String(open));
+}
+$('show-pipeline').onclick = () => {
+  showPipeline($('pipeline').hidden);
+  if (!$('pipeline').hidden) $('pipeline').scrollIntoView({ block: 'nearest' });
+  else if (location.hash === '#pipeline') history.replaceState(null, '', '#overview');
+};
+
+function setScope(group, scope) {
+  for (const b of $(group).children) {
+    b.setAttribute('aria-pressed', String(b.dataset.scope === scope));
+  }
+}
+
+function showResults(scope) {
+  if (!archives[scope]) return;
+  setScope('result-filter', scope);
+  $('dojo-results').hidden = scope !== 'dojo';
+  $('coliseum-results').hidden = scope !== 'coliseum';
+  resultsLink.setAttribute('href', scope === 'coliseum' ? '#summary' : '#results');
+}
+for (const b of $('result-filter').children) {
+  b.onclick = () => {
+    showResults(b.dataset.scope);
+    history.replaceState(null, '', resultsLink.hash);
   };
-})();
+}
+
+function interleave(a, b) {
+  const list = [];
+  for (let i = 0; i < Math.max(a.length, b.length); i++) {
+    if (a[i]) list.push(a[i]);
+    if (b[i]) list.push(b[i]);
+  }
+  return list;
+}
+
+function element(tag, cls, text) {
+  const el = document.createElement(tag);
+  el.className = cls;
+  if (text != null) el.textContent = text;
+  return el;
+}
+
+function initPreviews() {
+  const reel = $('reel');
+  const toggle = $('preview-toggle');
+  const prev = $('previous-preview');
+  const next = $('next-preview');
+  const visible = new Set();
+  let playing;
+
+  // Large three-camera videos are fetched only when visible and playing.
+  function sync() {
+    const active = playing && !document.hidden && !document.querySelector('dialog[open]');
+    for (const video of reel.querySelectorAll('video')) {
+      if (!active || !visible.has(video)) {
+        video.pause();
+        continue;
+      }
+      if (!video.src) {
+        video.src = video.dataset.src;
+        video.muted = true;
+        video.playbackRate = 2;
+      }
+      video.play().catch(error => {
+        if (error.name === 'NotAllowedError') setPlaying(false);
+      });
+    }
+  }
+  function setPlaying(value) {
+    playing = value;
+    const label = value ? 'Pause' : 'Play';
+    toggle.querySelector('span').textContent = label + ' · 2×';
+    toggle.setAttribute('aria-label', label + ' previews at 2× speed');
+    toggle.querySelector('use').setAttribute('href', value ? '#pr-pause' : '#pr-play');
+    sync();
+  }
+  const observer = new IntersectionObserver(entries => {
+    for (const e of entries) {
+      if (e.intersectionRatio >= 0.4) visible.add(e.target);
+      else visible.delete(e.target);
+    }
+    sync();
+  }, { threshold: 0.4 });
+
+  const clips = scope => (archives[scope]?.demos || []).map(clip => ({ ...clip, scope }));
+  for (const clip of interleave(clips('dojo'), clips('coliseum'))) {
+    const button = element('button', 'demo');
+    button.dataset.scope = clip.scope;
+    button.setAttribute('aria-label', 'Watch ' + clip.name + ' from ' + names[clip.scope]);
+    button.innerHTML = `<video muted playsinline loop preload="none" aria-hidden="true"></video>
+      <span class="demo-caption"><span><small></small><strong></strong></span>
+      <svg class="icon" aria-hidden="true"><use href="#pr-expand"/></svg></span>`;
+    button.querySelector('small').textContent = names[clip.scope];
+    button.querySelector('strong').textContent = clip.name;
+    const video = button.querySelector('video');
+    video.poster = clip.poster;
+    video.dataset.src = clip.video;
+    button.onclick = clip.open;
+    reel.append(button);
+    observer.observe(video);
+  }
+
+  function updateArrows() {
+    prev.disabled = reel.scrollLeft < 2;
+    next.disabled = reel.scrollLeft + reel.clientWidth >= reel.scrollWidth - 2;
+  }
+  function step(direction) {
+    const width = reel.children[1].offsetLeft - reel.children[0].offsetLeft;
+    reel.scrollBy({ left: direction * width, behavior: reduced.matches ? 'instant' : 'smooth' });
+  }
+  prev.onclick = () => step(-1);
+  next.onclick = () => step(1);
+  reel.addEventListener('scroll', updateArrows, { passive: true });
+  new ResizeObserver(updateArrows).observe(reel);
+  toggle.onclick = () => setPlaying(!playing);
+  setPlaying(!reduced.matches && !navigator.connection?.saveData);
+  reduced.addEventListener('change', () => { if (reduced.matches) setPlaying(false); });
+  document.addEventListener('visibilitychange', sync);
+  const dialogs = new MutationObserver(sync);
+  for (const d of document.querySelectorAll('dialog')) {
+    dialogs.observe(d, { attributes: true, attributeFilter: ['open'] });
+  }
+}
+
+let scope = 'all';
+let dimension = '';
+const normalize = value => value.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+const countLabel = (n, noun) => n + ' ' + noun + (n === 1 ? '' : 's');
+
+function taskCard(task) {
+  const card = element('button', 'task');
+  const poster = element('span', 'poster');
+  if (task.poster) {
+    const img = element('img', 'photo');
+    img.alt = '';
+    img.loading = 'lazy';
+    img.src = task.poster;
+    img.onerror = () => img.replaceWith(element('span', 'blankphoto', 'Preview unavailable'));
+    poster.append(img, element('span', 'play-icon'));
+  } else {
+    poster.append(element('span', 'unrecorded', 'Scores only'));
+  }
+  poster.append(element('span', 'episode-count', countLabel(task.count, 'replay')));
+  if (scope === 'all') poster.append(element('span', 'archive', names[task.scope]));
+  const body = element('span', 'task-body');
+  const info = element('span', 'task-info');
+  info.append(element('strong', 'task-name', task.name), element('span', 'dimension', task.detail));
+  body.append(info);
+  // Show rates with their protocol notes only in the individual archive views.
+  if (scope !== 'all') {
+    const rate = element('span', 'task-rate');
+    rate.title = task.rateLabel;
+    rate.append(element('b', '', Number(task.rate.toFixed(2)) + '%'), element('span', '', 'success'));
+    body.append(rate);
+  }
+  card.append(poster, body);
+  card.onclick = task.open;
+  return card;
+}
+
+function renderPager(page, pages) {
+  const pager = $('gallery-pager');
+  pager.replaceChildren();
+  if (pages <= 1) return;
+  function add(label, to) {
+    const b = element('button', '', label);
+    b.disabled = to < 0 || to >= pages;
+    if (typeof label === 'number') b.setAttribute('aria-label', 'Page ' + label);
+    if (to === page) b.setAttribute('aria-current', 'page');
+    b.onclick = () => {
+      renderGallery(to);
+      $('gallery-grid').firstElementChild.focus({ preventScroll: true });
+      $('gallery').scrollIntoView();
+    };
+    pager.append(b);
+  }
+  add('Previous', page - 1);
+  for (let i = 0; i < pages; i++) add(i + 1, i);
+  add('Next', page + 1);
+}
+
+function renderGallery(page = 0) {
+  const words = normalize($('search').value).split(' ');
+  const matches = (...fields) => {
+    const text = normalize(fields.join(' '));
+    return words.every(word => text.includes(word));
+  };
+  function tasksFor(key) {
+    const archive = archives[key];
+    if (!archive) return [];
+    const tasks = archive.tasks(matches, scope === key);
+    if (scope === 'all') {
+      // Start the library with examples that aren't already in the filmstrip.
+      const featured = new Set(archive.demos.map(clip => clip.name));
+      tasks.sort((a, b) => featured.has(a.name) - featured.has(b.name));
+    }
+    return tasks.map(task => ({ ...task, scope: key }));
+  }
+  const tasks = scope === 'all' ? interleave(tasksFor('dojo'), tasksFor('coliseum')) : tasksFor(scope);
+  for (const filter of $('dimension-filters').children) {
+    const d = filter.dataset.dimension;
+    filter.querySelector('span').textContent = tasks.filter(t => !d || t.dimension === d).length;
+    filter.setAttribute('aria-pressed', String(d === dimension));
+  }
+  const filtered = tasks.filter(t => !dimension || t.dimension === dimension);
+  const total = filtered.reduce((n, task) => n + task.count, 0);
+  const noun = scope === 'dojo' ? 'task' : $('grouping').value === 'name' ? 'task name' : 'task–robot pair';
+  $('gallery-count').textContent = scope === 'all'
+    ? countLabel(total, 'development replay')
+    : countLabel(filtered.length, noun) + ' · ' + countLabel(total, 'replay');
+  const start = page * pageSize;
+  const grid = $('gallery-grid');
+  grid.replaceChildren(...filtered.slice(start, start + pageSize).map(taskCard));
+  if (!filtered.length) {
+    const empty = element('div', 'empty');
+    const clear = element('button', '', 'Clear filters');
+    clear.onclick = () => {
+      $('search').value = '';
+      archives[scope]?.reset();
+      dimension = '';
+      renderGallery();
+      $('search').focus();
+    };
+    empty.append(element('p', '', 'No tasks match these filters.'), clear);
+    grid.append(empty);
+  }
+  renderPager(page, Math.ceil(filtered.length / pageSize));
+}
+
+function showGallery(key) {
+  scope = archives[key] ? key : 'all';
+  dimension = '';
+  galleryLink.setAttribute('href', scope === 'all' ? '#gallery' : '#gallery-' + scope);
+  setScope('benchmark-filter', scope);
+  showResults(scope === 'all' ? 'dojo' : scope);
+  for (const id of Object.keys(names)) {
+    $(id + '-tools').hidden = $(id + '-note').hidden = scope !== id;
+  }
+  $('replay-options').hidden = scope !== 'coliseum' || $('more-filters').getAttribute('aria-expanded') !== 'true';
+  const filters = $('dimension-filters');
+  filters.hidden = scope === 'all';
+  filters.replaceChildren();
+  if (archives[scope]) {
+    for (const d of ['', ...archives[scope].dimensions]) {
+      const b = element('button', '', d || 'All tasks');
+      b.dataset.dimension = d;
+      b.append(element('span', ''));
+      b.onclick = () => { dimension = d; renderGallery(); };
+      filters.append(b);
+    }
+  }
+  renderGallery();
+}
+
+// Keep old links to result subsections and individual RoboColiseum episodes.
+function followHash() {
+  const id = location.hash.slice(1);
+  let target = $(id);
+  if (id === 'pipeline') showPipeline(true);
+  if (id === 'summary' || target?.closest('#coliseum-results')) {
+    showResults('coliseum');
+    if (id === 'summary') target = $('results');
+  } else if (id === 'results' || target?.closest('#dojo-results')) {
+    showResults('dojo');
+  } else if (['gallery-dojo', 'gallery-coliseum', 'gallery'].includes(id)) {
+    const key = id.split('-')[1] || 'all';
+    if (key !== scope) showGallery(key);
+    target = $('gallery');
+  } else if (id && !target && archives.coliseum?.openEpisode(id)) {
+    showGallery('coliseum');
+    target = $('gallery');
+  }
+  if (target) target.scrollIntoView({ behavior: 'instant' });
+  markSection();
+}
+
+async function init() {
+  const refresh = () => renderGallery();
+  await Promise.all(Object.entries({ dojo: initDojo, coliseum: initColiseum }).map(async ([key, load]) => {
+    try {
+      archives[key] = await load(refresh);
+    } catch (error) {
+      console.error(error);
+      $('load-error').hidden = false;
+      $('load-error').textContent += names[key] + ' could not load. Refresh to retry. ';
+      document.querySelectorAll('button[data-scope="' + key + '"]').forEach(b => { b.disabled = true; });
+    }
+  }));
+  if (!Object.keys(archives).length) {
+    for (const id of ['benchmarks', 'gallery', 'results']) $(id).hidden = true;
+    return;
+  }
+  if (!archives.dojo) showResults('coliseum');
+  initPreviews();
+  for (const b of $('benchmark-filter').children) {
+    b.onclick = () => {
+      showGallery(b.dataset.scope);
+      history.replaceState(null, '', galleryLink.hash);
+    };
+  }
+  $('search').oninput = refresh;
+  showGallery('all');
+  await document.fonts.ready;
+  window.addEventListener('hashchange', followHash);
+  followHash();
+}
+init();

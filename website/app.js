@@ -9,8 +9,6 @@ const make = (tag, className, text) => {
 const dimensions = ['Generalization', 'Precision', 'Long-Horizon', 'Memory', 'Open'];
 const modes = { wall: 'WALL', edit: 'GPT edit', eef: 'GPT takeover', unknown: 'Unrecorded' };
 const state = {
-  dimension: '',
-  page: 0,
   withOpen: false,
   statsSort: 'avg',
   statsDesc: true,
@@ -72,116 +70,34 @@ function order(list, key, desc, get) {
     return (typeof x === 'string' ? x.localeCompare(y) : x - y) * (desc ? -1 : 1);
   });
 }
-const gallerySize = 12;
-const normalize = (s) => s.trim().toLowerCase().replace(/[-_\s]+/g, ' ');
 const labelFor = (v) => v ? v[0].toUpperCase() + v.slice(1) : 'All';
 const countLabel = (n, noun) => n + ' ' + noun + (n === 1 ? '' : 's');
 
-function renderPager(n) {
-  const el = $('gallery-pager');
-  el.replaceChildren();
-  const pages = Math.ceil(n / gallerySize);
-  if (pages <= 1) return;
-  function go(page) {
-    state.page = page;
-    renderGallery();
-    $('gallery-grid').firstElementChild.focus({ preventScroll: true });
-    $('gallery').scrollIntoView({ block: 'start' });
-  }
-  const prev = button('Previous', () => go(state.page - 1));
-  prev.disabled = state.page === 0;
-  el.append(prev);
-  for (let i = 0; i < pages; i++) {
-    const b = button(String(i + 1), () => go(i));
-    b.setAttribute('aria-label', 'Page ' + (i + 1));
-    if (i === state.page) b.setAttribute('aria-current', 'page');
-    el.append(b);
-  }
-  const next = button('Next', () => go(state.page + 1));
-  next.disabled = state.page === pages - 1;
-  el.append(next);
+// Return the same card fields as the direct-control archive. Variant rates come
+// from the corresponding published rows, not from the visible search results.
+function galleryTasks(matches, filtered) {
+  const variant = filtered && $('variant').value;
+  const list = variant ? groups.filter(g => g.variant === variant) : families;
+  return list.filter(g => matches(g.name, g.id, g.dimension, 'RoboDojo')).map(g => ({
+    name: g.name,
+    dimension: g.dimension,
+    detail: g.dimension,
+    count: g.rows.length,
+    poster: g.rows[0].poster,
+    rate: g.rate,
+    rateLabel: 'Full development archive · ' + taskRate(g),
+    open: () => openGroup(g.id),
+  }));
 }
 
-function taskCard(g) {
-  const b = button('', () => openGroup(g.id), 'task');
-  const frame = make('span', 'poster');
-  const img = make('img', 'photo');
-  img.alt = '';
-  img.loading = 'lazy';
-  img.width = 640;
-  img.height = 360;
-  img.src = g.rows[0].poster;
-  img.onerror = () => img.replaceWith(make('span', 'blankphoto', 'Preview unavailable'));
-  frame.append(img, make('span', 'play-icon'), make('span', 'episode-count', countLabel(g.rows.length, 'replay')));
-  const caption = make('span', 'task-body');
-  const info = make('span', 'task-info');
-  info.append(make('strong', 'task-name', g.name), make('span', 'dimension', g.dimension));
-  const rate = make('span', 'task-rate');
-  rate.append(make('b', '', Number(g.rate.toFixed(2)) + '%'), make('span', '', 'success'));
-  caption.append(info, rate);
-  b.append(frame, caption);
-  return b;
-}
-
-function renderGallery() {
-  const search = normalize($('search').value);
-  const variant = $('variant').value;
-  const list = variant ? groups.filter((g) => g.variant === variant) : families;
-  const matches = list.filter((g) =>
-    !search || [g.name, g.id].some((x) => normalize(x).includes(search))
-  );
-  for (const filter of $('dimension-filters').children) {
-    const d = filter.dataset.dimension;
-    filter.querySelector('span').textContent = matches.filter(g => !d || g.dimension === d).length;
-  }
-  const filtered = matches.filter(g => !state.dimension || g.dimension === state.dimension);
-  const grid = $('gallery-grid');
-  const total = filtered.reduce((sum, g) => sum + g.rows.length, 0);
-  $('gallery-count').textContent =
-    countLabel(filtered.length, 'task') + ' · ' + countLabel(total, 'replay');
-  const start = state.page * gallerySize;
-  grid.replaceChildren(...filtered.slice(start, start + gallerySize).map(taskCard));
-  if (!filtered.length) {
-    const empty = make('div', 'empty');
-    empty.append(make('p', '', 'No tasks match these filters.'), button('Clear filters', () => {
-      $('search').value = $('variant').value = '';
-      $('dimension-filters').firstElementChild.click();
-      $('search').focus();
-    }));
-    grid.append(empty);
-  }
-  renderPager(filtered.length);
-}
-
-function initGallery() {
-  function resetPage() {
-    state.page = 0;
-    renderGallery();
-  }
-  const c = $('dimension-filters');
-  for (const d of ['', ...dimensions]) {
-    const b = button(d || 'All tasks', () => {
-      state.dimension = d;
-      for (const child of c.children) child.setAttribute('aria-pressed', String(child === b));
-      resetPage();
-    }, '', !d);
-    b.dataset.dimension = d;
-    b.append(make('span'));
-    c.append(b);
-  }
-  $('search').oninput = resetPage;
-  $('variant').onchange = resetPage;
-}
-
-function initPreviews() {
-  const demos = ['play_Xylophone', 'fold_clothes', 'play_tic_tac_toe']
+function featuredReplays() {
+  return ['play_Xylophone', 'fold_clothes', 'play_tic_tac_toe']
     .map(id => families.find(f => f.id === id))
     .filter(g => g?.rows.length)
     .map(g => ({
       name: g.name, poster: g.rows[0].poster, video: g.rows[0].video,
       open: () => openGroup(g.id),
     }));
-  window.initFeaturedReplays(demos, families.reduce((n, g) => n + g.rows.length, 0), $('viewer'));
 }
 
 function header(thead, cols, active, desc, change) {
@@ -566,7 +482,7 @@ function initResults() {
 }
 
 function renderStats() {
-  const t = $('summary');
+  const t = $('method-summary');
   t.replaceChildren(t.querySelector('caption'));
   const dims = resultDimensions();
   const rows = paper.methods.map(m => ({ ...m, avg: meanSR(m, dims) }));
@@ -823,7 +739,7 @@ function openGroup(key) {
   if (!g?.rows.length) return;
   state.viewerRows = g.rows;
   $('viewer-title').textContent = g.name;
-  $('viewer-dim').textContent = g.dimension;
+  $('viewer-dim').textContent = 'RoboDojo · ' + g.dimension;
   $('viewer-rate').textContent = taskRate(g) + ' · ' + countLabel(g.rows.length, 'replay');
   const variants = $('viewer-variants');
   const task = g.task || g.id;
@@ -1132,7 +1048,7 @@ function initViewer() {
       );
   };
 }
-async function main() {
+export async function initDojo(refresh) {
   async function load(name) {
     const response = await fetch('data/' + name + '.json?v=paper-v1');
     if (!response.ok) throw Error(name + ' ' + response.status);
@@ -1177,9 +1093,8 @@ async function main() {
     rate: familyRates[f.id],
     rows: groups.filter((g) => g.task === f.id).flatMap((g) => g.rows),
   })).sort((a, b) => rank(a.id) - rank(b.id));
-  initGallery();
+  $('variant').onchange = refresh;
   initViewer();
-  renderGallery();
   renderPaperTables();
   initResults();
   const studies = agentStudies();
@@ -1187,16 +1102,8 @@ async function main() {
   renderAgentChart('runtime', [...studies, ...timingStudies].sort((a, b) => b.runs[0].score - a.runs[0].score));
   initMatrix();
   renderSources();
-  initPreviews();
-  // The tables and gallery insert content above these anchors after the first paint.
-  if (['#benchmarks', '#gallery', '#results', '#agent-cost', '#agent-runtime', '#comparison', '#heatmap'].includes(location.hash)) {
-    const anchor = location.hash;
-    await document.fonts?.ready;
-    if (location.hash === anchor) $(anchor.slice(1)).scrollIntoView({ behavior: 'instant' });
-  }
+  return {
+    dimensions, tasks: galleryTasks, demos: featuredReplays(),
+    reset() { $('variant').value = ''; },
+  };
 }
-main().catch(() => {
-  const e = $('load-error');
-  e.hidden = false;
-  e.textContent = 'The evaluation data could not be loaded. Please reload this page.';
-});
