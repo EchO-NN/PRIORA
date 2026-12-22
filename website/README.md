@@ -34,6 +34,10 @@ The manifest stores the simulator’s end-to-end success, the mean of credited s
 The gallery includes 199 execution replays encoded at 30 fps. Each clip covers one episode from the main or observer camera. The other 98 results have no replay. The manifest records SHA-256 digests for the source and playback files. A subset of MP4s is served directly by Pages. The rest stream from the [repository](../recordings/robocoliseum/) using filenames with content hashes. The gallery does not use sampled observations as video.
 
 
+### Browse by task
+
+The replay gallery groups 50 task and robot pairs into cards, with 12 cards per page. **Merge robot variants** combines the cards by task name and offers a robot switch in the dialog. For both views the success rate includes scored episodes without video and is independent of the replay outcome filter. Select an episode from either batch to change the replay and timeline. Direct episode links continue to work.
+
 ### Execution timeline
 
 For each of the 194 main-camera clips, match clean observation frames to the source recording in chronological order. Keep action windows using controller step counts, recorder cadence and visible motion. The five observer recordings already follow the execution clock. Command boundaries are estimates, particularly for slow motion, interrupted actions and camera changes. Display time measures the edited video, not wall time or inference speed.

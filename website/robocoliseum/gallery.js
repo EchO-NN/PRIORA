@@ -1,7 +1,7 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const video = $('video');
-const state = {group:'', batch:0, task:'', active:null};
+const state = {group:'', batch:0, active:null};
 const outcome = a => a.success ? 'Success' : 'Failure';
 const norm = s => s.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
 const mean = (a,key) => a.length ? a.reduce((n,x) => n + Number(x[key]),0)/a.length : null;
@@ -39,7 +39,7 @@ function summary() {
     ['Four-dimension score',score(macro('stage')),'Equal dimension weights'],
     ['Episode success',pct(mean(rows,'success')),won(rows)+' of '+rows.length+' successful'],
     ['Scored episodes',rows.length,planned+' planned · '+new Set(rows.map(x=>x.task)).size+' tasks scored'],
-    ['Continuous replays',replayCount(rows),'30 fps · Both outcomes']
+    ['Execution replays',replayCount(rows),'30 fps · Both outcomes']
   ];
   $('metrics').replaceChildren(...cards.map(([label,value,detail])=>{
     const card=el('div');
@@ -48,8 +48,8 @@ function summary() {
   }));
   for (const b of $('batches').children) b.setAttribute('aria-pressed',Number(b.dataset.batch)===state.batch);
   $('stamp').textContent=state.batches.filter(x=>!state.batch||x.batch===state.batch).map(x=>x.snapshot.slice(0,16)).sort().at(-1)+' CST';
-  state.items = rows.filter(x=>x.video);
-  for (const b of $('filters').children) b.querySelector('span').textContent=state.items.filter(x=>!b.dataset.group||x.group===b.dataset.group).length;
+  state.scored=rows;
+  $('series').value=String(state.batch);
 }
 function comparison() {
   const dim=$('task-group').value;
@@ -83,12 +83,7 @@ function comparison() {
     if (!isTotal && videos.length) {
       const button=el('button','Play · '+videos.length);
       button.onclick=()=> {
-        state.batch=0;
-        clearFilters();
-        state.task=a[0].task;
-        summary();
-        refresh();
-        $('watch').scrollIntoView({block:'start'});
+        openTask(a);
       };
       cell.append(button);
     } else cell.textContent='—';
@@ -99,67 +94,178 @@ function comparison() {
   table.tFoot.replaceChildren(...(paired.length?[render(paired.flat(),true)]:[]));
   $('paired').textContent='Success shows wins / scored episodes. The last row pools episodes across the '+paired.length+' tasks scored in both batches. Stage Δ is the change from Batch 1 to Batch 2.';
 }
+function groupRows(rows) {
+  const byTitle=$('grouping').value==='name';
+  const map=new Map();
+  for(const x of rows) {
+    const key=byTitle ? x.title : x.task;
+    if(!map.has(key)) map.set(key,[]);
+    map.get(key).push(x);
+  }
+  return [...map.values()].sort(([a],[b])=>a.title.localeCompare(b.title)||a.robot.localeCompare(b.robot));
+}
 function clearFilters() {
-  $('platform').value=$('outcome').value=$('query').value=state.group=state.task='';
+  $('platform').value=$('outcome').value=$('query').value=state.group='';
 }
 function filters() {
-  for (const [key,title] of Object.entries({'':'All replays',...state.groups})) {
+  for(const [key,title] of Object.entries({'':'All tasks',...state.groups})) {
     const b=el('button',title);
     b.dataset.group=key;
     b.append(el('span'));
-    b.onclick=()=>{state.group=key;state.task='';refresh();};
+    b.onclick=()=>{state.group=key;refresh();};
     $('filters').append(b);
-    if (key) $('task-group').add(new Option(title,key));
+    if(key) $('task-group').add(new Option(title,key));
   }
   $('task-group').onchange=comparison;
-  for (const robot of [...new Set(state.all.filter(x=>x.video).map(x=>x.robot))].sort()) $('platform').add(new Option(robot,robot));
-  $('query').oninput=$('platform').onchange=$('outcome').onchange=()=>{state.task='';refresh();};
-  for (const b of $('batches').children) b.onclick=()=>{
-    state.batch=Number(b.dataset.batch);
-    clearFilters(); summary(); refresh();
+  for(const robot of [...new Set(state.all.map(x=>x.robot))].sort()) $('platform').add(new Option(robot,robot));
+  $('query').oninput=$('platform').onchange=$('outcome').onchange=$('grouping').onchange=()=>refresh();
+  function changeBatch(batch) {
+    state.batch=Number(batch);
+    summary(); refresh();
+  }
+  for(const b of $('batches').children) b.onclick=()=>changeBatch(b.dataset.batch);
+  $('series').onchange=()=>changeBatch($('series').value);
+  $('close-viewer').onclick=()=>$('watch').close();
+  $('watch').addEventListener('click',e=>{
+    if(e.target!==$('watch'))return;
+    const box=e.target.getBoundingClientRect();
+    if(e.clientX<box.left||e.clientX>box.right||e.clientY<box.top||e.clientY>box.bottom) $('watch').close();
+  });
+  $('revision').querySelector('a').onclick=e=>{
+    e.preventDefault();
+    state.returnHash='#notes';
+    $('watch').close();
+    $('notes').scrollIntoView({block:'start'});
+  };
+  $('watch').onclose=()=>{
+    video.pause();video.removeAttribute('src');video.load();
+    $('player').classList.remove('large');
+    document.documentElement.classList.remove('viewing');
+    history.replaceState(null,'',state.returnHash||'#gallery');
+    state.active=null;
   };
 }
-function refresh() {
-  for (const b of $('filters').children) b.setAttribute('aria-pressed',b.dataset.group===state.group && !state.task);
+const perPage=12;
+function preview(rows) {
+  return rows.find(x=>x.video && !x.video.dimPreview) || rows.find(x=>x.video) || rows[0];
+}
+function taskCard(rows) {
+  const head=rows[0], clip=preview(rows);
+  const b=el('button',null,'task');
+  b.dataset.task=head.task;
+  const cover=el('span',null,'poster');
+  if(clip.video){
+    const img=el('img',null,'photo');
+    img.alt='';img.loading='lazy';img.src='media/'+clip.id+'.jpg?v=cut2';
+    cover.append(img,el('span',null,'play-icon'));
+  }else{
+    cover.append(el('span','Scores only','unrecorded'));
+  }
+  const n=replayCount(rows);
+  cover.append(el('span',n===1?'1 replay':n+' replays','episode-count'));
+  const footer=el('span',null,'task-body');
+  const about=el('span',null,'task-info');
+  const robots=new Set(rows.map(x=>x.robot));
+  const robot=robots.size===1?head.robot:robots.size+' robots';
+  about.append(el('strong',head.title),el('span',robot+' · '+state.groups[head.group],'dimension'));
+  const rate=el('span',null,'task-rate');
+  const all=state.scored.filter(x=>rows.some(y=>y.task===x.task));
+  rate.append(el('b',Number((mean(all,'success')*100).toFixed(2))+'%'),el('span','success'));
+  rate.title=won(all)+' of '+all.length+' scored episodes';
+  footer.append(about,rate);
+  b.append(cover,footer);
+  b.onclick=()=>openTask(rows);
+  return b;
+}
+function refresh(page=0) {
   const words=norm($('query').value).split(' ');
-  const items=state.items.filter(x=>{
+  const matches=state.scored.filter(x=>{
     const text=norm([x.title,x.id,x.robot,state.groups[x.group],x.prompt].join(' '));
-    return (!state.task||state.task===x.task) && (!state.group||state.group===x.group) &&
-      (!$('platform').value||$('platform').value===x.robot) &&
-      (!$('outcome').value||$('outcome').value===String(x.success)) && words.every(w=>text.includes(w));
+    return (!$('platform').value||$('platform').value===x.robot) &&
+      (!$('outcome').value||(x.video && $('outcome').value===String(x.success))) &&
+      words.every(w=>text.includes(w));
   });
-  $('list').replaceChildren();
-  $('count').textContent=items.length+' of '+state.items.length;
-  $('watch').hidden=!items.length;
-  $('gallery').classList.toggle('empty',!items.length);
-  if (!items.length) {
-    video.pause();
-    const msg=el('p','No replays match. ');
+  for(const b of $('filters').children) {
+    b.setAttribute('aria-pressed',b.dataset.group===state.group);
+    b.querySelector('span').textContent=groupRows(matches.filter(x=>!b.dataset.group||x.group===b.dataset.group)).length;
+  }
+  const items=matches.filter(x=>!state.group||x.group===state.group);
+  const groups=groupRows(items);
+  $('count').textContent=groups.length+($('grouping').value==='name'?' task names':' tasks')+' · '+replayCount(items)+' replays';
+  const first=page*perPage;
+  $('list').replaceChildren(...groups.slice(first,first+perPage).map(taskCard));
+  const pager=$('gallery-pager');
+  pager.replaceChildren();
+  if(!groups.length){
+    const p=el('p','No tasks match your filters. ');
     const reset=el('button','Clear filters');
     reset.onclick=()=>{clearFilters();refresh();};
-    msg.append(reset); $('list').append(msg);return;
+    p.append(reset);$('list').append(p);
   }
-  for (const x of items) {
-    const b=el('button',null,'entry');
-    b.dataset.id=x.id;
-    const img=el('img');
-    img.alt='';img.loading='lazy';img.src='media/'+x.id+'.jpg?v=cut2';
-    const label=el('span');
-    const meta=el('small',x.robot+' · Ep. '+x.number);
-    meta.append(el('em',outcome(x),x.success?'yes':'no'));
-    label.append(el('b',x.title),meta);
-    b.append(img,label);
-    b.onclick=()=>{select(x);$('watch').scrollIntoView({block:'start'});};
-    $('list').append(b);
+  const pages=Math.ceil(groups.length/perPage);
+  if(pages<=1)return;
+  function add(label,to,current=false) {
+    const b=el('button',label);
+    b.disabled=to<0||to>=pages;
+    if(current)b.setAttribute('aria-current','page');
+    b.onclick=()=>{
+      refresh(to);
+      $('list').firstElementChild.focus({preventScroll:true});
+      $('gallery').scrollIntoView({block:'start'});
+    };
+    pager.append(b);
   }
-  if (!items.includes(state.active)) select(items[0], !!state.active);
-  highlight();
-  const currentRow=$('list').querySelector('[aria-current]');
-  if (currentRow) $('list').scrollTop=currentRow.offsetTop-$('list').firstElementChild.offsetTop;
+  add('Previous',page-1);
+  for(let i=0;i<pages;i++)add(String(i+1),i,i===page);
+  add('Next',page+1);
+}
+function openTask(rows,initial) {
+  const dialog=$('watch');
+  state.returnHash=initial?'#gallery':location.hash||'#gallery';
+  state.family=rows;
+  const x=initial||preview(rows);
+  const robots=[...new Set(rows.map(y=>y.robot))].sort();
+  $('embodiments').replaceChildren();
+  $('embodiments').hidden=robots.length===1;
+  for(const robot of robots){
+    const b=el('button',robot);
+    b.onclick=()=>{
+      const examples=rows.filter(y=>y.robot===robot);
+      pickRobot(preview(examples));
+    };
+    $('embodiments').append(b);
+  }
+  document.documentElement.classList.add('viewing');
+  dialog.showModal();
+  dialog.scrollTop=0;
+  pickRobot(x);
+}
+function pickRobot(x) {
+  for(const b of $('embodiments').children)b.setAttribute('aria-pressed',b.textContent===x.robot);
+  const examples=state.family.filter(y=>y.task===x.task).sort((a,b)=>a.number-b.number);
+  const list=$('examples');
+  list.replaceChildren();
+  for(const batch of [1,2]) {
+    const rows=examples.filter(y=>y.batch===batch);
+    if(!rows.length)continue;
+    const row=el('div',null,'batch-line');
+    row.append(el('strong','Batch '+batch));
+    for(const e of rows) {
+      const b=el('button',null,'example');
+      b.dataset.id=e.id;
+      b.title='Episode '+e.number+' · '+outcome(e)+(e.video?'':' · Scores only');
+      b.append(el('span','Ep. '+e.number),el('span',outcome(e),e.success?'yes':'no'));
+      if(!e.video)b.append(el('small','Scores only'));
+      b.onclick=()=>select(e);
+      row.append(b);
+    }
+    list.append(row);
+  }
+  select(x);
 }
 function highlight() {
-  for (const b of $('list').querySelectorAll('button.entry')) {
-    if (b.dataset.id===state.active.id) b.setAttribute('aria-current','true');
+  for(const b of $('examples').querySelectorAll('button')){
+    if(b.dataset.id===state.active.id)b.setAttribute('aria-current','true');
     else b.removeAttribute('aria-current');
   }
 }
@@ -177,6 +283,12 @@ function select(x, link=true) {
   $('weighted').textContent=score(x.weighted);
   $('steps').textContent=x.steps.toLocaleString('en-US');
   $('revision').hidden=!x.revised;
+  $('watch').classList.toggle('score-only',!clip);
+  if(!clip) {
+    video.pause();
+    highlight();
+    return;
+  }
   state.rate=clip.fps;
   state.frames=clip.frames;
   makeTrace(clip);
@@ -336,7 +448,10 @@ function controls() {
     p.classList.toggle('large');
   };
   document.addEventListener('keydown', e => {
-    if (e.key === 'Escape') $('player').classList.remove('large');
+    if (!$('watch').open||!state.active?.video) return;
+    if (e.key === 'Escape' && $('player').classList.contains('large')) {
+      e.preventDefault();$('player').classList.remove('large');return;
+    }
     if (/INPUT|SELECT|BUTTON|A/.test(e.target.tagName) || e.altKey || e.ctrlKey || e.metaKey) return;
     if (e.key === 'ArrowRight') seek(current()+1);
     else if (e.key === 'ArrowLeft') seek(current()-1);
@@ -346,7 +461,7 @@ function controls() {
   });
 }
 async function init() {
-  const response=await fetch('episodes.json?v=paired2');
+  const response=await fetch('episodes.json?v=tasks3');
   if(!response.ok) throw Error(response.status);
   const catalog=await response.json();
   state.all=catalog.episodes;
@@ -356,12 +471,10 @@ async function init() {
   controls(); filters(); summary(); comparison();
   $('summary').hidden=$('gallery').hidden=false;
   $('loading').hidden=true;
-  const ep=state.items.find(x=>x.id===id);
-  if(ep) select(ep);
-  else select(state.items.find(x=>x.id==='g2crsbwuji-stack-bowls-3') || state.items[0],false);
   refresh();
-  if(ep) $('watch').scrollIntoView({block:'start'});
-  if(['tasks','notes','watch','summary','gallery','benchmarks'].includes(id)) $(id).scrollIntoView({block:'start'});
+  const ep=state.all.find(x=>x.id===id);
+  if(ep) openTask(state.all.filter(x=>x.task===ep.task),ep);
+  else if(['tasks','notes','summary','gallery','benchmarks'].includes(id)) $(id).scrollIntoView({block:'start'});
 }
 init().catch(error=>{
   $('loading').hidden=false;
