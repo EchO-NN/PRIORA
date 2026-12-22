@@ -143,16 +143,16 @@ function refresh() {
     const b=el('button',null,'entry');
     b.dataset.id=x.id;
     const img=el('img');
-    img.alt='';img.loading='lazy';img.src='media/'+x.id+'.jpg';
+    img.alt='';img.loading='lazy';img.src='media/'+x.id+'.jpg?v=cut2';
     const label=el('span');
     const meta=el('small',x.robot+' · Ep. '+x.number);
     meta.append(el('em',outcome(x),x.success?'yes':'no'));
     label.append(el('b',x.title),meta);
     b.append(img,label);
-    b.onclick=()=>{select(x);if(matchMedia('(max-width:800px)').matches) $('watch').scrollIntoView({block:'start'});};
+    b.onclick=()=>{select(x);$('watch').scrollIntoView({block:'start'});};
     $('list').append(b);
   }
-  if (!items.includes(state.active)) select(items[0]);
+  if (!items.includes(state.active)) select(items[0], !!state.active);
   highlight();
   const currentRow=$('list').querySelector('[aria-current]');
   if (currentRow) $('list').scrollTop=currentRow.offsetTop-$('list').firstElementChild.offsetTop;
@@ -163,10 +163,10 @@ function highlight() {
     else b.removeAttribute('aria-current');
   }
 }
-function select(x) {
+function select(x, link=true) {
   state.active=x;
   const clip=x.video;
-  history.replaceState(null,'','#'+x.id);
+  if (link) history.replaceState(null,'','#'+x.id);
   $('robot').textContent=x.robot;
   $('episode').textContent='Batch '+x.batch+' · Ep. '+x.number+' · '+state.groups[x.group];
   $('title').textContent=x.title;
@@ -179,6 +179,7 @@ function select(x) {
   $('revision').hidden=!x.revised;
   state.rate=clip.fps;
   state.frames=clip.frames;
+  makeTrace(clip);
   $('error').hidden=true;
   $('screen').style.setProperty('--h',clip.height);
   $('sample').textContent=clip.camera+' · '+clip.fps+' fps · '+clip.frames.toLocaleString('en-US')+' frames';
@@ -186,7 +187,7 @@ function select(x) {
   $('download').href=src;
   $('seek').max=clip.frames-1;
   video.pause();
-  video.poster='media/'+x.id+'.jpg';
+  video.poster='media/'+x.id+'.jpg?v=cut2';
   video.src=src;
   video.setAttribute('aria-label',x.robot+' · '+x.title+' · Episode '+x.number);
   video.load();
@@ -198,6 +199,7 @@ function current() {
   return Math.min(state.frames-1,Math.floor(video.currentTime*state.rate+.0001));
 }
 function draw(i=current()) {
+  paintTrace(i);
   $('frame').textContent=clock(i/state.rate)+' / '+clock(state.frames/state.rate);
   $('seek').value=i;
   $('seek').setAttribute('aria-valuetext','Frame '+(i+1)+' of '+state.frames);
@@ -225,7 +227,98 @@ function showError() {
   $('error').hidden = false;
   $('error').textContent = 'Could not play this recording. Try the MP4 link below.';
 }
+const kinds = {left:'Left arm',right:'Right arm',both:'Both arms',hand:'Hand command',body:'Upper body',base:'Base',combined:'Coordinated',settle:'Final hold'};
+const modes = {eef:'End-effector targets',joint:'Joint targets',base:'Base motion',hold:'Stabilization'};
+const stamp = frame => (frame/state.rate).toFixed(2)+' s';
+function actionAt(frame) {
+  return Math.max(0,state.moves.findLastIndex(a=>a.frame<=frame));
+}
+function gotoAction(index) {
+  const move=state.moves[index];
+  if (move) seek(move.frame);
+}
+function makeTrace(clip) {
+  state.moves=clip.timeline;
+  state.move=-1;
+  const strip=$('strip'), list=$('moves'), legend=$('legend');
+  strip.replaceChildren();list.replaceChildren();legend.replaceChildren();
+  $('hint').hidden=true;
+  strip.setAttribute('aria-valuemax',state.moves.length);
+  const seen=new Set();
+  let steps=0;
+  state.moves.forEach((a,i)=>{
+    a.from=steps+1;
+    if(a.kind!=='settle') steps+=a.steps;
+    a.to=steps;
+    const end=state.moves[i+1]?.frame ?? state.frames;
+    const segment=el('i');
+    segment.dataset.kind=a.kind;
+    segment.style.width=(end-a.frame)/state.frames*100+'%';
+    strip.append(segment);
+    const item=el('button');
+    item.type='button';
+    item.dataset.kind=a.kind;
+    item.append(el('span',String(i+1).padStart(2,'0')),el('strong',a.label),el('small',stamp(a.frame)));
+    item.onclick=()=>gotoAction(i);
+    list.append(item);
+    if(!seen.has(a.kind)){
+      seen.add(a.kind);
+      const label=el('span',kinds[a.kind]);
+      label.dataset.kind=a.kind;
+      legend.append(label);
+    }
+  });
+}
+function paintTrace(frame) {
+  if (!state.moves) return;
+  const i=actionAt(frame), a=state.moves[i];
+  $('playhead').style.left=(frame/Math.max(1,state.frames-1)*100)+'%';
+  if (i===state.move) return;
+  const list=$('moves');
+  const last=list.children[state.move];
+  if(last) last.removeAttribute('aria-current');
+  state.move=i;
+  const selected=list.children[i];
+  selected.setAttribute('aria-current','step');
+  const top=selected.offsetTop;
+  if(top<list.scrollTop||top+selected.offsetHeight>list.scrollTop+list.clientHeight)
+    list.scrollTop=top-list.clientHeight/2+selected.offsetHeight/2;
+  $('now').textContent=a.label;
+  $('now').dataset.kind=a.kind;
+  $('step-index').textContent=a.kind==='settle'?'After execution':('Steps '+a.from+'–'+a.to);
+  $('mode').textContent=modes[a.mode]+(a.points?' · '+a.points+' waypoint'+(a.points===1?'':'s'):'');
+  $('prev-action').disabled=i===0;
+  $('next-action').disabled=i===state.moves.length-1;
+  $('block-count').textContent=(i+1)+' / '+state.moves.length;
+  $('strip').setAttribute('aria-valuenow',i+1);
+  $('strip').setAttribute('aria-valuetext','Action '+(i+1)+' · '+a.label);
+}
+function traceControls() {
+  const strip=$('strip'), hint=$('hint');
+  const fraction=e=>Math.max(0,Math.min(1,(e.clientX-strip.getBoundingClientRect().left)/strip.clientWidth));
+  const index=e=>actionAt(Math.floor(fraction(e)*state.frames));
+  strip.onpointermove=e=>{
+    const i=index(e), a=state.moves[i];
+    hint.textContent=stamp(a.frame)+' · '+a.label;
+    hint.hidden=false;
+    const margin=Math.min(strip.clientWidth/2,hint.offsetWidth/2);
+    hint.style.left=Math.max(margin,Math.min(strip.clientWidth-margin,fraction(e)*strip.clientWidth))+'px';
+  };
+  strip.onpointerleave=strip.onpointercancel=()=>{hint.hidden=true;};
+  strip.onclick=e=>{hint.hidden=true;gotoAction(index(e));};
+  $('prev-action').onclick=()=>gotoAction(state.move-1);
+  $('next-action').onclick=()=>gotoAction(state.move+1);
+  strip.onkeydown=e=>{
+    const actions={ArrowLeft:state.move-1,ArrowRight:state.move+1,Home:0,End:state.moves.length-1};
+    if (Object.hasOwn(actions,e.key)) {e.stopPropagation();e.preventDefault();gotoAction(actions[e.key]);}
+  };
+  let raf;
+  function tick(){draw();if(!video.paused)raf=requestAnimationFrame(tick);}
+  video.addEventListener('playing',()=>{cancelAnimationFrame(raf);tick();});
+  video.addEventListener('pause',()=>{cancelAnimationFrame(raf);draw();});
+}
 function controls() {
+  traceControls();
   $('screen').onclick = $('play').onclick = toggle;
   $('speed').onchange = () => { video.playbackRate = Number($('speed').value); };
   $('seek').oninput = () => seek(Number($('seek').value));
@@ -253,7 +346,7 @@ function controls() {
   });
 }
 async function init() {
-  const response=await fetch('episodes.json?v=rc30-1');
+  const response=await fetch('episodes.json?v=paired2');
   if(!response.ok) throw Error(response.status);
   const catalog=await response.json();
   state.all=catalog.episodes;
@@ -265,9 +358,10 @@ async function init() {
   $('loading').hidden=true;
   const ep=state.items.find(x=>x.id===id);
   if(ep) select(ep);
+  else select(state.items.find(x=>x.id==='g2crsbwuji-stack-bowls-3') || state.items[0],false);
   refresh();
   if(ep) $('watch').scrollIntoView({block:'start'});
-  if(['tasks','notes','watch'].includes(id)) $(id).scrollIntoView({block:'start'});
+  if(['tasks','notes','watch','summary','gallery','benchmarks'].includes(id)) $(id).scrollIntoView({block:'start'});
 }
 init().catch(error=>{
   $('loading').hidden=false;

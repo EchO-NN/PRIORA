@@ -53,6 +53,23 @@ def verify_robocoliseum():
         assert row["replay"] == "https://echo-nn.github.io/PRIORA/robocoliseum/#" + slug
         assert clip["camera"] in {"Main", "Observer"}
         assert clip["width"] == 640 and clip["height"] in (400, 480)
+        trace = clip["timeline"]
+        assert trace and trace[0]["frame"] == 0
+        assert clip["frames"] <= clip["sourceFrames"]
+        source_end = 0
+        for i, move in enumerate(trace):
+            end = trace[i+1]["frame"] if i+1 < len(trace) else clip["frames"]
+            assert 0 <= move["frame"] < end <= clip["frames"], slug
+            assert move["kind"] in {"left", "right", "both", "base", "hand", "combined", "body", "settle"}
+            assert move["mode"] in {"eef", "joint", "base", "hold"}
+            assert move["label"] and move["steps"] > 0 and move["points"] >= 0
+            assert move["sourceFrame"] >= source_end
+            source_end = move["sourceFrame"] + end - move["frame"]
+            assert source_end <= clip["sourceFrames"]
+            if move["kind"] == "settle":
+                assert i == len(trace)-1 and move["mode"] == "hold"
+        active = [move for move in trace if move["kind"] != "settle"]
+        assert len(active) == item["blocks"] and sum(m["steps"] for m in active) == item["steps"]
         source = clip["sourceSha256"]
         assert len(bytes.fromhex(source)) == 32 and source not in sources
         sources.add(source)

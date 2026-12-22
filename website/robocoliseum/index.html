@@ -5,24 +5,21 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#ffffff">
   <title>RoboColiseum II · PRIORA Results and Replays</title>
-  <meta name="description" content="GPT-6.3 Astra on RoboColiseum II. Compare two development batches across 50 tasks and watch continuous 30 fps recordings.">
+  <meta name="description" content="GPT-6.3 Astra on RoboColiseum II. Compare two development batches across 50 tasks and watch 30 fps action replays.">
   <meta property="og:image" content="https://echo-nn.github.io/PRIORA/robocoliseum/media/g2crsbwuji-stack-bowls-3.jpg">
   <link rel="icon" href="../assets/mark.svg" type="image/svg+xml">
   <link rel="preload" href="../assets/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="gallery.css?v=rc30-1">
-  <script defer src="gallery.js?v=rc30-1"></script>
+  <link rel="stylesheet" href="gallery.css?v=paired2">
+  <script defer src="gallery.js?v=paired2"></script>
+  <link rel="stylesheet" href="../project.css?v=paired2">
 </head>
 <body>
-  <header><nav class="wrap" aria-label="Project">
-    <a class="brand" href="../"><img src="../assets/mark.svg" alt="" width="30" height="30">PRIORA</a>
-    <a href="../#results">RoboDojo</a>
-    <a href="./" aria-current="page">RoboColiseum II</a>
-    <a class="source" href="https://github.com/EchO-NN/PRIORA/tree/main/website/robocoliseum">GitHub ↗</a>
-  </nav></header>
+  <div id="project" data-page="coliseum"></div>
+  <script src="../project.js?v=paired2"></script>
   <main class="wrap">
     <div class="heading">
-      <div><h1>RoboColiseum II</h1>
-        <p>GPT-6.3 Astra controls the robot directly without WALL. <a href="../#results">View RoboDojo separately ↗</a></p>
+      <div><h2 class="rc-title">RoboColiseum II</h2>
+        <p>GPT-6.3 Astra writes commands directly for the arms, hands and mobile base.</p>
       </div>
       <a class="stamp" href="#notes">Development snapshot <span id="stamp"></span></a>
     </div>
@@ -48,12 +45,14 @@
         <a href="#tasks">Compare tasks ↓</a><a href="results.csv" download>All results CSV ↓</a>
       </div>
     </section>
-    <div class="section-head replay-title"><h2>Episode replays</h2><span class="tag">30 fps · Native capture</span></div>
+    <div class="section-head replay-title"><h2>Episode replays</h2><span class="tag">30 fps · Execution only</span></div>
     <div id="filters" aria-label="Replay category" role="group"></div>
     <div class="layout" id="gallery" hidden>
       <section aria-label="Selected replay" id="watch">
         <div class="topline"><div><span id="robot"></span><span id="episode"></span></div><span id="badge"></span></div>
         <h2 id="title"></h2>
+        <div class="viewer">
+          <div class="footage">
         <div id="player">
           <div class="screen" id="screen">
             <video id="video" playsinline muted preload="metadata" aria-label="Silent simulation replay"></video>
@@ -77,15 +76,34 @@
           <span id="sample"></span>
           <a id="download" download>MP4 ↓</a>
         </div>
-        <div class="info">
+        <section id="process" aria-label="Action timeline">
+          <div class="trace-head">
+            <strong>Action timeline</strong><span id="block-count"></span>
+            <button id="prev-action" type="button" aria-label="Previous action" title="Previous action">‹</button>
+            <button id="next-action" type="button" aria-label="Next action" title="Next action">›</button>
+          </div>
+          <div class="strip-wrap">
+            <div id="strip" role="slider" tabindex="0" aria-label="Seek by action" aria-valuemin="1"></div>
+            <div id="playhead"></div><span id="hint" hidden></span>
+          </div>
+          <div id="legend"></div>
+        </section>
+          </div>
+          <aside class="inspector" aria-label="Episode details">
+          <h3>Instruction</h3>
+          <p id="prompt"></p>
+          <div class="info">
           <div>Control steps<strong id="steps"></strong></div>
           <div>Stage mean<strong id="stage"></strong></div>
           <div>Budget-weighted<strong id="weighted"></strong></div>
         </div>
-        <p id="prompt"></p>
-
+          <div class="action-head"><h3>Current action</h3><span id="step-index"></span></div>
+          <p id="now"></p><p id="mode"></p>
+          <div id="moves" role="group" aria-label="Jump to an action"></div>
         <p id="revision" hidden>This task uses the upstream configuration update. <a href="#notes">Read the notes</a></p>
 
+          </aside>
+        </div>
       </section>
       <section class="library" aria-label="Browse episodes">
         <div class="pick">
@@ -118,7 +136,7 @@
       <h2>How to read these results</h2>
       <div class="columns">
         <div><h3>Scoring</h3><p>Success uses the simulator’s end-to-end check. Stage mean averages partial credit across stages on a 0–100 scale. Weighted uses the simulator’s stage weights and policy dispatch budget. A high partial score can still accompany a failure.</p></div>
-        <div><h3>Video coverage</h3><p>Every replay uses a continuous main or observer recording at its native 30 fps. The player preserves pauses. Episodes with only sampled observations still count in the results. <a href="episodes.json">Download the manifest</a>.</p></div>
+        <div><h3>Video coverage</h3><p>Replays show recorded action intervals at 30 fps. We aligned main-camera recordings with decision observations and removed inference waits. Original caption pixels are reconstructed from nearby observations and surrounding pixels. Observer clips already contain only execution. Timeline colors indicate recorded commands. Cut boundaries and the cursor within a command are approximate. Episodes with only sampled observations still count in the results. <a href="episodes.json">Download the manifest</a>.</p></div>
         <div><h3>Development protocol</h3><p>Each batch targets five layouts per task. We use the latest completed attempt for each layout. Controller settings evolved across runs. Whiteboard cleaning and trash collection use <a href="https://github.com/AgibotTech/genie_sim/tree/ae14ebbae2ddaef81ad304ae8ec702c56c105a95/source/geniesim_benchmark/src/geniesim_benchmark/benchmark/config/llm_task">upstream revisions</a>. These local results are separate from the official leaderboard.</p></div>
       </div>
     </section>

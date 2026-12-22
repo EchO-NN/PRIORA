@@ -11,11 +11,12 @@
     <link rel="icon" href="assets/mark.svg" type="image/svg+xml" />
     <title>PRIORA: Integrating Multimodal Reasoning and Learned Action Priors for Generalist Robot Manipulation</title>
     <meta property="og:title" content="PRIORA: Integrating Multimodal Reasoning and Learned Action Priors for Generalist Robot Manipulation" />
-    <meta property="og:description" content="RoboDojo results for PRIORA-Full and PRIORA-RGB, with 210 development replays." />
+    <meta property="og:description" content="PRIORA results and interactive episode replays on RoboDojo and RoboColiseum II." />
     <meta property="og:image" content="https://echo-nn.github.io/PRIORA/media/posters/play_Xylophone--standard--1.jpg" />
-    <link rel="stylesheet" href="styles.css?v=replays-20261222" />
+    <link rel="stylesheet" href="styles.css?v=paired2" />
     <link rel="preload" href="assets/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin />
-    <script defer src="app.js?v=paper-v1"></script>
+    <script defer src="app.js?v=paired2"></script>
+    <link rel="stylesheet" href="project.css?v=paired2" />
   </head>
   <body>
     <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -34,43 +35,13 @@
       <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
     </svg>
     <a class="skip" href="#gallery">Skip to episode gallery</a>
-    <header class="mast">
-      <nav class="wrap nav" aria-label="Main navigation">
-        <a class="brand" href="#overview"><img src="assets/mark.svg" width="30" height="30" alt=""/>PRIORA</a>
-        <div class="navlinks">
-          <a href="#overview" aria-current="location">Overview</a>
-          <a href="#pipeline">Method</a>
-          <a href="#gallery">Episodes</a>
-          <a href="#results">Results</a>
-          <a href="#heatmap">Heatmap</a>
-        </div>
-        <a class="repo" href="https://github.com/EchO-NN/PRIORA" aria-label="PRIORA on GitHub">
-          <svg class="icon" aria-hidden="true"><use href="#github"/></svg><span>GitHub</span><svg class="icon" aria-hidden="true"><use href="#external"/></svg>
-        </a>
-      </nav>
-    </header>
+    <div id="project" data-page="dojo"></div>
+    <script src="project.js?v=paired2"></script>
     <main>
-      <section class="hero" id="overview" aria-labelledby="title">
-        <div class="intro">
-          <h1 id="title">
-            <span class="wordmark">PRIORA</span>
-            Integrating <em>Multimodal Reasoning</em> and<br class="title-break" />
-            <em>Learned Action Priors</em> for Generalist<br class="title-break" />
-            Robot Manipulation
-          </h1>
-          <p class="authors">Yuanzhe Ni &nbsp;·&nbsp; Zhangzheng Tu &nbsp;·&nbsp; Yao Mu</p>
-          <div class="actions">
-            <a class="primary" href="https://arxiv.org/abs/2612.22936"><svg class="icon" aria-hidden="true"><use href="#paper"/></svg>arXiv</a>
-            <a href="https://github.com/EchO-NN/PRIORA"><svg class="icon" aria-hidden="true"><use href="#github"/></svg>Code</a>
-            <a href="#gallery"><svg class="icon" aria-hidden="true"><use href="#play"/></svg>RoboDojo</a>
-            <a href="#results"><svg class="icon" aria-hidden="true"><use href="#chart"/></svg>Results</a>
-            <a class="rcii-link" href="robocoliseum/"><svg class="icon" aria-hidden="true"><use href="#play"/></svg>RoboColiseum II</a>
-          </div>
-        </div>
-        <aside class="wrap project-update" id="ongoing-work" aria-labelledby="update-title">
-          <strong id="update-title">Ongoing work</strong>
-          <p>Ablation studies are underway. We’re exploring how to integrate SkyDive with PRIORA to reduce control latency.</p>
-        </aside>
+      <div class="wrap dojo-intro">
+        <h2>RoboDojo</h2>
+        <p>WALL proposes a two-arm motion. GPT reviews the trajectory and can accept part of it, edit it or write new waypoints.</p>
+      </div>
         <figure class="wrap examples" aria-label="Featured RoboDojo episodes">
           <div class="reel">
             <button class="demo" type="button" data-task="play_Xylophone" aria-label="Watch Play xylophone" disabled>
@@ -96,37 +67,6 @@
             </button>
           </figcaption>
         </figure>
-        <aside class="wrap rcii-feature" aria-label="RoboColiseum II replays">
-          <div>
-            <strong>RoboColiseum II</strong>
-            <p>A separate benchmark with 50 tasks. Compare results across four dimensions and watch 30 fps recordings.</p>
-            <a href="robocoliseum/">Results and replays <span aria-hidden="true">→</span></a>
-          </div>
-          <div class="rcii-shots">
-            <a href="robocoliseum/#g1-open-short-trash-can-and-throw-garbage-3"><img loading="lazy" alt="Watch G1 open a bin" src="robocoliseum/media/g1-open-short-trash-can-and-throw-garbage-3.jpg"><span>G1</span></a>
-            <a href="robocoliseum/#g2crsbwuji-stack-bowls-3"><img loading="lazy" alt="Watch G2 Wuji stack bowls" src="robocoliseum/media/g2crsbwuji-stack-bowls-3.jpg"><span>G2 Wuji</span></a>
-            <a href="robocoliseum/#g2crsb90d-insert-building-block-3"><img loading="lazy" alt="Watch G2 90D use a shape sorter" src="robocoliseum/media/g2crsb90d-insert-building-block-3.jpg"><span>G2 90D</span></a>
-          </div>
-        </aside>
-      </section>
-      <section class="wrap section pipeline" id="pipeline" aria-labelledby="method-title">
-        <h2 id="method-title">How PRIORA works</h2>
-        <p class="lead">
-          WALL proposes a bimanual trajectory. Before the robot moves, GPT inspects the proposal
-          and can release a prefix, edit it, or supply its own waypoints.
-          Both models use the next observation to decide how to continue.
-        </p>
-        <figure id="pipeline-figure">
-          <a href="assets/priora-pipeline.svg?v=2612.22936v1" aria-label="Open the full-size PRIORA pipeline">
-            <img src="assets/priora-pipeline.png?v=2612.22936v1" width="973" height="508" loading="lazy"
-              alt="PRIORA Figure 1. GPT-6.3 Astra reviews a motion proposed by WALL-OSS 1.0 Lite." />
-          </a>
-          <figcaption>
-            <a href="https://github.com/EchO-NN/PRIORA/blob/main/docs/architecture.md"><svg class="icon" aria-hidden="true"><use href="#book"/></svg>Architecture</a>
-            <a href="assets/priora-pipeline.svg?v=2612.22936v1"><svg class="icon" aria-hidden="true"><use href="#expand"/></svg>Full figure</a>
-          </figcaption>
-        </figure>
-      </section>
       <section class="band" id="gallery" aria-labelledby="gallery-title">
         <div class="wrap section">
           <div class="gallery-head">
@@ -166,7 +106,7 @@
         <div class="priora-results" id="run-summary" aria-live="polite"></div>
         <p class="protocol" id="run-note"></p>
         <div class="paper-links">
-          <a href="data/priora-runs.csv?v=paper-v1" download>Task results ↓</a>
+          <a href="data/priora-runs.csv?v=paired2" download>Task results ↓</a>
           <a href="data/comparison.csv" download>Method comparison ↓</a>
           <a href="https://github.com/EchO-NN/PRIORA/blob/main/docs/evaluation.md">Evaluation protocol ↗</a>
         </div>
