@@ -1,9 +1,9 @@
 /* RoboColiseum II replay dialog */
-:where(#watch, #summary, #tasks) button{border-radius:7px;padding:5px 9px}
-:where(#watch, #summary, #tasks) :is(button,input,select){min-width:0}
+:where(#watch, #summary) button{border-radius:7px;padding:5px 9px}
+:where(#watch, #summary) :is(button,input,select){min-width:0}
 :where(#watch, #summary, #notes) a:hover{text-decoration:underline}
 #watch{padding:22px 24px;overscroll-behavior:contain;scrollbar-width:thin;width:min(1200px,96vw);max-height:95dvh}
-#watch :is(.topline,.controls,.tools,.batch-line,.example){display:flex;align-items:center}
+#watch :is(.topline,.controls,.tools,.example){display:flex;align-items:center}
 #watch .topline{gap:12px;flex-wrap:wrap;font-size:.81rem;font-weight:620}
 :where(#watch, #notes) :is(h2,h3){letter-spacing:-.034em;line-height:1.22}
 :where(#watch, #notes) h3{font-size:1rem;letter-spacing:-.015em}
@@ -54,9 +54,9 @@
   #overlay{width:48px;height:48px}
 }
 
-/* Batch summaries and paired task results */
-:where(#summary, #tasks) .section-head, #summary .caption, :where(#summary, #watch) .tabs{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-:where(#summary, #tasks) .section-head{justify-content:space-between;margin-bottom:0}
+/* Evaluation summary */
+#summary .section-head, #summary .caption, :where(#summary, #watch) .tabs{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#summary .section-head{justify-content:space-between;margin-bottom:0}
 :where(#summary, #watch) .tabs{background:#f0f4fa;border-radius:10px;gap:2px;padding:4px}
 :where(#summary, #watch) .tabs button{font-size:.83rem;font-weight:650;color:var(--muted);padding:6px 15px}
 :where(#summary, #watch) .tabs button[aria-pressed=true]{background:white;color:var(--blue);box-shadow:0 1px 4px #1b315a1a}
@@ -65,38 +65,26 @@
 #metrics div:first-child b{color:var(--blue)}
 #metrics span{font-size:.85rem;color:var(--muted)}
 #metrics small{display:block;color:var(--muted)}
-:where(#summary, #tasks) .scroll{overflow-x:auto;scrollbar-width:thin}
-:is(#dimensions,#batch-comparison){width:100%;border-collapse:collapse;font-size:.88rem;white-space:nowrap;font-variant-numeric:tabular-nums;text-align:right}
-:is(#dimensions,#batch-comparison) :is(th,td){padding:8px 13px;border-bottom:1px solid #e7ecf4}
-:is(#dimensions,#batch-comparison) thead th{background:#f4f7fc;color:#455574;font-size:.8rem;font-weight:620}
-:is(#dimensions,#batch-comparison) tr>:first-child{text-align:left}
-:is(#dimensions,#batch-comparison) tbody th{font-weight:600}
-:is(#dimensions,#batch-comparison) tbody tr:hover{background:#f7faff}
-:is(#dimensions,#batch-comparison) tfoot{font-weight:700;background:#eef4ff}
-:is(#dimensions,#batch-comparison) tfoot :is(td,th){border:0}
-#summary .caption,#tasks .helper{font-size:.83rem;color:var(--muted);margin-top:14px;gap:5px 16px}
+#summary .scroll{overflow-x:auto;scrollbar-width:thin}
+#dimensions{width:100%;border-collapse:collapse;font-size:.88rem;white-space:nowrap;font-variant-numeric:tabular-nums;text-align:right}
+#dimensions :is(th,td){padding:8px 13px;border-bottom:1px solid #e7ecf4}
+#dimensions thead th{background:#f4f7fc;color:#455574;font-size:.8rem;font-weight:620}
+#dimensions tr>:first-child{text-align:left}
+#dimensions tbody th{font-weight:600}
+#dimensions tbody tr:hover{background:#f7faff}
+#dimensions tfoot{font-weight:700;background:#eef4ff}
+#dimensions tfoot :is(td,th){border:0}
+#summary .caption{font-size:.83rem;color:var(--muted);margin-top:14px;gap:5px 16px}
 #summary .caption a{font-weight:650}
 #summary .caption span{margin-right:auto}
-#tasks .scroll{margin-top:16px}
-#task-group{background:white;border:1px solid #d7deea;border-radius:8px;padding:8px 12px;font-size:.87rem}
-#batch-comparison th small{display:block;font-size:.76rem;font-weight:500;color:var(--muted)}
-#batch-comparison thead th[colspan]{text-align:center}
-#batch-comparison thead tr:last-child th{text-align:right}
-#batch-comparison thead th[colspan],#batch-comparison tr>:nth-child(4),#batch-comparison tr>:nth-child(2){border-left:1px solid var(--line)}
-#batch-comparison button{color:var(--blue);font-weight:650;font-size:.82rem}
-#batch-comparison button:hover{text-decoration:underline}
-#batch-comparison .up{color:#067456}
-#batch-comparison .down{color:#b23a30}
 #dimensions .measure{background:linear-gradient(to right,#def3eb var(--value),#f4f7fa 0);border-radius:5px;padding:3px 8px;display:inline-block;min-width:86px;font-weight:630}
 @media(max-width:800px){
   #metrics span{font-size:.79rem}
   :where(#summary, #watch) .tabs button{padding:6px 10px}
-  :is(#dimensions,#batch-comparison){font-size:.8rem}
-  :is(#dimensions,#batch-comparison) :is(th,td){padding:8px 9px}
+  #dimensions{font-size:.8rem}
+  #dimensions :is(th,td){padding:8px 9px}
   #dimensions .measure{min-width:0;background:none;padding:0}
   #dimensions tr>:first-child{white-space:normal;min-width:88px}
-  #batch-comparison tr>:first-child{white-space:normal;min-width:148px}
-  #batch-comparison thead tr:last-child th{min-width:70px}
   #summary .caption{font-size:.78rem}
 }
 
@@ -168,11 +156,8 @@ html.viewing:has(#watch[open]){overflow:hidden}
 #close-watch{float:right;border-radius:50%;border:1px solid var(--line);margin-left:15px;font-size:1.55rem;line-height:1.1;display:grid;place-items:center;padding:0;width:34px;height:34px;background:#f6f8fd}
 #close-watch:hover{color:var(--blue);background:var(--pale)}
 #embodiments{margin-bottom:12px;width:fit-content;max-width:100%;flex-wrap:wrap}
-#examples{display:flex;flex-wrap:wrap;gap:8px 20px;border-top:1px solid var(--line);padding:12px 0 16px}
-:where(#watch) .batch-line{flex-wrap:wrap;gap:6px}
-:where(#watch) .batch-line>strong{font-size:.8rem;color:var(--muted);margin-right:3px}
-:where(#watch) .example{font-size:.79rem;gap:5px;padding:6px 8px;border:1px solid var(--line);font-weight:650}
-:where(#watch) .example small{color:var(--muted);font-weight:500}
+#examples{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px;border-top:1px solid var(--line);padding:12px 0 16px}
+:where(#watch) .example{justify-content:center;white-space:nowrap;font-size:.79rem;gap:5px;padding:6px 2px;border:1px solid var(--line);font-weight:650}
 :where(#watch) .example span+span{font-size:.7rem;padding:2px 5px}
 :where(#watch) .example:hover{border-color:#8faeea}
 :where(#watch) .example[aria-current]{outline:1px solid var(--blue);border-color:var(--blue);background:#f4f7ff;color:var(--blue)}
@@ -190,13 +175,9 @@ html.viewing:has(#watch[open]){overflow:hidden}
 }
 @media(max-width:760px){
  #watch .topline{gap:7px;align-items:flex-start}
- #examples{flex-direction:column;flex-wrap:nowrap}
- :where(#watch) .batch-line{gap:4px;flex-wrap:nowrap;overflow:auto;padding:2px;scrollbar-width:thin}
- :where(#watch) .batch-line>*{flex:none}
+ #examples{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
  :where(#watch) .example{padding:4px;flex-direction:column;gap:1px;min-width:44px;font-size:.73rem}
  :where(#watch) .example span+span{font-size:.62rem;padding:2px}
- :where(#watch) .example small{font-size:.58rem}
- :where(#watch) .batch-line>strong{font-size:.7rem;margin-right:1px}
  #close-watch{width:29px;height:29px}
 }
 
@@ -262,7 +243,6 @@ html.viewing:has(#watch[open]){overflow:hidden}
 #rc-grid tbody tr:not(.rc-band) > * { border-bottom: 1px solid #edf1f6; }
 #rc-grid td:nth-child(2),#rc-grid td:nth-child(3) { min-width: 69px; font-weight: 620; padding-inline: 6px; }
 #rc-grid td:nth-child(3) { color: var(--muted); }
-#rc-grid.rc-split tr > :nth-child(9) { border-left: 2px solid #d0dbef; padding-left: 6px; }
 #rc-grid tr > :last-child:not(:first-child) { padding-right: 9px; }
 #rc-grid tbody tr:not(.rc-band):is(:hover,:focus-within) > * { background-color: #f5f8fd; }
 #rc-grid button { position: relative; width: 100%; min-height: 36px; border-radius: 5px; background: #ffe8dd; color: #80301d; font-size: .79rem; font-weight: 620; }
@@ -286,3 +266,11 @@ html.viewing:has(#watch[open]){overflow:hidden}
 #rc-stages { margin: 7px 0; padding: 0; max-height: 12em; overflow-y: auto; }
 #rc-stages li { display: flex; justify-content: space-between; gap: 8px; padding-block: 4px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
 #rc-stages b { color: var(--ink); font-variant-numeric: tabular-nums; }
+
+@media (min-width: 701px) and (max-width: 1160px) {
+  #watch #examples .example { flex-direction: column; gap: 2px; }
+}
+@media (max-width: 700px) {
+  #examples { grid-template-columns: repeat(5,minmax(0,1fr)); }
+  #watch #examples .example { min-width: 0; padding-inline: 1px; flex-direction: column; gap: 2px; }
+}

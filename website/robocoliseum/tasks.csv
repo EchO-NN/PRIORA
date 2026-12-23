@@ -1,51 +1,51 @@
-task,dimension,title,robot,episodes,successes,success_pct,score,stage_mean,batch1_success_pct,batch1_score,batch2_success_pct,batch2_score
-arxone_crsemb_hang_cups_on_cup_tree,Cross-embodiment,Hang a mug on a rack,ARX,10,2,20.0,31.2,55.0,20.0,32.8,20.0,29.6
-agilex_crsemb_hang_cups_on_cup_tree,Cross-embodiment,Hang a mug on a rack,AgileX,10,3,30.0,39.6,60.0,20.0,32.8,40.0,46.4
-g1_crsemb_hang_cups_on_cup_tree,Cross-embodiment,Hang a mug on a rack,G1,10,5,50.0,57.733333,75.0,40.0,49.066667,60.0,66.4
-g2op_crsemb_hang_cups_on_cup_tree,Cross-embodiment,Hang a mug on a rack,G2 OmniPicker,10,5,50.0,58.0,75.0,60.0,66.4,40.0,49.6
-arxone_crsemb_open_short_trash_can_and_throw_garbage,Cross-embodiment,Open the bin and drop in a paper ball,ARX,10,9,90.0,91.6,93.333333,100,100.0,80.0,83.2
-agilex_crsemb_open_short_trash_can_and_throw_garbage,Cross-embodiment,Open the bin and drop in a paper ball,AgileX,10,9,90.0,93.2,96.666667,80.0,86.4,100,100.0
-g1_crsemb_open_short_trash_can_and_throw_garbage,Cross-embodiment,Open the bin and drop in a paper ball,G1,10,9,90.0,88.8,96.666667,100,91.2,80.0,86.4
-g2op_crsemb_open_short_trash_can_and_throw_garbage,Cross-embodiment,Open the bin and drop in a paper ball,G2 OmniPicker,10,9,90.0,90.0,90.0,100,100.0,80.0,80.0
-arxone_crsemb_pour_50ml_into_graduated_cylinder,Cross-embodiment,Pour 50 mL into a measuring cylinder,ARX,10,0,0,16.0,50.0,0,16.0,0,16.0
-agilex_crsemb_pour_50ml_into_graduated_cylinder,Cross-embodiment,Pour 50 mL into a measuring cylinder,AgileX,10,0,0,16.0,50.0,0,16.0,0,16.0
-g1_crsemb_pour_50ml_into_graduated_cylinder,Cross-embodiment,Pour 50 mL into a measuring cylinder,G1,10,0,0,16.0,50.0,0,16.0,0,16.0
-g2op_crsemb_pour_50ml_into_graduated_cylinder,Cross-embodiment,Pour 50 mL into a measuring cylinder,G2 OmniPicker,10,0,0,16.0,50.0,0,16.0,0,16.0
-arxone_crsemb_keyboard_keycap_swap,Cross-embodiment,Replace a keycap,ARX,10,7,70.0,72.4,80.0,60.0,63.2,80.0,81.6
-agilex_crsemb_keyboard_keycap_swap,Cross-embodiment,Replace a keycap,AgileX,10,8,80.0,81.6,86.666667,80.0,81.6,80.0,81.6
-g1_crsemb_keyboard_keycap_swap,Cross-embodiment,Replace a keycap,G1,10,5,50.0,54.0,66.666667,60.0,63.2,40.0,44.8
-g2op_crsemb_keyboard_keycap_swap,Cross-embodiment,Replace a keycap,G2 OmniPicker,10,1,10.0,17.2,40.0,0,8.0,20.0,26.4
-arxone_crsemb_scrape_chicken_bone_into_bin,Cross-embodiment,Sweep scraps into a bin,ARX,10,9,90.0,92.4,95.0,80.0,84.8,100,100.0
-agilex_crsemb_scrape_chicken_bone_into_bin,Cross-embodiment,Sweep scraps into a bin,AgileX,10,8,80.0,84.8,90.0,80.0,84.8,80.0,84.8
-g1_crsemb_scrape_chicken_bone_into_bin,Cross-embodiment,Sweep scraps into a bin,G1,10,9,90.0,98.0,100.0,80.0,96.0,100,100.0
-g2op_crsemb_scrape_chicken_bone_into_bin,Cross-embodiment,Sweep scraps into a bin,G2 OmniPicker,10,8,80.0,84.8,90.0,100,100.0,60.0,69.6
-arxone_crsemb_write_uppercase_letter_with_pen,Cross-embodiment,Trace a capital letter,ARX,10,3,30.0,41.2,65.0,20.0,32.8,40.0,49.6
-agilex_crsemb_write_uppercase_letter_with_pen,Cross-embodiment,Trace a capital letter,AgileX,10,6,60.0,66.4,80.0,60.0,66.4,60.0,66.4
-g1_crsemb_write_uppercase_letter_with_pen,Cross-embodiment,Trace a capital letter,G1,10,0,0,16.0,50.0,0,16.0,0,16.0
-g2op_crsemb_write_uppercase_letter_with_pen,Cross-embodiment,Trace a capital letter,G2 OmniPicker,10,0,0,16.0,50.0,0,16.0,0,16.0
-g2crsb90d_finemanip_put_the_cap_on_the_pen_new,Fine manipulation,Cap a pen,G2 90D,10,10,100,100.0,100.0,100,100.0,100,100.0
-g2crsb90d_finemanip_insert_ethernet_cable,Fine manipulation,Connect an Ethernet cable,G2 90D,10,0,0,16.0,50.0,0,16.0,0,16.0
-g2crsb90d_finemanip_insert_building_block,Fine manipulation,Fit a block into a shape sorter,G2 90D,10,10,100,100.0,100.0,100,100.0,100,100.0
-g2crsb90d_finemanip_install_bearing_shaft_seat5mm,Fine manipulation,Fit a gear onto a shaft,G2 90D,10,6,60.0,80.0,90.0,60.0,84.0,60.0,76.0
-g2crsb90d_finemanip_insert_coin_into_money_box,Fine manipulation,Insert a coin,G2 90D,10,8,80.0,84.266667,90.0,100,100.0,60.0,68.533333
-g2crsb90d_finemanip_insert_straw_into_milk_tea_cup,Fine manipulation,Insert a straw,G2 90D,10,3,30.0,52.4,65.0,40.0,59.2,20.0,45.6
-g2crsb90d_finemanip_phone_packaging,Fine manipulation,Pack a phone,G2 90D,10,10,100,100.0,100.0,100,100.0,100,100.0
-g2crsb90d_finemanip_plug_charging_cable_into_phone,Fine manipulation,Plug in a phone charger,G2 90D,10,8,80.0,83.2,86.666667,100,100.0,60.0,66.4
-g2crsbwuji_dexmanip_take_the_scissors,Dexterous hands,Cut with scissors,G2 Wuji,10,0,0,7.2,30.0,0,6.4,0,8.0
-g2crsbwuji_dexmanip_fold_cloth,Dexterous hands,Fold a cloth,G2 Wuji,10,4,40.0,62.0,76.666667,40.0,60.0,40.0,64.0
-g2crsbwuji_dexmanip_cloth_hanger,Dexterous hands,Hang a garment,G2 Wuji,10,0,0,11.625,48.0,0,12.05,0,11.2
-g2crsbwuji_dexmanip_pick_up_a_package,Dexterous hands,Move a package,G2 Wuji,10,2,20.0,58.726556,77.434425,0,57.042108,40.0,60.411004
-g2crsbwuji_dexmanip_cover_cup_lid,Dexterous hands,Put a lid on a cup,G2 Wuji,10,6,60.0,68.04,83.333333,60.0,68.0,60.0,68.08
-g2crsbwuji_dexmanip_rubik_cube_solve,Dexterous hands,Solve a Rubik’s Cube,G2 Wuji,10,1,10.0,24.8,43.333333,0,20.8,20.0,28.8
-g2crsbwuji_dexmanip_stack_bowls,Dexterous hands,Stack three bowls,G2 Wuji,10,7,70.0,73.2,80.0,60.0,63.2,80.0,83.2
-g2crsbwuji_dexmanip_take_the_book,Dexterous hands,Take a book off a shelf,G2 Wuji,10,1,10.0,13.2,15.0,0,0.0,20.0,26.4
-g2crsbwuji_dexmanip_drawstring_bag,Dexterous hands,Tighten a drawstring bag,G2 Wuji,10,3,30.0,35.275,76.0,40.0,48.95,20.0,21.6
-g2crsbwuji_dexmanip_wok_flip,Dexterous hands,Toss food in a pan,G2 Wuji,10,1,10.0,17.2,25.0,0,9.6,20.0,24.8
-g2crsb90d_wbc_pick_up_trash,Whole-body control,Collect two pieces of trash,G2 90D,10,10,100,100.0,100.0,100,100.0,100,100.0
-g2crsb90d_wbc_deliver_tissues,Whole-body control,Deliver tissues,G2 90D,10,0,0,30.24,47.5,0,31.68,0,28.8
-g2crsb90d_wbc_clean_the_blackboard,Whole-body control,Erase a whiteboard,G2 90D,10,5,50.0,89.92,99.958333,40.0,87.8464,60.0,91.9936
-g2crsb90d_wbc_open_the_door,Whole-body control,Open a door and pass through,G2 90D,10,10,100,100.0,100.0,100,100.0,100,100.0
-g2crsb90d_wbc_match_and_pick_from_conveyor,Whole-body control,Pick a box from a conveyor,G2 90D,10,0,0,0.0,0.0,0,0.0,0,0.0
-g2crsb90d_wbc_put_the_plates_on_the_shelf,Whole-body control,Put plates on a shelf,G2 90D,10,10,100,100.0,100.0,100,100.0,100,100.0
-g2crsb90d_wbc_transport_cartons_to_table,Whole-body control,Sort and deliver parcels,G2 90D,10,0,0,5.2,20.0,0,6.4,0,4.0
-g2crsb90d_wbc_open_the_roller_shutter,Whole-body control,Unlock a roller shutter,G2 90D,10,0,0,43.2,54.0,0,48.0,0,38.4
+task,dimension,title,robot,episodes,successes,success_pct,score,stage_mean
+arxone_crsemb_hang_cups_on_cup_tree,Cross-embodiment,Hang a mug on a rack,ARX,10,2,20.0,31.2,55.0
+agilex_crsemb_hang_cups_on_cup_tree,Cross-embodiment,Hang a mug on a rack,AgileX,10,3,30.0,39.6,60.0
+g1_crsemb_hang_cups_on_cup_tree,Cross-embodiment,Hang a mug on a rack,G1,10,5,50.0,57.733333,75.0
+g2op_crsemb_hang_cups_on_cup_tree,Cross-embodiment,Hang a mug on a rack,G2 OmniPicker,10,5,50.0,58.0,75.0
+arxone_crsemb_open_short_trash_can_and_throw_garbage,Cross-embodiment,Open the bin and drop in a paper ball,ARX,10,9,90.0,91.6,93.333333
+agilex_crsemb_open_short_trash_can_and_throw_garbage,Cross-embodiment,Open the bin and drop in a paper ball,AgileX,10,9,90.0,93.2,96.666667
+g1_crsemb_open_short_trash_can_and_throw_garbage,Cross-embodiment,Open the bin and drop in a paper ball,G1,10,9,90.0,88.8,96.666667
+g2op_crsemb_open_short_trash_can_and_throw_garbage,Cross-embodiment,Open the bin and drop in a paper ball,G2 OmniPicker,10,9,90.0,90.0,90.0
+arxone_crsemb_pour_50ml_into_graduated_cylinder,Cross-embodiment,Pour 50 mL into a measuring cylinder,ARX,10,0,0,16.0,50.0
+agilex_crsemb_pour_50ml_into_graduated_cylinder,Cross-embodiment,Pour 50 mL into a measuring cylinder,AgileX,10,0,0,16.0,50.0
+g1_crsemb_pour_50ml_into_graduated_cylinder,Cross-embodiment,Pour 50 mL into a measuring cylinder,G1,10,0,0,16.0,50.0
+g2op_crsemb_pour_50ml_into_graduated_cylinder,Cross-embodiment,Pour 50 mL into a measuring cylinder,G2 OmniPicker,10,0,0,16.0,50.0
+arxone_crsemb_keyboard_keycap_swap,Cross-embodiment,Replace a keycap,ARX,10,7,70.0,72.4,80.0
+agilex_crsemb_keyboard_keycap_swap,Cross-embodiment,Replace a keycap,AgileX,10,8,80.0,81.6,86.666667
+g1_crsemb_keyboard_keycap_swap,Cross-embodiment,Replace a keycap,G1,10,5,50.0,54.0,66.666667
+g2op_crsemb_keyboard_keycap_swap,Cross-embodiment,Replace a keycap,G2 OmniPicker,10,1,10.0,17.2,40.0
+arxone_crsemb_scrape_chicken_bone_into_bin,Cross-embodiment,Sweep scraps into a bin,ARX,10,9,90.0,92.4,95.0
+agilex_crsemb_scrape_chicken_bone_into_bin,Cross-embodiment,Sweep scraps into a bin,AgileX,10,8,80.0,84.8,90.0
+g1_crsemb_scrape_chicken_bone_into_bin,Cross-embodiment,Sweep scraps into a bin,G1,10,9,90.0,98.0,100.0
+g2op_crsemb_scrape_chicken_bone_into_bin,Cross-embodiment,Sweep scraps into a bin,G2 OmniPicker,10,8,80.0,84.8,90.0
+arxone_crsemb_write_uppercase_letter_with_pen,Cross-embodiment,Trace a capital letter,ARX,10,3,30.0,41.2,65.0
+agilex_crsemb_write_uppercase_letter_with_pen,Cross-embodiment,Trace a capital letter,AgileX,10,6,60.0,66.4,80.0
+g1_crsemb_write_uppercase_letter_with_pen,Cross-embodiment,Trace a capital letter,G1,10,0,0,16.0,50.0
+g2op_crsemb_write_uppercase_letter_with_pen,Cross-embodiment,Trace a capital letter,G2 OmniPicker,10,0,0,16.0,50.0
+g2crsb90d_finemanip_put_the_cap_on_the_pen_new,Fine manipulation,Cap a pen,G2 90D,10,10,100,100.0,100.0
+g2crsb90d_finemanip_insert_ethernet_cable,Fine manipulation,Connect an Ethernet cable,G2 90D,10,0,0,16.0,50.0
+g2crsb90d_finemanip_insert_building_block,Fine manipulation,Fit a block into a shape sorter,G2 90D,10,10,100,100.0,100.0
+g2crsb90d_finemanip_install_bearing_shaft_seat5mm,Fine manipulation,Fit a gear onto a shaft,G2 90D,10,6,60.0,80.0,90.0
+g2crsb90d_finemanip_insert_coin_into_money_box,Fine manipulation,Insert a coin,G2 90D,10,8,80.0,84.266667,90.0
+g2crsb90d_finemanip_insert_straw_into_milk_tea_cup,Fine manipulation,Insert a straw,G2 90D,10,3,30.0,52.4,65.0
+g2crsb90d_finemanip_phone_packaging,Fine manipulation,Pack a phone,G2 90D,10,10,100,100.0,100.0
+g2crsb90d_finemanip_plug_charging_cable_into_phone,Fine manipulation,Plug in a phone charger,G2 90D,10,8,80.0,83.2,86.666667
+g2crsbwuji_dexmanip_take_the_scissors,Dexterous hands,Cut with scissors,G2 Wuji,10,0,0,7.2,30.0
+g2crsbwuji_dexmanip_fold_cloth,Dexterous hands,Fold a cloth,G2 Wuji,10,4,40.0,62.0,76.666667
+g2crsbwuji_dexmanip_cloth_hanger,Dexterous hands,Hang a garment,G2 Wuji,10,0,0,11.625,48.0
+g2crsbwuji_dexmanip_pick_up_a_package,Dexterous hands,Move a package,G2 Wuji,10,2,20.0,58.726556,77.434425
+g2crsbwuji_dexmanip_cover_cup_lid,Dexterous hands,Put a lid on a cup,G2 Wuji,10,6,60.0,68.04,83.333333
+g2crsbwuji_dexmanip_rubik_cube_solve,Dexterous hands,Solve a Rubik’s Cube,G2 Wuji,10,1,10.0,24.8,43.333333
+g2crsbwuji_dexmanip_stack_bowls,Dexterous hands,Stack three bowls,G2 Wuji,10,7,70.0,73.2,80.0
+g2crsbwuji_dexmanip_take_the_book,Dexterous hands,Take a book off a shelf,G2 Wuji,10,1,10.0,13.2,15.0
+g2crsbwuji_dexmanip_drawstring_bag,Dexterous hands,Tighten a drawstring bag,G2 Wuji,10,3,30.0,35.275,76.0
+g2crsbwuji_dexmanip_wok_flip,Dexterous hands,Toss food in a pan,G2 Wuji,10,1,10.0,17.2,25.0
+g2crsb90d_wbc_pick_up_trash,Whole-body control,Collect two pieces of trash,G2 90D,10,10,100,100.0,100.0
+g2crsb90d_wbc_deliver_tissues,Whole-body control,Deliver tissues,G2 90D,10,0,0,30.24,47.5
+g2crsb90d_wbc_clean_the_blackboard,Whole-body control,Erase a whiteboard,G2 90D,10,5,50.0,89.92,99.958333
+g2crsb90d_wbc_open_the_door,Whole-body control,Open a door and pass through,G2 90D,10,10,100,100.0,100.0
+g2crsb90d_wbc_match_and_pick_from_conveyor,Whole-body control,Pick a box from a conveyor,G2 90D,10,0,0,0.0,0.0
+g2crsb90d_wbc_put_the_plates_on_the_shelf,Whole-body control,Put plates on a shelf,G2 90D,10,10,100,100.0,100.0
+g2crsb90d_wbc_transport_cartons_to_table,Whole-body control,Sort and deliver parcels,G2 90D,10,0,0,5.2,20.0
+g2crsb90d_wbc_open_the_roller_shutter,Whole-body control,Unlock a roller shutter,G2 90D,10,0,0,43.2,54.0

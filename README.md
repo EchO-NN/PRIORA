@@ -27,7 +27,7 @@ The five dimensions cover 42 tasks. **PRIORA-Full averages 85.28%** across them.
 
 [Results](https://echo-nn.github.io/PRIORA/#summary) · [Interactive heatmap](https://echo-nn.github.io/PRIORA/#rc-heatmap) · [Replay gallery](https://echo-nn.github.io/PRIORA/#gallery-coliseum) · [500 episodes](website/robocoliseum/results.csv) · [50 tasks](website/robocoliseum/tasks.csv) · [Downloads](https://github.com/EchO-NN/PRIORA/releases/tag/robocoliseum-ii-500-20261223)
 
-**230 of 500 episodes succeeded (46.00%). The four-dimension score was 57.12 out of 100.** GPT-6.3 Astra directly controlled the arms, hands and mobile base without WALL. Each of 50 task and robot pairs contributed five episodes in each batch. Batch 1 had 114 successes, and Batch 2 had 116.
+**230 of 500 episodes succeeded (46.00%). The four-dimension score was 57.12 out of 100.** GPT-6.3 Astra directly controlled the arms, hands and mobile base without WALL. The evaluation covers 50 task and robot pairs with ten episodes each.
 
 | Dimension | Tasks | Successes / episodes | Success rate | Score |
 | --- | ---: | ---: | ---: | ---: |

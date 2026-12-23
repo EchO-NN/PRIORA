@@ -23,15 +23,13 @@ def verify_robocoliseum(release_assets=None):
     root = WEB / "robocoliseum"
     manifest = read(root / "episodes.json")
     assert set(manifest["groups"]) == {"crsemb", "finemanip", "dexmanip", "wbc"}
-    batches = {b["batch"]: b["planned"] for b in manifest["batches"]}
-    assert batches == {1: 250, 2: 250}
     with (root / "results.csv").open(newline="") as stream:
         rows = list(csv.DictReader(stream))
     by_id = {r["id"]: r for r in rows}
     assert len(rows) == len(by_id) == len(manifest["episodes"]) == 500
     assert (root / "heatmap.svg").read_text(encoding="utf8") == render(manifest)
     entries = manifest["episodes"]
-    assert Counter(e["batch"] for e in entries) == batches
+    assert all(count == 10 for count in Counter(e["task"] for e in entries).values())
     assert sum(e["success"] for e in entries) == 230
     assert sum(e["attempts"] > 1 for e in entries) == 22
     assert sum("failure" in e.get("priorOutcomes", []) for e in entries) == 5
@@ -45,6 +43,7 @@ def verify_robocoliseum(release_assets=None):
         subset = [e for e in entries if e["task"] == summary["task"]]
         assert len(subset) == int(summary["episodes"]) == 10
         assert sum(e["success"] for e in subset) == int(summary["successes"])
+        assert 100 * mean(e["success"] for e in subset) == float(summary["success_pct"])
         assert round(100 * mean(e["weighted"] for e in subset), 6) == float(summary["score"])
     lock = read(WEB / "media-lock.json")
     if release_assets is not None:
@@ -60,13 +59,13 @@ def verify_robocoliseum(release_assets=None):
         assert key not in layouts and 1 <= key[1] <= 10
         layouts.add(key)
         tasks.add(key[0])
-        assert item["batch"] == (key[1] - 1) // 5 + 1
+        assert item["instance"] == key[1] - 1 == int(by_id[item["id"]]["instance"])
         robot, group, task = key[0].split("_", 2)
         assert group == item["group"] and group in manifest["groups"]
         slug = f"{robot}-{task.replace('_', '-')}-{key[1]}"
         assert slug == item["id"] and Path(slug).name == slug
         row = by_id[slug]
-        assert all(str(item[k]) == row[k] for k in ("task", "robot", "group", "number", "batch", "steps", "blocks"))
+        assert all(str(item[k]) == row[k] for k in ("task", "robot", "group", "number", "steps", "blocks"))
         assert isinstance(item["success"], bool) and int(row["success"]) == item["success"]
         assert all(0 <= item[k] == float(row[k]) <= 1 for k in ("weighted", "stage"))
         assert int(row["attempts"]) == item["attempts"] == 1 + len(item.get("priorOutcomes", []))

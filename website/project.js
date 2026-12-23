@@ -1,7 +1,7 @@
 // One page owns navigation, featured replays and the searchable library.
 // Each archive provides its own task groups, player and evaluation protocol.
 import { initDojo } from './app.js?v=shared2';
-import { initColiseum } from './robocoliseum/gallery.js?v=rc500';
+import { initColiseum } from './robocoliseum/gallery.js?v=rc500all';
 
 const $ = id => document.getElementById(id);
 const names = { dojo: 'RoboDojo', coliseum: 'RoboColiseum II' };
@@ -293,7 +293,7 @@ function showGallery(key) {
 
 // Keep old links to result subsections and individual RoboColiseum episodes.
 function followHash() {
-  const id = location.hash.slice(1);
+  const id = location.hash === '#tasks' ? 'rc-heatmap' : location.hash.slice(1);
   let target = $(id);
   if (id === 'pipeline') showPipeline(true);
   if (id === 'summary' || target?.closest('#coliseum-results')) {

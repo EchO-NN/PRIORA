@@ -32,17 +32,17 @@ Triangles mark the first control step of each new recorded subtask within the ep
 
 [Results](https://echo-nn.github.io/PRIORA/#summary) · [Heatmap](https://echo-nn.github.io/PRIORA/#rc-heatmap) · [Replays](https://echo-nn.github.io/PRIORA/#gallery-coliseum) · [Manifest](robocoliseum/episodes.json) · [Episode CSV](robocoliseum/results.csv) · [Task CSV](robocoliseum/tasks.csv)
 
-Each batch contains five episodes for each of 50 task and robot pairs. The combined local evaluation covers 500 public episodes. Each position contributes its final scored attempt. The CSV reports attempts and earlier outcomes. Of the 22 positions that had more than one attempt, 17 had only unscored earlier attempts. Five writing episodes had a prior failure, and one of the five changed to success. Layout numbers in the player are one-based. The CSV retains the zero-based instance and the seed where recorded.
+The local evaluation covers 500 public episodes across 50 task and robot pairs, with ten episodes per pair. Each position contributes its final scored attempt. The CSV reports attempts and earlier outcomes. Of the 22 positions that had more than one attempt, 17 had only unscored earlier attempts. Five writing episodes had a prior failure, and one of the five changed to success. Layout numbers in the player are one-based. The CSV retains the zero-based instance and the seed where recorded.
 
 GPT-6.3 Astra used direct control, official instruction segments and 1 Hz visual history. Controller settings evolved during the run. Whiteboard cleaning and trash collection use [upstream revisions](https://github.com/AgibotTech/genie_sim/tree/ae14ebbae2ddaef81ad304ae8ec702c56c105a95/source/geniesim_benchmark/src/geniesim_benchmark/benchmark/config/llm_task) on Genie Sim v3.6.0. This public-set evaluation is separate from the official leaderboard and the RoboDojo paper experiments.
 
-Success is the simulator’s binary `E2E` result. The headline score is 100 times `POLICY_BUDGET_WEIGHTED`. Stage mean averages individual stage credits. Each dimension contributes one quarter to the four-dimension means. The pooled results give each episode equal weight. The CSV stores `weighted` and `stage` on a 0–1 scale and `score_100` on a 0–100 scale. Task summaries include both batches and their combined results.
+Success is the simulator’s binary `E2E` result. The headline score is 100 times `POLICY_BUDGET_WEIGHTED`. Stage mean averages individual stage credits. Each dimension contributes one quarter to the four-dimension means. The pooled results give each episode equal weight. The CSV stores `weighted` and `stage` on a 0–1 scale and `score_100` on a 0–100 scale. Each row in the task summary aggregates ten episodes.
 
 All 500 clips are 30 fps exports of recorded motion. The [release](https://github.com/EchO-NN/PRIORA/releases/tag/robocoliseum-ii-500-20261223) includes a checksum list. The [media lock](media-lock.json) pins the clips and posters. The publication workflow checks the GitHub asset digests and restores the posters. Running the full verification locally checks each file against its SHA-256 digest.
 
 ### Browse by task
 
-The replay gallery groups 50 task and robot pairs into cards, with 12 cards per page. **Merge robot variants** combines the cards by task name and offers a robot switch in the dialog. Both views compute success across all episodes in the selected batch before filtering by outcome. Select an episode from either batch to change the replay and timeline. Direct episode links continue to work.
+The replay gallery groups 50 task and robot pairs into cards, with 12 cards per page. **Merge robot variants** combines the cards by task name and offers a robot switch in the dialog. Both views compute success over all ten episodes per task and robot pair before filtering by outcome. Select any episode to change the replay and timeline. Direct episode links continue to work.
 
 ### Execution timeline
 

@@ -283,7 +283,7 @@ footer a:hover { color: var(--blue); }
   gap: 16px;
   flex-wrap: wrap;
 }
-#gallery-title, .section-heading h2, #heat-title, #compare-title {
+#gallery-title, .section-heading h2, #heat-title {
   font-size: clamp(1.55rem, 2.45vw, 2.12rem);
   font-weight: 700;
   line-height: 1.2;
@@ -452,7 +452,7 @@ footer a:hover { color: var(--blue); }
 .scope-options { background: #eaf0f8; padding: 4px; gap: 2px; border-radius: 10px; }
 .scope-options button { font-size: .87rem; font-weight: 620; padding: 6px 14px; border-radius: 7px; }
 .scroll { border-radius: 12px; border: 1px solid var(--line); }
-#tasks, #notes { border-top: 1px solid var(--line); }
+#notes { border-top: 1px solid var(--line); }
 #metrics { margin: 24px 0 20px; gap: 14px; }
 #metrics div { padding: 15px 18px; border-radius: 14px; background: #f6f8fc; border: 1px solid var(--line); }
 #metrics div:first-child { background: #f1f5ff; border: 1px solid #d5e1ff; }

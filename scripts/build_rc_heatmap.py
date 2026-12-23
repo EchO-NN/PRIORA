@@ -39,8 +39,10 @@ def render(data):
         y = 80
         for key in names:
             label(left, y, data["groups"][key], 18, 700, "#214fa5")
-            for off, text in ((391, "Batch 1"), (499, "Batch 2"), (579, "SR"), (635, "Score")):
-                label(left + off, y, text, 14, 600, "#53647d", "middle" if off < 550 else "end")
+            for n in range(10):
+                label(left + 351 + 21 * n, y, str(n + 1), 13, 600, "#53647d", "middle")
+            for off, text in ((584, "SR"), (635, "Score")):
+                label(left + off, y, text, 14, 600, "#53647d", "end")
             y += 26
             for task in groups[key].values():
                 ordered = sorted(task, key=lambda e: e["number"])
@@ -48,7 +50,7 @@ def render(data):
                 label(left, y, ordered[0]["title"], 14)
                 label(left + 332, y, ordered[0]["robot"], 13, 400, "#53647d", "end")
                 for n, row in enumerate(ordered):
-                    tile(left + 342 + n * 20 + (8 if n >= 5 else 0), y - 14, row["success"])
+                    tile(left + 342 + n * 21, y - 14, row["success"])
                 sr = 100 * mean(e["success"] for e in ordered)
                 score = 100 * mean(e["weighted"] for e in ordered)
                 label(left + 584, y, f"{sr:.0f}%", 14, 600, align="end")
