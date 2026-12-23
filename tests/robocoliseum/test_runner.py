@@ -135,8 +135,8 @@ def test_hold_on_finish(monkeypatch, tmp_path):
     session = Session(inventory()[MOBILE], tmp_path, "gpt", 2)
     result = session.on_frame(observation())["result"]
     assert result["episode_done"]
-    assert result["wheels"]["values"] == [[0.0] * 3] * 90
-    assert result["left_arm"]["values"] == [[0.0] * 7] * 90
+    assert result["wheels"]["values"] == [[0.0] * 3] * 1000
+    assert result["left_arm"]["values"] == [[0.0] * 7] * 1000
 
 
 @pytest.mark.parametrize(

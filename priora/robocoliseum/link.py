@@ -4,6 +4,7 @@ import json
 import os
 import subprocess
 import sys
+import tempfile
 import threading
 from contextlib import ExitStack, contextmanager
 from functools import partial
@@ -56,14 +57,13 @@ def command(route, args, out, port):
     elif backend in ("libuipc", "newton"):
         flags.extend(
             [
-                "--wait-timeout=600",
-                "--infer-timeout=540",
                 "--app.headless=true",
                 f"--benchmark.num_instances={args.instances}",
                 "--assets-root=" + os.environ["GENIESIM_ASSETS_SRC"],
             ]
         )
         if backend == "libuipc":
+            flags.extend(["--wait-timeout=600", "--infer-timeout=540"])
             flags.append("--repo-root=" + os.environ["RUA_GENIE_ROOT"])
             if args.policy == "probe":
                 flags.append(f"--max-steps={5 * args.chunks}")
@@ -81,8 +81,20 @@ def command(route, args, out, port):
     else:
         raise ValueError(f"Unsupported backend {backend!r}")
     address = f"--infer-host=127.0.0.1:{port}"
-    if args.public_tail:
-        if backend not in ("newton", "libuipc") or args.instances != 5:
+    if backend == "mujoco" and args.policy == "gpt":
+        return [
+            os.getenv("RUA_SIM_PYTHON", sys.executable),
+            str(Path(__file__).with_name("record_history.py")),
+            args.task,
+            f"--benchmark.infer_host=127.0.0.1:{port}",
+            *flags,
+        ]
+    if args.public_tail or (backend == "libuipc" and args.policy == "gpt"):
+        if args.public_tail and (
+            backend not in ("newton", "libuipc")
+            or args.instances
+            != (1 if getattr(args, "public_slot", None) is not None else 5)
+        ):
             raise ValueError(
                 "The second public sequence requires five Newton or libuipc instances"
             )
@@ -105,17 +117,67 @@ def command(route, args, out, port):
     ]
 
 
+def prepare_libuipc(overlay, env):
+    """Apply the terminal handshake to a disposable copy of the v3.6.0 runner."""
+    package = (
+        Path(env["RUA_GENIE_ROOT"]).resolve()
+        / "source/geniesim_benchmark/src/geniesim_benchmark"
+    )
+    dest = overlay / package.name
+    (dest / "libuipc").mkdir(parents=True)
+    for src in package.iterdir():
+        if src.name not in {"libuipc", "__pycache__"}:
+            (dest / src.name).symlink_to(src)
+    for src in (package / "libuipc").glob("*.py"):
+        if src.name != "runner.py":
+            (dest / "libuipc" / src.name).symlink_to(src)
+    runner = dest / "libuipc/runner.py"
+    patch = Path(__file__).with_name("libuipc_finish.patch")
+    subprocess.run(
+        [
+            "patch",
+            "--batch",
+            "--fuzz=0",
+            "--forward",
+            "-o",
+            str(runner),
+            str(package / "libuipc/runner.py"),
+        ],
+        input=patch.read_bytes(),
+        cwd=overlay,
+        check=True,
+        env=env,
+    )
+    env["RUA_FINISH_RUNNER"] = str(runner)
+    env["PYTHONPATH"] = os.pathsep.join(
+        filter(None, (str(overlay), env.get("PYTHONPATH")))
+    )
+
+
 def launch(route, args, handler, run):
     env = {
         k: v
         for k, v in os.environ.items()
-        if not k.startswith(("CODEX_", "OPENAI_", "PRIORA_"))
+        if not k.startswith(
+            ("CODEX_", "OPENAI_", "PRIORA_", "RUA_JEV", "RUA_PUBLIC_", "RUA_FINISH_")
+        )
         and k.lower() not in {"http_proxy", "https_proxy", "all_proxy"}
     }
     env.update(PYTHONUNBUFFERED="1", GENIESIM_IDLE_KIT_DURING_INFERENCE="1")
     if route["backend"] == "mujoco":
         env["MUJOCO_GL"] = "egl"
     with ExitStack() as stack, (run / "simulator.log").open("wb") as log:
+        if route["backend"] == "libuipc":
+            env["RUA_PUBLIC_TAIL"] = "1" if args.public_tail else "0"
+            if getattr(args, "public_slot", None) is not None:
+                env["RUA_PUBLIC_SLOT"] = str(args.public_slot)
+            if args.policy == "gpt":
+                overlay = Path(
+                    stack.enter_context(
+                        tempfile.TemporaryDirectory(prefix="priora-libuipc-")
+                    )
+                )
+                prepare_libuipc(overlay, env)
         port = stack.enter_context(endpoint(handler))
         if route["backend"] == "isaac":
             # The client couples depth to camera calibration. Discard depth before policy capture.

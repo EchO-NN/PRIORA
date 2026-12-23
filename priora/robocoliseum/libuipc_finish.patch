@@ -1,0 +1,28 @@
+--- runner.py
++++ runner.py
+@@ -243,6 +243,14 @@
+                     "optional_held_channels": _plain(chunk.optional_channels),
+                 },
+             )
++            # RUA local protocol: stop only after the terminal hold was ACKed.
++            policy_finish = response.get("episode_done") is True
++            if policy_finish and (
++                len(chunk.targets) != 90
++                or any(row != chunk.targets[0] for row in chunk.targets)
++                or 0 < action_chunk_steps < len(chunk.targets)
++            ):
++                raise ValueError("Expected one static 90-row terminal hold")
+             interval = chunk.history_interval
+             history = []
+             history_metadata = []
+@@ -290,6 +298,10 @@
+                     history_metadata.append(metadata(packet))
+             if pause_physics_during_inference:
+                 client.pause()
++            if policy_finish and not result.get("early_stopped") and result["steps"] < max_steps:
++                capture("final")
++                result["termination_reason"] = "policy_finish"
++                break
+             packet = capture(
+                 "final"
+                 if result.get("early_stopped") or result["steps"] >= max_steps

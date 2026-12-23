@@ -5,7 +5,7 @@ import os
 import time
 from pathlib import Path
 
-from . import vision
+from . import jev, motion_program, path_python, vision
 from .actions import FINISH_HOLD_STEPS
 from .estimate import Estimator
 
@@ -17,6 +17,46 @@ Use preview_hand to shape one or both hands. This is an isolated kinematic URDF 
 GUIDE = """You control a simulated robot. Follow only the current instruction. Use one motion tool at a time and check the returned fresh observation. Finish when done. Do not use the shell, network, files, or outside information. Use no learned action policy.
 The base layer only moves and turns the chassis. Use it only if drive_base is offered. Keep necessary grasps across moves. Base motion changes the reference frame; reacquire all spatial targets from the new view. write_upper holds the chassis still. For coordinated motion, use move_together with one base delta and simultaneous upper waypoints. Each EEF target is relative to the moving base at its step. Its path in the initial frame is the base translation plus the yaw-rotated arm position. Never add the base delta to the arm input. A combined preview is approximate because the base servo may lag. Never queue an upper action on an old snapshot. A command does not guarantee the target was reached.
 All XYZ are metres in the current base_link, x forward, y left, z up. RPY is extrinsic xyz degrees. Use EEF waypoints for Cartesian targets or joint mode for direct joint control. If eef_frame is given, EEF positions, orientations and previews use that named frame. Otherwise EEF refers to the reported tool frame, which may differ from the fingertips. Pixel locations use the stated original image dimensions. Depth is estimated on demand from RGB by Depth Pro 2-H and corrected using visible robot geometry from URDF. No simulator depth. Estimates can be inaccurate, especially near edges, occlusions or far from the robot. Prefer visual trajectory checks for alignment. Missing calibration or insufficient robot anchors means no XYZ. Use measured state and images. Do not infer success from a gripper command. Keep motion smooth and avoid collisions. Use sparse waypoints. Use the view calibration and current EEF to plan efficiently. Batch all needed pixels and matches in ONE spatial_query per observation. Passive triangulation is optional at any stage, especially for fine alignment. Each matched feature must be clear in at least two current views. Skip it if the result would not change your next action. A separate query costs another model response. Never move an arm, camera or base, wait or request another observation for triangulation. If unavailable, continue from existing evidence. One optional preview per observation. Then commit a useful motion. Do not repeatedly probe the scene. You can combine multiple related waypoints into one action. Never assume a tool can see through occlusions. No extra text is needed."""
+
+
+def task_text(p, *, native):
+    """Only use the public instruction and stage descriptions on this request."""
+    prompt = str(p["prompt"])
+    message = "Simulation task: " + prompt
+    segments = p.get("segments")
+    stages = []
+    if isinstance(segments, (list, tuple)):
+        for item in segments:
+            if isinstance(item, dict):
+                item = next(
+                    (
+                        item.get(key)
+                        for key in (
+                            "text",
+                            "segment",
+                            "description",
+                            "instruction",
+                            "name",
+                        )
+                        if isinstance(item.get(key), str) and item[key].strip()
+                    ),
+                    "",
+                )
+            if isinstance(item, str) and item.strip():
+                stages.append(" ".join(item.split()))
+    if stages and stages != [" ".join(prompt.split())]:
+        heading = (
+            "Official task stages. Respect any sequence stated in the stages."
+            if native
+            else "Official stages in order. Complete each stage before starting the next."
+        )
+        message += (
+            "\n\n"
+            + heading
+            + " If the task instruction conflicts with these stages, follow the stages. Use the instruction for details the stages leave open."
+        )
+        message += "".join(f"\n{i}. {stage}" for i, stage in enumerate(stages, 1))
+    return message
 
 
 def obj(props, required=None):
@@ -59,7 +99,7 @@ def specs(m, p):
         }
     points = {
         "type": "array",
-        "items": obj(fields, ["steps"]),
+        "items": obj(fields, [] if path_python.enabled() and m.pose else ["steps"]),
         "minItems": 1,
         "maxItems": m.cap,
     }
@@ -111,7 +151,11 @@ def specs(m, p):
         ),
         tool(
             "finish",
-            f"Finish when complete or unable to proceed. The controller holds the current pose and gripper commands for {FINISH_HOLD_STEPS} control steps before ending, unless the environment ends earlier.",
+            (
+                "Finish when complete or unable to proceed. One final dispatch stops the base and holds the final joint and gripper targets while the simulator checks completion. There are no further decisions."
+                if not m.native
+                else f"Finish when complete or unable to proceed. The controller holds the current pose and gripper commands for {FINISH_HOLD_STEPS} control steps before ending, unless the environment ends earlier."
+            ),
             reason={"type": "string"},
         ),
     ]
@@ -204,6 +248,35 @@ def specs(m, p):
             tools[-1]["description"] += (
                 " Optional base for move_together shows composed arm and base motion in the starting view."
             )
+    if path_python.enabled():
+        for spec in tools:
+            props = spec["inputSchema"]["properties"]
+            if "points" in props:
+                props["points"] = {
+                    "description": "Waypoints or current Python plan ID. EEF steps optional. Joint steps required.",
+                    "anyOf": [
+                        props["points"],
+                        {"type": "string", "pattern": "^P[0-9]+-[0-9]+$"},
+                    ],
+                }
+                if m.pose:
+                    props["program"] = motion_program.schema(m.cap)
+                    if (
+                        spec["name"] == "write_upper"
+                        and jev.cameras(p)
+                        and jev.available()
+                    ):
+                        props["jev_checks"] = jev.schema(p)
+                if spec["name"] != "preview_upper":
+                    props["goal_confirmed"] = {
+                        "type": "boolean",
+                        "description": "Required true only for programs or plan IDs after checking goal and path.",
+                    }
+        tools.append(
+            tool(
+                "python", path_python.HELP, code={"type": "string", "maxLength": 12000}
+            )
+        )
     return tools
 
 
@@ -215,11 +288,14 @@ def hand_image(hands, label):
 
 def observation(m, p, n, remaining):
     state = m.state()
+    for key in ("jev_interrupt", "jev_result"):
+        if key in p:
+            state[key] = p[key]
     if "control_seconds" in p:
         state["control_seconds"] = p["control_seconds"]
     state.update(
         observation=n,
-        remaining_chunks=remaining,
+        motion_chunks_sent=n - 1,
         estimated_depth_views=vision.supported(p, vision.camera)
         if not m.native
         else [],
@@ -279,11 +355,20 @@ def observation(m, p, n, remaining):
     return items
 
 
-def decide(m, p, n, name, args, estimator=None):
+def decide(m, p, n, name, args, estimator=None, *, from_plan=False, audit=None):
     args = dict(args)
     rev = args.pop("observation", None)
     if type(rev) is not int or n != rev:
         raise ValueError(f"Stale observation. Use observation {n}.")
+    if name in motion_program.UPPER_TOOLS:
+        if "continuous" in args:
+            raise ValueError("Use a trace program for continuous motion.")
+        if path_python.enabled():
+            info = motion_program.prepare(m, name, args, from_plan=from_plan)
+            if info["continuous"]:
+                args["continuous"] = True
+            if audit is not None:
+                audit.update(info, points=args["points"])
     if m.h == 20 and name in (
         "preview_hand",
         "preview_upper",
@@ -319,7 +404,8 @@ def decide(m, p, n, name, args, estimator=None):
     if name == "write_upper":
         return m.upper(**args), None
     if name == "finish":
-        return m.hold(FINISH_HOLD_STEPS), None
+        # Session owns Isaac's deferred termination and last commanded targets.
+        return m.hold(FINISH_HOLD_STEPS if m.native else 1), None
     if name == "spatial_query":
         samples = args["samples"]
         if not isinstance(samples, list) or not 1 <= len(samples) <= 3:
@@ -485,6 +571,9 @@ class Controller:
             "runtimeWorkspaceRoots": [agent],
         }
         tools = specs(m, p)
+        self.has_checks = any(
+            "jev_checks" in t["inputSchema"]["properties"] for t in tools
+        )
         self.allowed = {s["name"] for s in tools}
         (self.folder / "tools.json").write_text(json.dumps(tools, indent=2))
         info = self.t.request(
@@ -494,7 +583,23 @@ class Controller:
                 modelProvider="openai",
                 config={"model_reasoning_effort": EFFORT},
                 developerInstructions=GUIDE
-                + "\nEarlier head RGB samples are incremental at 1 Hz on the nominal control timeline. Check what changed since the prior observation. Only CURRENT views are actionable."
+                + "\nOfficial stages, when provided, take precedence over the general task instruction. Follow the specified order and arm assignments."
+                + "\nEarlier main-camera RGB is sampled separately at 1 Hz during motion. Only CURRENT views are actionable."
+                + "\nEach motion dispatch counts toward stage efficiency. Group waypoints when the path and outcome are predictable. Split when contact, clearance, alignment or a stage transition needs confirmation. Keep the required stage order even within a single motion."
+                + ("\n" + motion_program.GUIDE if "python" in self.allowed else "")
+                + ("\n" + jev.GUIDE if self.has_checks else "")
+                + (
+                    "\nFor sustained contact, precise path following or accumulating drift, prioritize accuracy over fewer dispatches. Check the actual contact point and visible effect after initial contact and when uncertainty changes. Correct local deviations before continuing. Avoid repeating a whole motion if it could compound an error. Verify final alignment and coverage in the current views before finishing."
+                    if "python" in self.allowed
+                    else "\nFor sustained contact, precise path following or accumulating drift, prioritize accuracy over fewer dispatches. Use short, meaningful segments. Check the actual contact point and visible effect against the intended path after contact and at critical changes of direction. Correct local deviations before continuing. Avoid repeating a whole motion if it could compound an error. Verify the final alignment and coverage in the current views before finishing."
+                )
+                + "\nBefore declaring success, compare observations before and after the action to verify that the intended physical change actually occurred. Pre-existing scene features, a trajectory aligned with the target, or an arm reaching its commanded pose are insufficient evidence on their own."
+                + (
+                    " When needed, include a Jev check at a relevant waypoint to verify the actual effect."
+                    if self.has_checks
+                    else ""
+                )
+                + "\nNever dispatch for a history sample or to poll for success. Call finish once when done."
                 + (HAND_GUIDE if m.h == 20 else ""),
                 dynamicTools=tools,
                 ephemeral=True,
@@ -505,7 +610,9 @@ class Controller:
         if info.get("model") != MODEL or info.get("modelProvider") != "openai":
             raise RuntimeError("Unexpected model or provider")
         self.thread = info["thread"]["id"]
-        user = [{"type": "text", "text": "Simulation task: " + str(p["prompt"])}]
+        message = task_text(p, native=m.native)
+        (self.folder / "task.txt").write_text(message)
+        user = [{"type": "text", "text": message}]
         for item in items:
             user.append(
                 {"type": "text", "text": item["text"]}
@@ -520,6 +627,11 @@ class Controller:
         self.log("controller", model=MODEL, effort=EFFORT, tools=sorted(self.allowed))
 
     def act(self, m, p, n, remaining):
+        if getattr(self, "sequence", None) is not None:
+            action, p = self.sequence.advance(m, p, n, self.log)
+            if action is not None:
+                return action
+            self.sequence = None
         items = observation(m, p, n, remaining)
         if "control_seconds" in p:
             self.log(
@@ -534,11 +646,11 @@ class Controller:
         else:
             self.t.reply(self.pending, {"success": True, "contentItems": items})
             self.pending = None
-        # Hand previews, geometry queries and corrections can span several
-        # model responses. Their total must fit inside the simulator timeout.
+        # Hand previews, queries and corrections share one elapsed-time budget
+        # for this observation, regardless of how many calls they take.
         deadline = time.monotonic() + 420
-        tries = 0
         used = set()
+        plans = path_python.Plans(n) if "python" in self.allowed else None
         while time.monotonic() < deadline:
             e = self.t.next_message(max(0.1, deadline - time.monotonic()))
             method = e.get("method")
@@ -550,9 +662,10 @@ class Controller:
                 if q.get("threadId") != self.thread or q.get("turnId") != self.turn:
                     raise RuntimeError("Wrong session")
                 name, args = q["tool"], q["arguments"]
-                tries += 1
-                if tries > 12:
-                    raise RuntimeError("Too many calls without movement")
+                plan = None
+                audit = {}
+                checks = []
+                sequence = None
                 try:
                     if name not in self.allowed:
                         raise ValueError("Unavailable tool")
@@ -560,13 +673,75 @@ class Controller:
                         raise ValueError(
                             "Already returned this information. Use current evidence to write motion or finish."
                         )
-                    motion, info = decide(m, p, n, name, args, self.estimator)
+                    if "jev_checks" in args:
+                        if (
+                            not getattr(self, "has_checks", False)
+                            or name != "write_upper"
+                        ):
+                            raise ValueError("No Jev checks on this tool")
+                        args = dict(args)
+                        checks = args.pop("jev_checks")
+                    if plans is not None:
+                        if name == "python":
+                            result = plans.run(m, p, json.loads(items[0]["text"]), args)
+                            self.log("read", tool=name, args=args, result=result)
+                            self.t.reply(
+                                e["id"],
+                                {
+                                    "success": True,
+                                    "contentItems": [
+                                        {
+                                            "type": "inputText",
+                                            "text": json.dumps(
+                                                result, separators=(",", ":")
+                                            ),
+                                        }
+                                    ],
+                                },
+                            )
+                            continue
+                        if name in ("write_upper", "move_together", "preview_upper"):
+                            args, plan = plans.resolve(args)
+                    motion, info = decide(
+                        m,
+                        p,
+                        n,
+                        name,
+                        args,
+                        self.estimator,
+                        from_plan=plan is not None,
+                        audit=audit,
+                    )
+                    if plans is not None and name == "spatial_query":
+                        plans.spatial = json.loads(info[0]["text"])
                     if name in ("write_upper", "move_together"):
                         from .preflight import check
 
+                        if checks != []:
+                            jev.validate(
+                                p,
+                                name,
+                                dict(args, points=audit["points"]),
+                                checks,
+                                remaining,
+                            )
+                            sequence = jev.Sequence(
+                                m, audit["points"], checks, audit["continuous"]
+                            )
                         motion = check(m, p, motion)
-                except (ValueError, KeyError, TypeError) as exc:
-                    self.log("rejected", tool=name, message=str(exc)[:240])
+                except (ValueError, KeyError, TypeError, OverflowError) as exc:
+                    self.log(
+                        "rejected",
+                        tool=name,
+                        message=str(exc)[:240],
+                        **(
+                            {"args": args}
+                            if name == "python"
+                            else {"plan": plan}
+                            if plan
+                            else {}
+                        ),
+                    )
                     self.t.reply(
                         e["id"],
                         {
@@ -577,8 +752,30 @@ class Controller:
                         },
                     )
                     continue
+                if audit:
+                    # The session records exactly the expanded nodes. Keep hand IDs
+                    # rather than resolved finger vectors. No second expansion.
+                    args = dict(args, points=audit.pop("points"))
+                    if audit["kind"] != "direct" or audit["auto_steps"]:
+                        self.log(
+                            "motion_schedule",
+                            tool=name,
+                            **audit,
+                            count=len(args["points"]),
+                            steps=sum(p["steps"] for p in args["points"]),
+                        )
+                    args.pop("program", None)
+                    args.pop("goal_confirmed", None)
+                if plan:
+                    self.log(
+                        "plan_used", tool=name, plan=plan, count=len(args["points"])
+                    )
                 if motion is not None:
                     self.pending = e["id"]
+                    if sequence is not None:
+                        self.log("jev_plan", checks=checks, count=len(sequence.points))
+                        self.sequence = sequence
+                        return sequence.part(motion, n)
                     return name, args, motion
                 if name == "preview_hand":
                     token = next(reversed(m.drafts.targets))

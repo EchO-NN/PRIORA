@@ -35,7 +35,7 @@ The model sees the current instruction, camera observations and robot state. It 
 
 ### Direct control on RoboColiseum II
 
-GPT generates a sequence of waypoints and chooses how many control steps to spend on each segment. On mobile robots it can move the base alone, keep it fixed while reaching, or move it together with the arms. On robots with dexterous hands it can inspect a rendered hand pose before sending finger commands.
+GPT follows the official task stages when available. It can write waypoints directly, repeat a template, follow a smooth path or calculate a plan in isolated Python. End-effector waypoints support automatic timing. Optional Jev checkpoints can interrupt the plan based on a fresh RGB observation. On mobile robots it can move the base alone, keep it fixed while reaching, or move it together with the arms. On robots with dexterous hands it can inspect a rendered hand pose before sending finger commands.
 
 The controller samples head-camera RGB history at 1 Hz. With calibrated views it can project proposed motion or triangulate a feature from simultaneous observations. An optional depth estimator can supply additional measurements. **This path runs without WALL, its weights or a policy server.**
 

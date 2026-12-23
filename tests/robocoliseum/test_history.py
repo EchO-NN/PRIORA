@@ -1,5 +1,8 @@
+import msgpack
+import numpy as np
 import pytest
 
+from priora.robocoliseum.controller import observation
 from priora.robocoliseum.history import History
 
 
@@ -46,3 +49,68 @@ def test_incremental_clock_not_chunk_and_reset(backend, hz):
     other = {"episode_idx": 2, "prompt": "A", "history": {"images": [camera(99)]}}
     timeline.receive(other)
     assert other["control_seconds"] == 0 and "history" not in other
+
+
+def test_mujoco_record_without_splitting(frame):
+    m, p = frame
+    m.route = dict(m.route, backend="mujoco")
+    p.update(simulation_time=0.0, episode_start=True)
+    timeline = History("mujoco")
+    timeline.receive(p)
+    packet = m.upper(
+        mode="joint",
+        points=[{"steps": 48, "right_arm": (m.q["right_arm"] + 0.01).tolist()}],
+    )
+    part = timeline.dispatch(packet, p)
+    assert part is packet and "hist_frame_interval" not in part["result"]
+    assert len(part["result"]["right_effector"]) == 48
+    from priora.robocoliseum.record_history import MainSamples
+
+    sampler = MainSamples()
+    for i in range(49):
+        sampler.capture(
+            {"head": np.zeros((16, 12, 3), dtype=np.uint8)}, round(i * 1000 / 15)
+        )
+    p.update(episode_start=False, simulation_time=3.2)
+    sampler.take(p)
+    assert not sampler.frames
+    assert timeline.receive(p) is None
+    assert [r["seconds"] for r in p["history"]["images"]] == [1.0, 2.0, 3.0]
+    text = [i["text"] for i in observation(m, p, 2, 12) if "text" in i]
+    assert sum("Earlier head" in x for x in text) == 3 and "CURRENT" in text[4]
+
+
+def test_mujoco_timestamp_in_wire_is_not_an_image(monkeypatch, tmp_path, frame):
+    from priora.robocoliseum.session import Session
+
+    m, p = frame
+    m.route = dict(m.route, backend="mujoco")
+    p.update(simulation_time=0.0, episode_start=True)
+    p2 = dict(
+        p,
+        simulation_time=3.2,
+        episode_start=False,
+        history={
+            "rate_hz": 1,
+            "images": [dict(camera(t), seconds=float(t)) for t in (1, 2, 3)],
+        },
+    )
+    session = Session(m.route, tmp_path, "gpt", 2)
+    decisions, replies = [], []
+
+    def act(params):
+        decisions.append(params)
+        return m.hold(48)
+
+    monkeypatch.setattr(session, "on_frame", act)
+
+    class Socket(list):
+        def send(self, packet):
+            replies.append(msgpack.unpackb(packet, raw=False)["result"])
+
+    session(
+        Socket(msgpack.packb({"params": data}, use_bin_type=True) for data in (p, p2))
+    )
+    assert session.error is None and len(decisions) == len(replies) == 2
+    assert len(replies[0]["right_arm"]["values"]) == 48
+    assert [r["seconds"] for r in decisions[1]["history"]["images"]] == [1.0, 2.0, 3.0]

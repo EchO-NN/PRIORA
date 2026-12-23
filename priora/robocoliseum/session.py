@@ -8,7 +8,8 @@ import traceback
 import msgpack
 from websockets.exceptions import ConnectionClosed
 
-from .actions import Motion
+from .actions import FINISH_HOLD_STEPS, Motion
+from .finish import terminal_hold
 from .history import History
 
 
@@ -25,6 +26,7 @@ class Session:
         self.n = 0
         self.stopping = False
         self.idle_hold = None
+        self.last_command = {}
         self.timeline = History(route["backend"]) if policy == "gpt" else None
         self.started = time.monotonic()
 
@@ -54,6 +56,7 @@ class Session:
             self.close()
             self.key = None
             ack = Motion(self.route, p, self.hand).hold()
+            ack["result"].pop("need_depth", None)
             ack["result"]["episode_done"] = True
             return ack
         if self.key != key:
@@ -63,6 +66,7 @@ class Session:
             self.n = 0
             self.stopping = False
             self.idle_hold = None
+            self.last_command = {}
             self.hand = {}
             self.log("begin", prompt=p["prompt"], index=p.get("episode_idx"))
         m = Motion(self.route, p, self.hand)
@@ -76,19 +80,16 @@ class Session:
                 self.idle_hold = None
                 self.log("finish_ack")
                 return {"result": {"episode_done": True}}
-            if self.idle_hold is not None and self.route["backend"] == "libuipc":
-                # No early policy termination in this runner. Keep the exact
-                # same targets until native success or the native step limit.
-                self.log(
-                    "native_idle",
-                    steps=len(self.idle_hold["result"]["right_arm"]["values"]),
-                )
-                return self.idle_hold
             raise RuntimeError(
                 "Backend requested extra motion after episode stop; ended without another command"
             )
         if self.n >= self.chunks:
-            tool, args, packet = "budget_end", {}, m.hold()
+            native_stop = self.policy == "gpt" and self.route["backend"] == "libuipc"
+            tool, args, packet = (
+                "budget_end",
+                {},
+                m.hold(FINISH_HOLD_STEPS if native_stop else 1),
+            )
         elif self.policy == "combined-probe":
             if not m.mobile or not m.pose:
                 raise ValueError("Combined probe requires mobile EEF")
@@ -129,12 +130,16 @@ class Session:
         if tool in ("finish", "budget_end"):
             self.budget_stops += int(tool == "budget_end")
             self.stopping = True
-            if tool == "finish" and self.route["backend"] in ("newton", "libuipc"):
+            if self.policy == "gpt" and self.route["backend"] == "isaac":
+                packet = terminal_hold(m, self.last_command)
+            elif tool == "finish" and self.route["backend"] == "newton":
                 self.idle_hold = packet
             else:
-                # Isaac and MuJoCo drain the submitted rows before stopping.
+                # MuJoCo and the local libuipc runner stop after these rows.
                 packet["result"]["episode_done"] = True
         else:
+            if not m.native:
+                self.last_command = packet["result"]
             self.n += 1
             self.calls += 1
             for side in ("left", "right"):
@@ -158,16 +163,16 @@ class Session:
                 p = msgpack.unpackb(wire, raw=False)["params"]
                 frames = [p["images"], *((p.get("history") or {}).get("images") or [])]
                 if any(
-                    k.endswith("_depth") or im.get("encoding") == "RAW_UINT16"
+                    k.endswith("_depth")
+                    or not isinstance(im, dict)
+                    or im.get("encoding") == "RAW_UINT16"
                     for frame in frames
                     for k, im in frame.items()
+                    if not (k == "seconds" and type(im) in (int, float))
                 ):
                     raise ValueError("Unexpected simulator depth in the RGB transport")
                 if self.timeline:
-                    continuation = self.timeline.receive(p)
-                    if continuation is not None:
-                        sock.send(msgpack.packb(continuation, use_bin_type=True))
-                        continue
+                    self.timeline.receive(p)
                     wire = msgpack.packb({"params": p}, use_bin_type=True)
                 if self.capture:
                     (self.folder / f"{self.frames + 1}.msgpack").write_bytes(wire)
@@ -175,6 +180,18 @@ class Session:
                 if self.timeline and not self.stopping:
                     packet = self.timeline.dispatch(packet, p)
                 sock.send(msgpack.packb(packet, use_bin_type=True))
+                if (
+                    self.timeline
+                    and not p.get("episode_done")
+                    and "right_arm" in packet["result"]
+                ):
+                    self.log(
+                        "dispatch",
+                        hold=self.stopping,
+                        rows=len(
+                            packet["result"].get("right_arm", {}).get("values", [])
+                        ),
+                    )
         except ConnectionClosed:
             pass
         except Exception as exc:  # noqa: BLE001 - log callback failures before closing the simulator socket

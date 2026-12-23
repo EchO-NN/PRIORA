@@ -4,6 +4,7 @@ import time
 import uuid
 from pathlib import Path
 
+from . import finish, jev, path_python
 from .actions import FINISH_HOLD_STEPS
 from .catalog import ROOT, inventory
 from .link import launch, receipt
@@ -39,6 +40,12 @@ def main(argv=None):
         action="store_true",
         help="Select public entries 5–9 for libuipc or Newton with --instances 5",
     )
+    parser.add_argument(
+        "--public-slot",
+        type=int,
+        choices=range(5, 10),
+        help="Select one libuipc public entry from 5 to 9",
+    )
     a = parser.parse_args(argv)
     if a.task == "list":
         for name, route in inventory().items():
@@ -67,6 +74,12 @@ def main(argv=None):
         a.instances != 5 or route["backend"] not in ("libuipc", "newton")
     ):
         parser.error("Use --public-tail with --instances 5 on libuipc or Newton")
+    if a.public_slot is not None:
+        if route["backend"] != "libuipc" or a.instances != 1 or a.public_tail:
+            parser.error(
+                "Use --public-slot on a single libuipc entry without --public-tail"
+            )
+        a.public_tail = True
     tag = f"{a.policy}_{int(time.time())}_{uuid.uuid4().hex[:6]}"
     folder = a.output_root.expanduser().resolve() / tag
     folder.mkdir(mode=0o700, parents=True)
@@ -81,7 +94,35 @@ def main(argv=None):
                 native_fps=30
                 if a.policy == "gpt" and route["backend"] == "isaac"
                 else None,
-                finish_hold_steps=FINISH_HOLD_STEPS if a.policy == "gpt" else 0,
+                official_segments=a.policy == "gpt",
+                instruction_priority="official_segments" if a.policy == "gpt" else None,
+                split_for_history=False,
+                history_source=(
+                    "recorder_rgb"
+                    if route["backend"] == "mujoco"
+                    else "native_interval"
+                )
+                if a.policy == "gpt"
+                else None,
+                python_motion=a.policy == "gpt" and path_python.enabled(),
+                jev_configured=a.policy == "gpt"
+                and path_python.enabled()
+                and jev.available(),
+                public_sequence=(
+                    [a.public_slot]
+                    if a.public_slot is not None
+                    else list(range(5, 10))
+                    if a.public_tail
+                    else None
+                ),
+                finish_hold_steps=(
+                    finish.ROWS if route["backend"] == "isaac" else FINISH_HOLD_STEPS
+                )
+                if a.policy == "gpt"
+                else 0,
+                libuipc_finish="local_policy_finish"
+                if a.policy == "gpt" and route["backend"] == "libuipc"
+                else None,
             ),
             indent=2,
             default=str,

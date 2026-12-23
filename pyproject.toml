@@ -21,4 +21,4 @@ priora-wall = "priora.robodojo.wall_oss.policy_server:main"
 [tool.setuptools.packages.find]
 include = ["priora*"]
 [tool.setuptools.package-data]
-priora = ["robocoliseum/routes.json", "benchmarks/*.json", "benchmarks/*.patch", "robodojo/skill/*.md", "robodojo/skill/context/*", "robodojo/wall_oss/*.json", "robodojo/wall_oss/*.md", "robodojo/wall_oss/skills/*/SKILL.md", "robodojo/justrua_sensors/LICENSE", "robodojo/justrua_sensors/PROVENANCE.md"]
+priora = ["robocoliseum/routes.json", "robocoliseum/libuipc_finish.patch", "benchmarks/*.json", "benchmarks/*.patch", "robodojo/skill/*.md", "robodojo/skill/context/*", "robodojo/wall_oss/*.json", "robodojo/wall_oss/*.md", "robodojo/wall_oss/skills/*/SKILL.md", "robodojo/justrua_sensors/LICENSE", "robodojo/justrua_sensors/PROVENANCE.md"]

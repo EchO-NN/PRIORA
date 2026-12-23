@@ -95,14 +95,14 @@ def project(p, name, points):
     return uv
 
 
-def preview(m, p, points, view, base=None):
+def preview(m, p, points, view, base=None, continuous=False):
     # Project commanded EEF origins in the current camera, never infer future contacts.
     if any("waist" in row or "head" in row for row in points):
         raise ValueError("Preview assumes a fixed head and torso")
     packet = (
-        m.upper(mode="eef", points=points)
+        m.upper(mode="eef", points=points, continuous=continuous)
         if base is None
-        else m.together(mode="eef", points=points, base=base)
+        else m.together(mode="eef", points=points, base=base, continuous=continuous)
     )["result"]
     camera(p, view)
     img = cv2.imdecode(

@@ -64,6 +64,27 @@ def interpolate(start, end, n, pose=False):
     return result.tolist()
 
 
+def continuous_xyz(start, rows, points, hand_start, hand_rows):
+    """Blend translation through compatible knots without cutting across stops."""
+    from scipy.interpolate import CubicHermiteSpline, PchipInterpolator
+
+    ticks = np.cumsum([0] + [item["steps"] for item in points])
+    path = np.asarray(rows, dtype=float)
+    xyz = np.vstack([start[:3], path[ticks[1:] - 1, :3]])
+    velocity = PchipInterpolator(ticks, xyz).derivative()(ticks)
+    velocity[[0, -1]] = 0.0
+    displacement = np.diff(xyz, axis=0)
+    grip = np.vstack([hand_start, np.asarray(hand_rows)[ticks[1:] - 1]])
+    changes = np.any(np.abs(np.diff(grip, axis=0)) > 1e-8, axis=1)
+    for i in range(1, len(points)):
+        if displacement[i - 1] @ displacement[i] <= 0 or changes[i - 1] or changes[i]:
+            velocity[i] = 0.0
+    path[:, :3] = CubicHermiteSpline(ticks, xyz, velocity)(np.arange(1, ticks[-1] + 1))
+    # Keep all endpoints exact, including the final target.
+    path[ticks[1:] - 1, :3] = xyz[1:]
+    return path.tolist()
+
+
 class Motion:
     def __init__(self, route, p, hand_targets=None):
         self.route = route
@@ -211,7 +232,7 @@ class Motion:
             {k: [v.tolist()] * n for k, v in self.holds.items()}, "JOINT_ABS", target
         )
 
-    def upper(self, *, mode, points):
+    def upper(self, *, mode, points, continuous=False):
         if mode not in ("eef", "joint") or mode == "eef" and not self.pose:
             raise ValueError("Choose eef when available, or joint for joint targets")
         ee = mode == "eef"
@@ -272,6 +293,13 @@ class Motion:
                 h = np.c_[out["left_hand"], out["right_hand"]]
                 if ((h < limits[14:, 0] - 0.05) | (h > limits[14:, 1] + 0.05)).any():
                     raise ValueError("Finger target exceeds the native contract")
+        if continuous and ee and len(points) > 1:
+            for key, start in self.pose.items():
+                if any(key in p for p in points):
+                    hand = key.replace("_arm", "_hand")
+                    out[key] = continuous_xyz(
+                        start, out[key], points, self.holds[hand], out[hand]
+                    )
         if self.h == 20 and ee:
             from .wuji import convert
 
@@ -280,13 +308,13 @@ class Motion:
                 out[key] = convert(key, out[key], to_palm=False).tolist()
         return self._packet(out, "EEF_ABS" if ee else "JOINT_ABS")
 
-    def together(self, *, base, mode, points):
+    def together(self, *, base, mode, points, continuous=False):
         """One synchronized CoRobot chunk. The servo owns the planar anchor."""
         if not self.mobile:
             raise ValueError("No mobile base")
         if not isinstance(base, dict) or set(base) != {"dx", "dy", "yaw_deg"}:
             raise ValueError("Provide dx, dy and yaw_deg for this chunk")
-        pkt = self.upper(mode=mode, points=points)
+        pkt = self.upper(mode=mode, points=points, continuous=continuous)
         total = len(pkt["result"]["right_arm"]["values"])
         wheels = self.drive(**base, steps=total)["result"]["wheels"]
         # Sending composed world coordinates to IK would apply the base motion twice.

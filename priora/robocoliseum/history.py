@@ -1,7 +1,5 @@
 """One new main RGB per second. The session never resends earlier history."""
 
-import math
-
 
 def stride(start, length, backend):
     """The public history interval resets every chunk. Match the episode clock.
@@ -34,14 +32,12 @@ class History:
         self.backend = backend
         self.hz = 60 if backend == "newton" else 30
         self.key = None
-        self.pending = None
         self.start = self.end = 0
         self.samples = []
-        self.tick = 1
         self.now = 0.0
 
     def receive(self, p):
-        """Return a pending MuJoCo continuation, or expose new history for a decision."""
+        """Expose separately recorded frames only at a normal decision boundary."""
         key = p.get("episode_idx"), p["prompt"]
         if self.key != key or p.get("episode_done"):
             self.__init__(self.backend)
@@ -51,18 +47,17 @@ class History:
                 self.epoch = float(p.get("simulation_time", 0))
             self.now = 0.0
             p["control_seconds"] = 0.0
-            return None
+            return
         if self.backend == "mujoco":
+            previous = self.now
             self.now = float(p["simulation_time"]) - self.epoch
-            if self.pending:
-                if self.now >= self.tick - 0.001:
-                    if image := head(p):
-                        self.samples.append(
-                            {"head": image, "seconds": round(self.now, 3)}
-                        )
-                    self.tick = math.floor(self.now + 0.001) + 1
-                return self.split(self.pending, p)
-            self.tick = max(self.tick, math.floor(self.now + 0.001) + 1)
+            for row in (p.get("history") or {}).get("images", []):
+                t = float(row["seconds"])
+                if previous < t < self.now - 0.0005 and (
+                    image := head({"images": row})
+                ):
+                    self.samples.append({"head": image, "seconds": round(t, 3)})
+                    previous = t
         else:
             self.now = self.end / self.hz
             history = p.get("history") or {}
@@ -89,14 +84,14 @@ class History:
         p["control_seconds"] = round(self.now, 3)
         p["history"] = {"images": self.samples, "rate_hz": 1}
         self.samples = []
-        return None
+        return
 
     def dispatch(self, packet, p):
         r = packet["result"]
         if r.get("episode_done"):
             return packet
         if self.backend == "mujoco":
-            return self.split(packet, p)
+            return packet
         n = len(r["right_arm"]["values"])
         self.start = self.end
         self.end += n
@@ -110,25 +105,3 @@ class History:
             else:
                 r["hist_frame_interval"] = interval
         return packet
-
-    def split(self, packet, p):
-        # MuJoCo rejects hist_frame_interval. Pause for RGB only, stream the
-        # remaining already-approved joint rows unchanged, without calling GPT.
-        contract = p["action_contract"]
-        rate = contract["control_hz"] / contract["action_time_scale"]
-        count = max(1, math.ceil((self.tick - self.now) * rate - 1e-6))
-        r = packet["result"]
-        if count >= len(r["right_arm"]["values"]):
-            self.pending = None
-            return packet
-        first, rest = {}, {}
-        for k, v in r.items():
-            if k in ("left_arm", "right_arm"):
-                first[k] = {**v, "values": v["values"][:count]}
-                rest[k] = {**v, "values": v["values"][count:]}
-            elif k in ("left_effector", "right_effector"):
-                first[k], rest[k] = v[:count], v[count:]
-            else:
-                raise ValueError("Unexpected MuJoCo action channel")
-        self.pending = {"result": rest}
-        return {"result": first}
