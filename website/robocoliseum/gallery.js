@@ -29,15 +29,15 @@ function summary() {
     const sr=el('td'), bar=el('span',pct(g.success),'measure');
     bar.style.setProperty('--value', (100*g.success)+'%');
     sr.append(bar);
-    tr.append(el('th',g.label),el('td',g.n),sr,el('td',score(g.stage)),el('td',score(g.weighted)),el('td',g.videos));
+    tr.append(el('th',g.label),el('td',g.n),sr,el('td',score(g.weighted)),el('td',score(g.stage)),el('td',g.videos));
     return tr;
   }
   table.tBodies[0].replaceChildren(...groups.map(summaryRow));
   table.tFoot.replaceChildren(summaryRow({label:'Four-dimension mean',n:'—',videos:'—',success:macro('success'),stage:macro('stage'),weighted:macro('weighted')}));
   const cards=[
-    ['Four-dimension score',score(macro('stage')),'Equal dimension weights'],
+    ['Four-dimension score',score(macro('weighted')),'Equal dimension weights'],
     ['Episode success',pct(mean(rows,'success')),won(rows)+' of '+rows.length+' successful'],
-    ['Scored episodes',rows.length,planned+' planned · '+new Set(rows.map(x=>x.task)).size+' tasks scored'],
+    ['Scored episodes',rows.length,new Set(rows.map(x=>x.task)).size+' tasks · '+(planned/50)+' episodes each'],
     ['Execution replays',replayCount(rows),'30 fps · Both outcomes']
   ];
   $('metrics').replaceChildren(...cards.map(([label,value,detail])=>{
@@ -49,7 +49,87 @@ function summary() {
   $('stamp').textContent=state.batches.filter(x=>!state.batch||x.batch===state.batch).map(x=>x.snapshot.slice(0,16)).sort().at(-1)+' CST';
   state.scored=rows;
   $('series').value=String(state.batch);
+  heatmap();
 }
+function heatmap() {
+  const dimension = $('rc-dimension').value;
+  const rows = state.scored.filter(x => !dimension || x.group === dimension);
+  const tasks = groupRows(rows, false);
+  const order = $('rc-order').value;
+  const dims = Object.keys(state.groups);
+  if (order === 'group') tasks.sort(([a],[b]) => dims.indexOf(a.group) - dims.indexOf(b.group));
+  if (order === 'success' || order === 'weighted') {
+    tasks.sort((a,b) => mean(b,order) - mean(a,order) || mean(b,'weighted') - mean(a,'weighted'));
+  }
+  const mode = state.color || 'success';
+  $('rc-count').textContent = tasks.length + ' tasks · ' + won(rows) + ' of ' + rows.length +
+    ' successful · ' + (state.batch ? 'Batch '+state.batch : 'Both batches');
+  const legend = $('rc-legend');
+  if (mode === 'success') {
+    legend.replaceChildren(el('span','Success','rc-win'), el('span','Failure','rc-loss'));
+  } else {
+    legend.replaceChildren(el('span','0'), el('i',null,'rc-ramp'), el('span','100'));
+  }
+  const grid = $('rc-grid');
+  const head = el('tr');
+  for (const label of ['Task / Robot','Success','Score']) head.append(el('th',label));
+  for (const x of [...tasks[0]].sort((a,b)=>a.number-b.number)) {
+    const th = el('th','E'+x.number);
+    th.title = 'Batch ' + x.batch + ' · Episode ' + x.number;
+    head.append(th);
+  }
+  grid.tHead.replaceChildren(head);
+  grid.classList.toggle('rc-split', !state.batch);
+  const body = document.createDocumentFragment();
+  let lastGroup;
+  for (const task of tasks) {
+    task.sort((a,b)=>a.number-b.number);
+    const sample = task[0];
+    if (order === 'group' && lastGroup !== sample.group) {
+      const band = el('tr',null,'rc-band');
+      const label = el('th',state.groups[sample.group]);
+      label.colSpan = head.childElementCount;
+      band.append(label);
+      body.append(band);
+      lastGroup = sample.group;
+    }
+    const row = el('tr');
+    const name = el('th',sample.title);
+    name.scope = 'row';
+    name.append(el('small', sample.robot + (order === 'group' ? '' : ' · '+state.groups[sample.group])));
+    row.append(name, el('td', pct(mean(task,'success'))), el('td',score(mean(task,'weighted'))));
+    for (const x of task) {
+      const td = el('td');
+      const cell = el('button',String(Math.round(100*x.weighted)), x.success ? 'rc-hit' : '');
+      const desc = x.title+' · '+x.robot+' · Episode '+x.number+' · '+outcome(x)+' · Score '+score(x.weighted);
+      cell.type = 'button';
+      cell.title = desc;
+      cell.setAttribute('aria-label','Watch '+desc);
+      cell.dataset.episode = x.id;
+      cell.onclick = () => openTask(task,x,'#rc-heatmap');
+      if (mode === 'weighted') {
+        const step = Math.round(x.weighted * 100);
+        cell.style.background = 'hsl(218 74% ' + (97 - step * .56) + '%)';
+        cell.style.color = step >= 64 ? '#fff' : '#0d2452';
+      }
+      td.append(cell);
+      row.append(td);
+    }
+    body.append(row);
+  }
+  grid.tBodies[0].replaceChildren(body);
+}
+function heatmapControls() {
+  for (const [key,label] of Object.entries(state.groups)) $('rc-dimension').add(new Option(label,key));
+  $('rc-dimension').onchange = $('rc-order').onchange = heatmap;
+  const modes = document.querySelectorAll('#rc-heatmap [data-view]');
+  for (const button of modes) button.onclick = () => {
+    state.color = button.dataset.view;
+    for (const b of modes) b.setAttribute('aria-pressed',String(b === button));
+    heatmap();
+  };
+}
+
 function comparison() {
   const dim=$('task-group').value;
   const rows=state.all.filter(x=>!dim||x.group===dim);
@@ -71,7 +151,7 @@ function comparison() {
       const r=a.filter(x=>x.batch===batch);
       const flag=el('td',r.length?won(r)+' / '+r.length:'—');
       flag.title=pct(mean(r,'success'));
-      const s=mean(r,'stage');
+      const s=mean(r,'weighted');
       scores.push(s);
       tr.append(flag,el('td',score(s)));
     }
@@ -91,7 +171,7 @@ function comparison() {
   }
   table.tBodies[0].replaceChildren(...ordered.map(a=>render(a)));
   table.tFoot.replaceChildren(...(paired.length?[render(paired.flat(),true)]:[]));
-  $('paired').textContent='Success shows wins / scored episodes. The last row pools episodes across the '+paired.length+' tasks scored in both batches. Stage Δ is the change from Batch 1 to Batch 2.';
+  $('paired').textContent='Success shows wins / scored episodes. The last row pools episodes across the '+paired.length+' tasks scored in both batches. Score Δ is the change from Batch 1 to Batch 2.';
 }
 function groupRows(rows, byTitle) {
   const map=new Map();
@@ -148,7 +228,7 @@ function preview(rows) {
 }
 function replaySource(clip) {
   return clip.host === 'pages' ? 'robocoliseum/media/' + clip.file
-    : 'https://github.com/EchO-NN/PRIORA/releases/download/replays-20261223/' + clip.file;
+    : 'https://github.com/EchO-NN/PRIORA/releases/download/robocoliseum-ii-500-20261223/' + clip.file;
 }
 function featuredReplays() {
   return [
@@ -158,7 +238,7 @@ function featuredReplays() {
   ].map(id => state.all.find(ep => ep.id === id))
     .filter(ep => ep?.video)
     .map(ep => ({
-      name: ep.title, poster: 'robocoliseum/media/' + ep.id + '.jpg?v=cut2', video: replaySource(ep.video),
+      name: ep.title, poster: 'robocoliseum/media/' + ep.id + '.jpg?v=rc500', video: replaySource(ep.video),
       open: () => openTask(state.all.filter(row => row.task === ep.task), ep, '#benchmarks'),
     }));
 }
@@ -189,7 +269,7 @@ function galleryTasks(matches, filtered) {
       dimension: state.groups[head.group],
       detail: label + ' · ' + state.groups[head.group],
       count: replayCount(group),
-      poster: clip.video ? 'robocoliseum/media/' + clip.id + '.jpg?v=cut2' : null,
+      poster: clip.video ? 'robocoliseum/media/' + clip.id + '.jpg?v=rc500' : null,
       rate: mean(all, 'success') * 100,
       rateLabel: won(all) + ' of ' + all.length + ' scored episodes',
       open: () => openTask(group),
@@ -256,6 +336,17 @@ function select(x, link=true) {
   $('prompt').textContent=x.prompt;
   $('badge').className=x.success?'yes':'no';
   $('badge').textContent=outcome(x);
+  $('rc-calls').textContent=String(x.dispatches);
+  $('rc-attempts').textContent = 'Stage scores · ' + x.attempts + (x.attempts === 1 ? ' attempt' : ' attempts');
+  $('rc-stages').replaceChildren(...x.stages.map((s, i) => {
+    const line = el('li');
+    const name = s.name.replace(/_/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2');
+    line.append(el('span', (i+1)+'. '+name), el('b',score(s.score)));
+    return line;
+  }));
+  $('rc-history').hidden = !x.priorOutcomes;
+  $('rc-history').textContent = x.priorOutcomes
+    ? 'Earlier attempts in order · ' + x.priorOutcomes.join(' → ') : '';
   $('stage').textContent=score(x.stage);
   $('weighted').textContent=score(x.weighted);
   $('steps').textContent=x.steps.toLocaleString('en-US');
@@ -276,7 +367,7 @@ function select(x, link=true) {
   $('download').href=src;
   $('seek').max=clip.frames-1;
   video.pause();
-  video.poster='robocoliseum/media/'+x.id+'.jpg?v=cut2';
+  video.poster='robocoliseum/media/'+x.id+'.jpg?v=rc500';
   video.src=src;
   video.setAttribute('aria-label',x.robot+' · '+x.title+' · Episode '+x.number);
   video.load();
@@ -445,7 +536,7 @@ function openEpisode(id) {
 }
 
 export async function initColiseum(refresh) {
-  const response = await fetch('robocoliseum/episodes.json?v=tasks3');
+  const response = await fetch('robocoliseum/episodes.json?v=rc500');
   if (!response.ok) throw Error(response.status);
   const catalog = await response.json();
   state.all = catalog.episodes;
@@ -453,6 +544,7 @@ export async function initColiseum(refresh) {
   state.batches = catalog.batches;
   controls();
   filters(refresh);
+  heatmapControls();
   summary();
   comparison();
   return {

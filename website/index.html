@@ -15,9 +15,9 @@
     <meta property="og:image" content="https://echo-nn.github.io/PRIORA/media/posters/play_Xylophone--standard--1.jpg" />
     <link rel="stylesheet" href="styles.css?v=shared2" />
     <link rel="preload" href="assets/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="robocoliseum/gallery.css?v=shared2" />
+    <link rel="stylesheet" href="robocoliseum/gallery.css?v=rc500" />
     <link rel="stylesheet" href="project.css?v=shared2" />
-    <script type="module" src="project.js?v=release1"></script>
+    <script type="module" src="project.js?v=rc500"></script>
   </head>
   <body>
     <a class="skip" href="#gallery">Skip to episode gallery</a>
@@ -135,7 +135,7 @@
             <label class="select"><select id="outcome" aria-label="Replay outcome"><option value="">All outcomes</option><option value="true">Successful replays</option><option value="false">Failed replays</option></select><svg class="icon" aria-hidden="true"><use href="#down"/></svg></label>
           </div>
           <p class="gallery-note" id="dojo-note" hidden>These recordings show an earlier PRIORA-Full controller (Appendix C.3). The archive includes seven revised judgments. <a href="#results">Paper results ↓</a></p>
-          <p class="gallery-note" id="coliseum-note" hidden>Replays show execution at 30 fps. Success rates include all scored episodes in the selected batch, including those without video. <a href="#summary">Development results ↓</a></p>
+          <p class="gallery-note" id="coliseum-note" hidden>All 500 episodes have 30 fps replays. Success rates include both outcomes in the selected batch. <a href="#summary">Results ↓</a> · <a href="#rc-heatmap">Heatmap ↓</a></p>
           <div id="dimension-filters" class="filters" role="group" aria-label="Task dimension" hidden></div>
           <div id="gallery-grid" class="gallery-grid"></div>
           <nav id="gallery-pager" class="pager" aria-label="Gallery pages"></nav>
@@ -323,8 +323,8 @@
           <section class="wrap" id="summary" aria-labelledby="result-heading">
             <div class="section-head section-heading">
               <div>
-                <h3 id="result-heading">Development evaluation</h3>
-                <a class="stamp" href="#notes">Local snapshot · <span id="stamp"></span></a>
+                <h3 id="result-heading">RoboColiseum II results</h3>
+                <a class="stamp" href="#notes">Local evaluation · <span id="stamp"></span></a>
               </div>
               <div class="tabs scope-options" role="group" id="batches" aria-label="Evaluation batch">
                 <button data-batch="0" aria-pressed="true">Combined</button>
@@ -335,24 +335,55 @@
             <div id="metrics" aria-live="polite"></div>
             <div class="scroll">
               <table id="dimensions">
-                <thead><tr><th>Dimension</th><th>Scored</th><th>Success</th><th>Stage mean</th><th>Weighted</th><th>Replays</th></tr></thead>
+                <thead><tr><th>Dimension</th><th>Scored</th><th>Success</th><th>Score</th><th>Stage mean</th><th>Replays</th></tr></thead>
                 <tbody></tbody><tfoot></tfoot>
               </table>
             </div>
-            <div class="caption"><span>Each dimension has equal weight. Pending runs and scoring errors are excluded.</span>
-              <a href="#tasks">Compare tasks ↓</a><a href="robocoliseum/results.csv" download>All results CSV ↓</a>
+            <div class="caption"><span>Score includes the dispatch budget. The final row weights each dimension equally.</span>
+              <a href="#rc-heatmap">Heatmap ↓</a><a href="#tasks">Compare batches ↓</a><a href="robocoliseum/results.csv" download>All results CSV ↓</a>
             </div>
+          </section>
+          <section class="wrap section" id="rc-heatmap" aria-labelledby="rc-title">
+            <div class="section-heading">
+              <div>
+                <h2 id="rc-title">Episode heatmap</h2>
+                <p id="rc-count" class="lead" aria-live="polite"></p>
+              </div>
+              <div class="rc-filters">
+                <select id="rc-dimension" aria-label="Filter heatmap by dimension"><option value="">All dimensions</option></select>
+                <select id="rc-order" aria-label="Sort heatmap">
+                  <option value="group">By dimension</option>
+                  <option value="success">Highest success</option>
+                  <option value="weighted">Highest score</option>
+                  <option value="name">Task name</option>
+                </select>
+              </div>
+            </div>
+            <div class="rc-caption">
+              <div class="rc-mode" role="group" aria-label="Color cells by">
+                <button type="button" data-view="success" aria-pressed="true">Outcome</button>
+                <button type="button" data-view="weighted" aria-pressed="false">Score</button>
+              </div>
+              <div id="rc-legend"></div>
+              <a href="robocoliseum/tasks.csv" download>Task CSV ↓</a>
+            </div>
+            <div class="rc-frame" tabindex="0" role="region" aria-label="Scrollable episode heatmap">
+              <table id="rc-grid" aria-label="Scores and replay links by task and episode">
+                <thead></thead><tbody></tbody>
+              </table>
+            </div>
+            <p class="rc-key">Select a cell to watch the replay. Each number is the budget-weighted score, rounded to the nearest point. A dot marks a successful episode. The divider separates batches.</p>
           </section>
           <section class="wrap section" id="tasks" aria-labelledby="compare-title">
             <div class="section-head"><h2 id="compare-title">Task comparison</h2>
               <select id="task-group" aria-label="Comparison dimension"><option value="">All dimensions</option></select>
             </div>
-            <p class="helper">Each row pairs the same task and robot across different layouts. Only scored episodes count. Select a play link to watch that task.</p>
+            <p class="helper">Each row compares five episodes per batch for the same task and robot. Play opens all ten replays.</p>
             <div class="scroll">
               <table id="batch-comparison">
                 <thead>
-                  <tr><th rowspan="2" scope="col">Task and robot</th><th colspan="2">Batch 1</th><th colspan="2">Batch 2</th><th rowspan="2">Stage Δ</th><th rowspan="2">30 fps</th></tr>
-                  <tr><th>Success</th><th>Stage</th><th>Success</th><th>Stage</th></tr>
+                  <tr><th rowspan="2" scope="col">Task and robot</th><th colspan="2">Batch 1</th><th colspan="2">Batch 2</th><th rowspan="2">Score Δ</th><th rowspan="2">30 fps</th></tr>
+                  <tr><th>Success</th><th>Score</th><th>Success</th><th>Score</th></tr>
                 </thead><tbody></tbody><tfoot></tfoot>
               </table>
             </div>
@@ -361,9 +392,9 @@
           <section class="wrap" id="notes">
             <h2>How to read these results</h2>
             <div class="columns">
-              <div><h3>Scoring</h3><p>Success uses the simulator’s end-to-end check. Stage mean averages partial credit across stages on a 0–100 scale. Weighted uses the simulator’s stage weights and policy dispatch budget. A high partial score can still accompany a failure.</p></div>
-              <div><h3>Video coverage</h3><p>Replays show recorded action intervals at 30 fps. We aligned main-camera recordings with decision observations and removed inference waits. Original caption pixels are reconstructed from nearby observations and surrounding pixels. Observer clips already contain only execution. Timeline colors indicate recorded commands. Cut boundaries and the cursor within a command are approximate. Episodes with only sampled observations still count in the results. <a href="robocoliseum/episodes.json">Download the manifest</a>.</p></div>
-              <div><h3>Development protocol</h3><p>Each batch targets five layouts per task. We use the latest completed attempt for each layout. Controller settings evolved across runs. Whiteboard cleaning and trash collection use <a href="https://github.com/AgibotTech/genie_sim/tree/ae14ebbae2ddaef81ad304ae8ec702c56c105a95/source/geniesim_benchmark/src/geniesim_benchmark/benchmark/config/llm_task">upstream revisions</a>. These local results are separate from the official leaderboard.</p></div>
+              <div><h3>Scoring</h3><p>Success uses the simulator’s end-to-end check. Stage mean averages partial credit across stages on a 0–100 scale. Score uses the simulator’s budget-weighted result on the same scale. Episode success pools all episodes. The four-dimension score averages the four dimension means. A high partial score can still accompany a failure.</p></div>
+              <div><h3>Video coverage</h3><p>Replays show recorded action intervals at 30 fps. We aligned main-camera recordings with decision observations and removed inference waits. Original caption pixels are reconstructed from nearby observations and surrounding pixels. Observer clips already contain only execution. Timeline colors indicate recorded commands. Cut boundaries and the cursor within a command are approximate. Every scored episode has a replay. <a href="robocoliseum/episodes.json">Download the manifest</a>.</p></div>
+              <div><h3>Development protocol</h3><p>Each batch covers five episodes for each of 50 task and robot pairs. We count the final scored attempt once per episode. The CSV records 22 episodes with multiple attempts, including five with a previous scored failure. Controller settings evolved during the evaluation. Whiteboard cleaning and trash collection use <a href="https://github.com/AgibotTech/genie_sim/tree/ae14ebbae2ddaef81ad304ae8ec702c56c105a95/source/geniesim_benchmark/src/geniesim_benchmark/benchmark/config/llm_task">upstream revisions</a>. These local results are separate from the official leaderboard.</p></div>
             </div>
           </section>
         </div>
@@ -527,8 +558,14 @@
           <div class="info">
           <div>Control steps<strong id="steps"></strong></div>
           <div>Stage mean<strong id="stage"></strong></div>
-          <div>Budget-weighted<strong id="weighted"></strong></div>
+          <div>Score<strong id="weighted"></strong></div>
+          <div>Dispatches<strong id="rc-calls"></strong></div>
         </div>
+          <details id="rc-breakdown">
+            <summary id="rc-attempts">Stage scores</summary>
+            <ol id="rc-stages"></ol>
+            <p id="rc-history"></p>
+          </details>
           <div class="action-head"><h3>Current action</h3><span id="step-index"></span></div>
           <p id="now"></p><p id="mode"></p>
           <div id="moves" role="group" aria-label="Jump to an action"></div>

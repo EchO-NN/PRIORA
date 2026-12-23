@@ -1,4 +1,5 @@
 """Check the static publication against the frozen layout IDs and media digests."""
+import argparse
 import csv
 import hashlib
 import json
@@ -7,6 +8,7 @@ from pathlib import Path
 from statistics import mean
 
 from build_paper import build
+from build_rc_heatmap import render
 
 ROOT = Path(__file__).resolve().parents[1]
 WEB = ROOT / "website"
@@ -17,7 +19,7 @@ def read(path):
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def verify_robocoliseum():
+def verify_robocoliseum(release_assets=None):
     root = WEB / "robocoliseum"
     manifest = read(root / "episodes.json")
     assert set(manifest["groups"]) == {"crsemb", "finemanip", "dexmanip", "wbc"}
@@ -26,7 +28,30 @@ def verify_robocoliseum():
     with (root / "results.csv").open(newline="") as stream:
         rows = list(csv.DictReader(stream))
     by_id = {r["id"]: r for r in rows}
-    assert len(rows) == len(by_id) == len(manifest["episodes"])
+    assert len(rows) == len(by_id) == len(manifest["episodes"]) == 500
+    assert (root / "heatmap.svg").read_text(encoding="utf8") == render(manifest)
+    entries = manifest["episodes"]
+    assert Counter(e["batch"] for e in entries) == batches
+    assert sum(e["success"] for e in entries) == 230
+    assert sum(e["attempts"] > 1 for e in entries) == 22
+    assert sum("failure" in e.get("priorOutcomes", []) for e in entries) == 5
+    for field, target in (("success", 46.35), ("weighted", 57.12), ("stage", 69.54)):
+        values = [mean(e[field] for e in entries if e["group"] == g) for g in manifest["groups"]]
+        assert round(100 * mean(values), 2) == target
+    with (root / "tasks.csv").open(newline="") as stream:
+        summaries = list(csv.DictReader(stream))
+    assert len(summaries) == len({r["task"] for r in summaries}) == 50
+    for summary in summaries:
+        subset = [e for e in entries if e["task"] == summary["task"]]
+        assert len(subset) == int(summary["episodes"]) == 10
+        assert sum(e["success"] for e in subset) == int(summary["successes"])
+        assert round(100 * mean(e["weighted"] for e in subset), 6) == float(summary["score"])
+    lock = read(WEB / "media-lock.json")
+    if release_assets is not None:
+        assets = {a["name"]: a for page in read(release_assets) for a in page}
+        assert {name for name in assets if name.endswith(".mp4")} == {e["video"]["file"] for e in entries}
+        for name in ("results.csv", "tasks.csv", "episodes.json"):
+            assert assets[name]["digest"] == "sha256:" + hashlib.sha256((root / name).read_bytes()).hexdigest()
     expected = {"pages": set(), "github": set()}
     hosts = {"pages": root / "media", "github": ROOT / "recordings" / "robocoliseum"}
     layouts, tasks, digests, sources = set(), set(), set(), set()
@@ -44,9 +69,9 @@ def verify_robocoliseum():
         assert all(str(item[k]) == row[k] for k in ("task", "robot", "group", "number", "batch", "steps", "blocks"))
         assert isinstance(item["success"], bool) and int(row["success"]) == item["success"]
         assert all(0 <= item[k] == float(row[k]) <= 1 for k in ("weighted", "stage"))
-        if "video" not in item:
-            assert not any(row[k] for k in ("replay", "fps", "frames"))
-            continue
+        assert int(row["attempts"]) == item["attempts"] == 1 + len(item.get("priorOutcomes", []))
+        assert int(row["dispatches"]) == item["dispatches"]
+        assert abs(float(row["score_100"]) - 100 * item["weighted"]) < 1e-7
         clip = item["video"]
         assert clip["fps"] == int(row["fps"]) == 30
         assert clip["frames"] == int(row["frames"]) > 0
@@ -76,20 +101,29 @@ def verify_robocoliseum():
         name = clip["file"]
         assert name == f"{slug}-{clip['sha256'][:12]}.mp4"
         path = hosts[clip["host"]] / name
-        assert path.stat().st_size == clip["bytes"]
-        digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        if release_assets is not None and clip["host"] == "github":
+            asset = assets[name]
+            assert asset["state"] == "uploaded" and asset["size"] == clip["bytes"]
+            assert asset["digest"].startswith("sha256:")
+            digest = asset["digest"].removeprefix("sha256:")
+        else:
+            assert path.stat().st_size == clip["bytes"]
+            digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        assert lock["files"][path.relative_to(ROOT).as_posix()] == digest
         assert digest == clip["sha256"] and digest not in digests, name
         digests.add(digest)
         expected[clip["host"]].add(name)
         expected["pages"].add(slug + ".jpg")
     assert len(tasks) == 50 and len(layouts) == len(rows)
     for host, folder in hosts.items():
+        if host == "github" and release_assets is not None:
+            continue
         assert {p.name for p in folder.iterdir()} == expected[host]
     print(f"Verified {len(digests)} unique 30 fps replays and {len(rows)} scored RoboColiseum II episodes.")
 
 
-def verify():
-    verify_robocoliseum()
+def verify(release_assets=None):
+    verify_robocoliseum(release_assets)
     assert read(DATA / "paper.json") == build(), "Run python3 scripts/build_paper.py"
     print("Verified paper data and success rates from all 42 tasks.")
     panel = read(ROOT / "priora/benchmarks/dec210.json")
@@ -138,4 +172,6 @@ def verify():
 
 
 if __name__ == "__main__":
-    verify()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--release-assets", type=Path, help="Validate streamed replays against the GitHub release asset listing")
+    verify(parser.parse_args().release_assets)

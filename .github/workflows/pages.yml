@@ -17,9 +17,15 @@ jobs:
         with:
           persist-credentials: false
       - name: Restore pinned replay media and verify SHA-256
-        run: python3 scripts/restore_media.py
+        run: python3 scripts/restore_media.py --pages-only
       - name: Verify results and full recordings
-        run: python3 scripts/check_publication.py
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(python3 -c 'import json; print(json.load(open("website/media-lock.json"))["coliseum"]["release"])')
+          id=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" --jq .id)
+          gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/releases/$id/assets?per_page=100" > "$RUNNER_TEMP/assets.json"
+          python3 scripts/check_publication.py --release-assets "$RUNNER_TEMP/assets.json"
       - uses: actions/upload-pages-artifact@v5
         with:
           path: website

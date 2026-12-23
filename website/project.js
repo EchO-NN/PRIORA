@@ -1,7 +1,7 @@
 // One page owns navigation, featured replays and the searchable library.
 // Each archive provides its own task groups, player and evaluation protocol.
 import { initDojo } from './app.js?v=shared2';
-import { initColiseum } from './robocoliseum/gallery.js?v=release1';
+import { initColiseum } from './robocoliseum/gallery.js?v=rc500';
 
 const $ = id => document.getElementById(id);
 const names = { dojo: 'RoboDojo', coliseum: 'RoboColiseum II' };

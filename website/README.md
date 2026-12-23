@@ -1,6 +1,6 @@
 # PRIORA project page
 
-The [public site](https://echo-nn.github.io/PRIORA/) serves the static files in this directory from the main branch. The [replay release](https://github.com/EchO-NN/PRIORA/releases/tag/replays-20261223) holds all 409 MP4s, posters and the full-resolution figure outside Git. Only publishing and local gallery previews require this download (about 1.49 GB). Run these commands from the repository root with Python 3.10 or later.
+The [public site](https://echo-nn.github.io/PRIORA/) serves the static files in this directory from the main branch. GitHub Releases hosts the [RoboDojo media and pipeline figure](https://github.com/EchO-NN/PRIORA/releases/tag/replays-20261223) and [500 RoboColiseum II recordings](https://github.com/EchO-NN/PRIORA/releases/tag/robocoliseum-ii-500-20261223). Run these commands from the repository root with Python 3.10 or later. The full check downloads and verifies both media sets. For a lighter preview, pass `--pages-only` to the restore command and skip the full check. The player streams RoboColiseum II clips directly from the release.
 
 ```sh
 python3 scripts/restore_media.py
@@ -10,7 +10,7 @@ python3 -m http.server 8000 --directory website
 
 GitHub Pages uses the [publication workflow](../.github/workflows/pages.yml). Each task variant includes every video from the December selection. [Scoring and layout provenance](../docs/evaluation.md)
 
-The [project page](index.html) brings both benchmarks into one [episode library](https://echo-nn.github.io/PRIORA/#gallery). [Shared navigation and search](project.js) mix the 210 RoboDojo and 199 RoboColiseum II development replays. Selecting a benchmark reveals its task filters and success rates, and selects the corresponding evaluation. The paper results and development scores use different protocols.
+The [project page](index.html) brings both benchmarks into one [episode library](https://echo-nn.github.io/PRIORA/#gallery). [Shared navigation and search](project.js) mix the 210 RoboDojo and 500 RoboColiseum II development replays. Selecting a benchmark reveals its task filters and success rates, and selects the corresponding evaluation. The paper results and development scores use different protocols.
 
 The [featured replays](https://echo-nn.github.io/PRIORA/#benchmarks) alternate between benchmarks at 2× speed. They pause when they leave the viewport or the player opens. Visitors can stop the previews, and reduced-motion or data-saving preferences disable automatic playback.
 
@@ -30,22 +30,23 @@ Triangles mark the first control step of each new recorded subtask within the ep
 
 ## RoboColiseum II
 
-[Results](https://echo-nn.github.io/PRIORA/#summary) and [replays](https://echo-nn.github.io/PRIORA/#gallery-coliseum) use a separate [episode manifest](robocoliseum/episodes.json) and [results CSV](robocoliseum/results.csv). Each batch schedules five layouts for each of 50 task and robot pairs. This snapshot contains 248 completed episodes in Batch 1 and 49 in Batch 2. Each completed layout contributes its latest scored attempt. Pending runs and scoring errors do not enter any denominator.
+[Results](https://echo-nn.github.io/PRIORA/#summary) · [Heatmap](https://echo-nn.github.io/PRIORA/#rc-heatmap) · [Replays](https://echo-nn.github.io/PRIORA/#gallery-coliseum) · [Manifest](robocoliseum/episodes.json) · [Episode CSV](robocoliseum/results.csv) · [Task CSV](robocoliseum/tasks.csv)
 
-GPT-6.3 Astra controlled the robot directly without WALL. Dual-arm support, main-view history and the hold after a finish request changed during development. Whiteboard cleaning and trash collection use [upstream revisions](https://github.com/AgibotTech/genie_sim/tree/ae14ebbae2ddaef81ad304ae8ec702c56c105a95/source/geniesim_benchmark/src/geniesim_benchmark/benchmark/config/llm_task) on Genie Sim v3.6.0. These local results are independent of the paper’s RoboDojo evaluation.
+Each batch contains five episodes for each of 50 task and robot pairs. The combined local evaluation covers 500 public episodes. Each position contributes its final scored attempt. The CSV reports attempts and earlier outcomes. Of the 22 positions that had more than one attempt, 17 had only unscored earlier attempts. Five writing episodes had a prior failure, and one of the five changed to success. Layout numbers in the player are one-based. The CSV retains the zero-based instance and the seed where recorded.
 
-The manifest stores the simulator’s end-to-end success, the mean of credited stages and the budget-weighted score. The four-dimension mean gives each dimension equal weight. The task comparison pools only task and robot pairs with scores in both batches. Episodes use different layouts in the two batches.
+GPT-6.3 Astra used direct control, official instruction segments and 1 Hz visual history. Controller settings evolved during the run. Whiteboard cleaning and trash collection use [upstream revisions](https://github.com/AgibotTech/genie_sim/tree/ae14ebbae2ddaef81ad304ae8ec702c56c105a95/source/geniesim_benchmark/src/geniesim_benchmark/benchmark/config/llm_task) on Genie Sim v3.6.0. This public-set evaluation is separate from the official leaderboard and the RoboDojo paper experiments.
 
-The gallery includes 199 execution replays encoded at 30 fps. Each clip covers one episode from the main or observer camera. The other 98 results have no replay. The manifest records SHA-256 digests for the source and playback files. A subset of MP4s is served directly by Pages. The rest stream from the [replay release](https://github.com/EchO-NN/PRIORA/releases/tag/replays-20261223) using filenames with content hashes. The gallery does not use sampled observations as video.
+Success is the simulator’s binary `E2E` result. The headline score is 100 times `POLICY_BUDGET_WEIGHTED`. Stage mean averages individual stage credits. Each dimension contributes one quarter to the four-dimension means. The pooled results give each episode equal weight. The CSV stores `weighted` and `stage` on a 0–1 scale and `score_100` on a 0–100 scale. Task summaries include both batches and their combined results.
 
+All 500 clips are 30 fps exports of recorded motion. The [release](https://github.com/EchO-NN/PRIORA/releases/tag/robocoliseum-ii-500-20261223) includes a checksum list. The [media lock](media-lock.json) pins the clips and posters. The publication workflow checks the GitHub asset digests and restores the posters. Running the full verification locally checks each file against its SHA-256 digest.
 
 ### Browse by task
 
-The replay gallery groups 50 task and robot pairs into cards, with 12 cards per page. **Merge robot variants** combines the cards by task name and offers a robot switch in the dialog. For both views the success rate includes scored episodes without video and is independent of the replay outcome filter. Select an episode from either batch to change the replay and timeline. Direct episode links continue to work.
+The replay gallery groups 50 task and robot pairs into cards, with 12 cards per page. **Merge robot variants** combines the cards by task name and offers a robot switch in the dialog. Both views compute success across all episodes in the selected batch before filtering by outcome. Select an episode from either batch to change the replay and timeline. Direct episode links continue to work.
 
 ### Execution timeline
 
-For each of the 194 main-camera clips, match clean observation frames to the source recording in chronological order. Keep action windows using controller step counts, recorder cadence and visible motion. The five observer recordings already follow the execution clock. Command boundaries are estimates, particularly for slow motion, interrupted actions and camera changes. Display time measures the edited video, not wall time or inference speed.
+For the 450 Isaac episodes we aligned recorded frames to decision observations, keeping executed intervals and removing inference waits. For 40 other main-camera clips we used individual episode recordings and control durations, trimming trailing idle footage. The ten Newton observer clips use simulator reset markers to split two continuous recordings. Their source digests cover decoded YUV420p frames for the given half-open session range, and the manifest also includes the original session digest. Command boundaries are estimates, particularly for slow motion, interrupted actions and camera changes. Display time measures the edited video, not wall time or inference speed.
 
 The simulator burned instructions and episode numbers into the main-camera recordings. We used nearby clean observations to restore matching background areas and interpolated over lettering in moving regions. These small regions are approximate. Scoring uses the original simulator results.
 

@@ -25,9 +25,24 @@ The five dimensions cover 42 tasks. **PRIORA-Full averages 85.28%** across them.
 
 ### RoboColiseum II
 
-[Replay downloads](https://github.com/EchO-NN/PRIORA/releases/tag/replays-20261223) · [Development results](https://echo-nn.github.io/PRIORA/#summary) · [30 fps replays](https://echo-nn.github.io/PRIORA/#gallery-coliseum) · [Episode CSV](website/robocoliseum/results.csv) · [Scoring and video coverage](website/README.md#robocoliseum-ii)
+[Results](https://echo-nn.github.io/PRIORA/#summary) · [Interactive heatmap](https://echo-nn.github.io/PRIORA/#rc-heatmap) · [Replay gallery](https://echo-nn.github.io/PRIORA/#gallery-coliseum) · [500 episodes](website/robocoliseum/results.csv) · [50 tasks](website/robocoliseum/tasks.csv) · [Downloads](https://github.com/EchO-NN/PRIORA/releases/tag/robocoliseum-ii-500-20261223)
 
-GPT-6.3 Astra sends commands directly to the arms, hands and mobile base. The replay timeline shows the command sequence with inference waits removed. The December 22 snapshot covers 297 scored episodes across 50 tasks. The four-dimension mean stage score is **58.37/100** and episode success is **32.32%**. Both batches are local development runs.
+**230 of 500 episodes succeeded (46.00%). The four-dimension score was 57.12 out of 100.** GPT-6.3 Astra directly controlled the arms, hands and mobile base without WALL. Each of 50 task and robot pairs contributed five episodes in each batch. Batch 1 had 114 successes, and Batch 2 had 116.
+
+| Dimension | Tasks | Successes / episodes | Success rate | Score |
+| --- | ---: | ---: | ---: | ---: |
+| Cross-embodiment | 24 | 115 / 240 | 47.92% | 55.79 |
+| Fine manipulation | 8 | 55 / 80 | 68.75% | 76.98 |
+| Dexterous hands | 10 | 25 / 100 | 25.00% | 37.13 |
+| Whole-body control | 8 | 35 / 80 | 43.75% | 58.57 |
+| **All episodes** | **50** | **230 / 500** | **46.00%** | **55.89** |
+| **Four-dimension mean** | — | — | **46.35%** | **57.12** |
+
+Success uses the simulator’s end-to-end check. Score uses its budget-weighted result scaled to 100. The four-dimension mean gives each dimension a quarter of the weight. The [interactive heatmap](https://echo-nn.github.io/PRIORA/#rc-heatmap) opens a 30 fps replay with its instruction and command timeline for every cell.
+
+[![Outcomes, success rates and scores for every task and robot](website/robocoliseum/heatmap.svg)](https://echo-nn.github.io/PRIORA/#rc-heatmap)
+
+This local evaluation covers the public episodes as of December 23, 2026. The [protocol](website/README.md#robocoliseum-ii) describes controller changes, upstream configuration revisions and repeat attempts. Each episode contributes its final scored attempt. Of 22 episodes with multiple attempts, five had a prior scored failure and one of those five changed to success.
 
 ## How the agent acts
 
