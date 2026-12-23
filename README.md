@@ -1,4 +1,4 @@
-# PRIORA: Integrating Multimodal Reasoning and Learned Action Priors for Generalist Robot Manipulation
+# PRIORA: Multimodal Chain-of-Thought Prior to Action for Generalist Robot Manipulation
 
 **Yuanzhe Ni · Zhangzheng Tu · Yao Mu**
 
