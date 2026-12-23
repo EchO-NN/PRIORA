@@ -1,0 +1,24 @@
+{
+  "date": "2026-12-23",
+  "source": "https://robocoliseum.ai/robocoliseum/leaderboard?season=season2&model_type=agent",
+  "agents": [
+    {"name": "GPT-Ada", "overall": 58.4, "crsemb": null, "finemanip": null, "dexmanip": null, "wbc": null, "ranked": false, "setup": "Open-RUA"},
+    {"name": "HexaShell", "overall": 54.08, "crsemb": 55.38, "finemanip": 68.11, "dexmanip": 45.84, "wbc": 47.0, "setup": "GPT-6.2 Astra", "rsi": "assisted", "skills": true},
+    {"name": "Auriga", "overall": 42.31, "crsemb": 37.06, "finemanip": 60.67, "dexmanip": 20.07, "wbc": 51.46, "setup": "GPT-6.2 Astra"},
+    {"name": "GPT-6.3 Astra", "overall": 39.31, "crsemb": 41.44, "finemanip": 63.35, "dexmanip": 18.16, "wbc": 34.27, "setup": "Agent2Act"},
+    {"name": "FF Omnimind", "overall": 27.46, "crsemb": 14.34, "finemanip": 32.05, "dexmanip": 38.86, "wbc": 24.61},
+    {"name": "GPT-6.2 Astra", "overall": 27.37, "crsemb": 21.74, "finemanip": 40.68, "dexmanip": 16.07, "wbc": 31.01, "setup": "Agent2Act"},
+    {"name": "Gemini 4 Neon", "overall": 24.43, "crsemb": 27.23, "finemanip": 48.3, "dexmanip": 7.98, "wbc": 14.21, "setup": "Agent2Act"},
+    {"name": "Claude Fable 5.2", "overall": 18.3, "crsemb": 17.99, "finemanip": 33.04, "dexmanip": 3.73, "wbc": 18.42, "setup": "Agent2Act"},
+    {"name": "JoyIndustrial-RUA", "overall": 14.22, "crsemb": 0.0, "finemanip": 56.83, "dexmanip": 0.0, "wbc": 0.05},
+    {"name": "GPT-6 Astra", "overall": 13.73, "crsemb": 12.37, "finemanip": 23.6, "dexmanip": 0.0, "wbc": 18.96, "setup": "Agent2Act"},
+    {"name": "PoliSys", "overall": 12.89, "crsemb": 0.0, "finemanip": 0.0, "dexmanip": 51.51, "wbc": 0.05},
+    {"name": "Claude Opus 5.5", "overall": 11.77, "crsemb": 9.25, "finemanip": 14.18, "dexmanip": 4.7, "wbc": 18.94, "setup": "Agent2Act"},
+    {"name": "NexusBrain", "overall": 11.27, "crsemb": 12.5, "finemanip": 16.33, "dexmanip": 4.06, "wbc": 12.2},
+    {"name": "Gemini 4 Argon", "overall": 10.74, "crsemb": 8.86, "finemanip": 11.49, "dexmanip": 5.19, "wbc": 17.42, "setup": "Agent2Act"},
+    {"name": "GPT-6.1 Sol", "overall": 10.33, "crsemb": 8.79, "finemanip": 15.04, "dexmanip": 0.07, "wbc": 17.4, "setup": "Agent2Act"},
+    {"name": "GPT-6.1 Terra", "overall": 6.29, "crsemb": 6.96, "finemanip": 11.49, "dexmanip": 0.0, "wbc": 6.72, "setup": "Agent2Act"},
+    {"name": "DeepSeek-V4.1-Flash", "overall": 2.77, "crsemb": 3.05, "finemanip": 5.02, "dexmanip": 1.15, "wbc": 1.86, "setup": "Agent2Act"},
+    {"name": "Muse Wonder 1.0", "overall": 1.91, "crsemb": 3.46, "finemanip": 2.33, "dexmanip": 0.43, "wbc": 1.4, "setup": "Agent2Act"}
+  ]
+}

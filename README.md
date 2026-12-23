@@ -25,7 +25,7 @@ The five dimensions cover 42 tasks. **PRIORA-Full averages 85.28%** across them.
 
 ### RoboColiseum II
 
-[Results](https://echo-nn.github.io/PRIORA/#summary) · [Interactive heatmap](https://echo-nn.github.io/PRIORA/#rc-heatmap) · [Replay gallery](https://echo-nn.github.io/PRIORA/#gallery-coliseum) · [500 episodes](website/robocoliseum/results.csv) · [50 tasks](website/robocoliseum/tasks.csv) · [Downloads](https://github.com/EchO-NN/PRIORA/releases/tag/robocoliseum-ii-500-20261223)
+[Results](https://echo-nn.github.io/PRIORA/#summary) · [Agent comparison](https://echo-nn.github.io/PRIORA/#rc-agents) · [Interactive heatmap](https://echo-nn.github.io/PRIORA/#rc-heatmap) · [Replay gallery](https://echo-nn.github.io/PRIORA/#gallery-coliseum) · [500 episodes](website/robocoliseum/results.csv) · [50 tasks](website/robocoliseum/tasks.csv) · [Downloads](https://github.com/EchO-NN/PRIORA/releases/tag/robocoliseum-ii-500-20261223)
 
 **230 of 500 episodes succeeded (46.00%). The four-dimension score was 57.12 out of 100.** GPT-6.3 Astra directly controlled the arms, hands and mobile base without WALL. The evaluation covers 50 task and robot pairs with ten episodes each.
 
@@ -43,6 +43,25 @@ Success uses the simulator’s end-to-end check. Score uses its budget-weighted 
 [![Outcomes, success rates and scores for every task and robot](website/robocoliseum/heatmap.svg)](https://echo-nn.github.io/PRIORA/#rc-heatmap)
 
 This local evaluation covers the public episodes as of December 23, 2026. The [protocol](website/README.md#robocoliseum-ii) describes controller changes, upstream configuration revisions and repeat attempts. Each episode contributes its final scored attempt. Of 22 episodes with multiple attempts, five had a prior scored failure and one of those five changed to success.
+
+#### Agent comparison
+
+[All 18 public agents and sortable scores](https://echo-nn.github.io/PRIORA/#rc-agents) · [Season II Agent board](https://robocoliseum.ai/robocoliseum/leaderboard?season=season2&model_type=agent) · [Snapshot](website/robocoliseum/agents.json)
+
+The table shows our local result and selected public scores from December 23, 2026. PRIORA has no official rank. The episode sets and evaluation protocols differ.
+
+| Agent | Overall | Cross-embodiment | Fine manipulation | Dexterous hands | Whole-body control |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| **PRIORA · local** | **57.12** | **55.79** | **76.98** | **37.13** | **58.57** |
+| [GPT-Ada](https://openai.com/index/voyager/) · unranked | 58.40 | — | — | — | — |
+| [HexaShell](https://github.com/HexaFuture/HexaShell#robocoliseum-eval) · RSI† · Skills | 54.08 | 55.38 | 68.11 | 45.84 | 47.00 |
+| [Auriga](https://github.com/lose4578/Auriga#robocoliseum-20-season-ii) | 42.31 | 37.06 | 60.67 | 20.07 | 51.46 |
+| GPT-6.3 Astra · Agent2Act | 39.31 | 41.44 | 63.35 | 18.16 | 34.27 |
+| FF Omnimind | 27.46 | 14.34 | 32.05 | 38.86 | 24.61 |
+| GPT-6.2 Astra · Agent2Act | 27.37 | 21.74 | 40.68 | 16.07 | 31.01 |
+| PoliSys | 12.89 | 0.00 | 0.00 | 51.51 | 0.05 |
+
+† We include human-reviewed, agent-assisted skill improvement during development under RSI. HexaShell documents its [practice rounds](https://github.com/HexaFuture/HexaShell/blob/main/skills/README.md) and [skill revision process](https://github.com/HexaFuture/HexaShell/blob/main/docs/adding_benchmarks_and_robots.md#83-learning-in-rounds). Unmarked entries have no confirmed RSI label. A dash indicates an unpublished score.
 
 ## How the agent acts
 

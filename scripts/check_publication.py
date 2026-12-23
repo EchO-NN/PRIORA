@@ -19,10 +19,30 @@ def read(path):
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+def verify_public_agents(root, groups):
+    snapshot = read(root / "agents.json")
+    agents = snapshot["agents"]
+    assert len(agents) == len({a["name"] for a in agents}) == 18
+    assert snapshot["date"] == "2026-12-23"
+    assert {a["name"] for a in agents if a.get("rsi")} == {"HexaShell"}
+    assert {a["name"] for a in agents if a.get("skills")} == {"HexaShell"}
+    for agent in agents:
+        assert agent["name"] != "PRIORA" and 0 <= agent["overall"] <= 100
+        scores = [agent[key] for key in groups]
+        if agent["name"] == "GPT-Ada":
+            assert agent["ranked"] is False and all(x is None for x in scores)
+        else:
+            assert all(0 <= x <= 100 for x in scores)
+            # Overall and per-board scores are rounded independently upstream.
+            assert abs(mean(scores) - agent["overall"]) <= 0.010001, agent["name"]
+    print(f"Verified {len(agents)} Season II Agent entries.")
+
+
 def verify_robocoliseum(release_assets=None):
     root = WEB / "robocoliseum"
     manifest = read(root / "episodes.json")
     assert set(manifest["groups"]) == {"crsemb", "finemanip", "dexmanip", "wbc"}
+    verify_public_agents(root, manifest["groups"])
     with (root / "results.csv").open(newline="") as stream:
         rows = list(csv.DictReader(stream))
     by_id = {r["id"]: r for r in rows}

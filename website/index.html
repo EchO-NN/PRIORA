@@ -15,9 +15,9 @@
     <meta property="og:image" content="https://echo-nn.github.io/PRIORA/media/posters/play_Xylophone--standard--1.jpg" />
     <link rel="stylesheet" href="styles.css?v=shared2" />
     <link rel="preload" href="assets/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="robocoliseum/gallery.css?v=rc500all" />
+    <link rel="stylesheet" href="robocoliseum/gallery.css?v=rcAgents1" />
     <link rel="stylesheet" href="project.css?v=rc500all" />
-    <script type="module" src="project.js?v=rc500all"></script>
+    <script type="module" src="project.js?v=rcAgents1"></script>
   </head>
   <body>
     <a class="skip" href="#gallery">Skip to episode gallery</a>
@@ -127,7 +127,7 @@
             <label class="select"><select id="outcome" aria-label="Replay outcome"><option value="">All outcomes</option><option value="true">Successful replays</option><option value="false">Failed replays</option></select><svg class="icon" aria-hidden="true"><use href="#down"/></svg></label>
           </div>
           <p class="gallery-note" id="dojo-note" hidden>These recordings show an earlier PRIORA-Full controller (Appendix C.3). The archive includes seven revised judgments. <a href="#results">Paper results ↓</a></p>
-          <p class="gallery-note" id="coliseum-note" hidden>All 500 episodes have 30 fps replays. Each task and robot pair has ten episodes. The outcome filter only changes which replays appear. <a href="#summary">Results ↓</a> · <a href="#rc-heatmap">Heatmap ↓</a></p>
+          <p class="gallery-note" id="coliseum-note" hidden>All 500 episodes have 30 fps replays. Each task and robot pair has ten episodes. The outcome filter only changes which replays appear. <a href="#summary">Results ↓</a> · <a href="#rc-agents">Agent comparison ↓</a> · <a href="#rc-heatmap">Heatmap ↓</a></p>
           <div id="dimension-filters" class="filters" role="group" aria-label="Task dimension" hidden></div>
           <div id="gallery-grid" class="gallery-grid"></div>
           <nav id="gallery-pager" class="pager" aria-label="Gallery pages"></nav>
@@ -327,8 +327,33 @@
               </table>
             </div>
             <div class="caption"><span>Score includes the dispatch budget. The final row weights each dimension equally.</span>
-              <a href="#rc-heatmap">Heatmap ↓</a><a href="robocoliseum/results.csv" download>All results CSV ↓</a>
+              <a href="#rc-agents">Agent comparison ↓</a><a href="#rc-heatmap">Heatmap ↓</a><a href="robocoliseum/results.csv" download>All results CSV ↓</a>
             </div>
+          </section>
+          <section class="wrap" id="rc-agents" aria-labelledby="rc-agent-title">
+            <div class="section-heading">
+              <div>
+                <h2 id="rc-agent-title">Agent comparison</h2>
+                <p class="lead">RoboColiseum II · <a href="https://robocoliseum.ai/robocoliseum/leaderboard?season=season2&amp;model_type=agent">Season II Agent results</a> <time datetime="2026-12-23">· 23 Dec 2026</time></p>
+              </div>
+              <a href="robocoliseum/agents.json" download>Public scores ↓</a>
+            </div>
+            <p class="rc-context" id="rc-scope">Scores are out of 100. PRIORA uses 500 public episodes and stays separate from the official ranking. Evaluation sets vary across systems.</p>
+            <div class="method-legend">
+              <span><b class="flag rsi">RSI†</b> Human-reviewed self-improvement</span>
+              <span><b class="flag notes">Skills</b> Task-specific guidance</span>
+              <span class="best-key">Highest public score</span>
+            </div>
+            <p class="rc-swipe">Scroll across for all four dimensions →</p>
+            <div class="table-wrap" tabindex="0" role="region" aria-label="Agent scores by dimension">
+              <table id="rc-comparison" aria-describedby="rc-scope rc-badges">
+                <caption class="sr-only">PRIORA local scores followed by public Agent results. Select a column heading to sort the public rows.</caption>
+                <thead></thead><tbody></tbody><tbody></tbody>
+              </table>
+            </div>
+            <p id="rc-agent-error" role="status" hidden>Public scores could not load. See the Season II Agent results above.</p>
+            <p class="footnote" id="rc-badges"><b>†</b> We include development-time recursive self-improvement. <a href="https://github.com/HexaFuture/HexaShell/blob/main/docs/adding_benchmarks_and_robots.md#83-learning-in-rounds">HexaShell</a> uses an agent to draft <a href="https://github.com/HexaFuture/HexaShell/blob/main/skills/README.md">skills from practice runs</a> with human review. These are our annotations. Unmarked entries have no confirmed RSI label.</p>
+            <p class="footnote">The board lists <a href="https://openai.com/index/voyager/">GPT-Ada</a> without a rank or dimension scores. A dash means unavailable. Setup details come from <a href="https://github.com/HexaFuture/HexaShell#robocoliseum-eval">HexaShell</a>, <a href="https://github.com/lose4578/Auriga#robocoliseum-20-season-ii">Auriga</a> and the board’s <a href="https://github.com/AgibotTech/genie_sim/tree/main/source/agent2act">Agent2Act</a> links.</p>
           </section>
           <section class="wrap section" id="rc-heatmap" aria-labelledby="rc-title">
             <div class="section-heading">

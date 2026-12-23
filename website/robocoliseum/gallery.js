@@ -14,13 +14,89 @@ function el(tag, text, cls) {
   if (cls) node.className = cls;
   return node;
 }
-function summary() {
+// Local scores come from the same episode groups as the results table.
+// The public snapshot retains the board's published rounding and missing values.
+function compareAgents(snapshot, groups) {
+  const table = $('rc-comparison');
+  const columns = { name: 'Agent', overall: 'Overall', ...state.groups, setup: 'Model / harness' };
+  const metrics = ['overall', ...Object.keys(state.groups)];
+  const best = Object.fromEntries(metrics.map(key =>
+    [key, Math.max(...snapshot.agents.map(a => a[key]).filter(Number.isFinite))]));
+  const local = {
+    name: 'PRIORA', setup: 'GPT-6.3 Astra', overall: 100 * mean(groups, 'weighted'),
+    ...Object.fromEntries(groups.map(g => [g.key, 100 * g.weighted])),
+  };
+
+  function row(agent) {
+    const tr = el('tr');
+    const name = el('th', agent.name);
+    name.scope = 'row';
+    if (agent === local) name.append(el('span', 'Local', 'flag rc-local'));
+    if (agent.ranked === false) name.append(el('span', 'Unranked', 'flag rc-unranked'));
+    if (agent.rsi) name.append(el('span', agent.rsi === 'assisted' ? 'RSI†' : 'RSI', 'flag rsi'));
+    if (agent.skills) name.append(el('span', 'Skills', 'flag notes'));
+    tr.append(name);
+    for (const key of metrics) {
+      const value = agent[key];
+      const td = el('td');
+      const bar = el('span', value == null ? '—' : value.toFixed(2), 'rc-number');
+      if (agent !== local && value === best[key]) {
+        bar.classList.add('rc-best');
+        bar.append(el('span', ' (highest public score)', 'sr-only'));
+      }
+      if (key === 'overall') bar.style.setProperty('--score', value + '%');
+      td.append(bar);
+      tr.append(td);
+    }
+    tr.append(el('td', agent.setup || '—', 'rc-setup'));
+    return tr;
+  }
+
+  table.tBodies[0].replaceChildren(row(local));
+  const head = table.tHead.insertRow();
+  let sortBy, direction;
+  function sort(key) {
+    direction = key === sortBy ? -direction : metrics.includes(key) ? -1 : 1;
+    sortBy = key;
+    for (const th of head.cells) {
+      if (th.dataset.key === key) {
+        th.setAttribute('aria-sort', direction === 1 ? 'ascending' : 'descending');
+        th.querySelector('.arrow').textContent = direction === 1 ? '↑' : '↓';
+      } else {
+        th.removeAttribute('aria-sort');
+        th.querySelector('.arrow').textContent = '↕';
+      }
+    }
+    const ordered = [...snapshot.agents].sort((a, b) => {
+      const x = a[key], y = b[key];
+      if (x == null || y == null) return Number(x == null) - Number(y == null);
+      return direction * (typeof x === 'string' ? x.localeCompare(y, 'en') : x - y);
+    });
+    table.tBodies[1].replaceChildren(...ordered.map(row));
+  }
+  for (const [key, label] of Object.entries(columns)) {
+    const th = el('th');
+    th.scope = 'col';
+    th.dataset.key = key;
+    const btn = el('button', label);
+    btn.type = 'button';
+    const arrow = el('span', '', 'arrow');
+    arrow.setAttribute('aria-hidden', 'true');
+    btn.append(arrow);
+    btn.onclick = () => sort(key);
+    th.append(btn);
+    head.append(th);
+  }
+  sort('overall');
+}
+
+function summary(snapshot) {
   const rows = state.all;
   const taskCount = new Set(rows.map(x => x.task)).size;
   const table = $('dimensions');
   const groups = Object.entries(state.groups).map(([key,label])=>{
     const subset = rows.filter(x => x.group===key);
-    return {label, n:subset.length, videos:replayCount(subset), success:mean(subset,'success'),
+    return {key, label, n:subset.length, videos:replayCount(subset), success:mean(subset,'success'),
       stage:mean(subset,'stage'),weighted:mean(subset,'weighted')};
   });
   const macro = key => groups.every(x=>x.n) ? mean(groups,key) : null;
@@ -45,6 +121,11 @@ function summary() {
     card.append(el('span',label),el('b',value),el('small',detail));
     return card;
   }));
+  if (snapshot) compareAgents(snapshot, groups);
+  else {
+    $('rc-comparison').parentElement.hidden = true;
+    $('rc-agent-error').hidden = false;
+  }
   $('stamp').textContent=state.snapshot.slice(0,16)+' CST';
   heatmap();
 }
@@ -468,16 +549,22 @@ function openEpisode(id) {
 }
 
 export async function initColiseum(refresh) {
-  const response = await fetch('robocoliseum/episodes.json?v=rc500all');
-  if (!response.ok) throw Error(response.status);
-  const catalog = await response.json();
+  async function load(file) {
+    const response = await fetch('robocoliseum/' + file);
+    if (!response.ok) throw Error(response.status);
+    return response.json();
+  }
+  const [catalog, snapshot] = await Promise.all([
+    load('episodes.json?v=rc500all'),
+    load('agents.json?v=20261223').catch(() => null),
+  ]);
   state.all = catalog.episodes;
   state.groups = catalog.groups;
   state.snapshot = catalog.snapshot;
   controls();
   filters(refresh);
   heatmapControls();
-  summary();
+  summary(snapshot);
   return {
     dimensions: Object.values(state.groups),
     tasks: galleryTasks,
