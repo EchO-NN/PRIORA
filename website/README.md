@@ -1,8 +1,9 @@
 # PRIORA project page
 
-The [public site](https://echo-nn.github.io/PRIORA/) serves the static files in this directory from the main branch. Run these commands from the repository root to validate the release and preview it locally.
+The [public site](https://echo-nn.github.io/PRIORA/) serves the static files in this directory from the main branch. The [replay release](https://github.com/EchO-NN/PRIORA/releases/tag/replays-20261223) holds all 409 MP4s, posters and the full-resolution figure outside Git. Only publishing and local gallery previews require this download (about 1.49 GB). Run these commands from the repository root with Python 3.10 or later.
 
 ```sh
+python3 scripts/restore_media.py
 python3 scripts/check_publication.py
 python3 -m http.server 8000 --directory website
 ```
@@ -35,7 +36,7 @@ GPT-6.3 Astra controlled the robot directly without WALL. Dual-arm support, main
 
 The manifest stores the simulator’s end-to-end success, the mean of credited stages and the budget-weighted score. The four-dimension mean gives each dimension equal weight. The task comparison pools only task and robot pairs with scores in both batches. Episodes use different layouts in the two batches.
 
-The gallery includes 199 execution replays encoded at 30 fps. Each clip covers one episode from the main or observer camera. The other 98 results have no replay. The manifest records SHA-256 digests for the source and playback files. A subset of MP4s is served directly by Pages. The rest stream from the [repository](../recordings/robocoliseum/) using filenames with content hashes. The gallery does not use sampled observations as video.
+The gallery includes 199 execution replays encoded at 30 fps. Each clip covers one episode from the main or observer camera. The other 98 results have no replay. The manifest records SHA-256 digests for the source and playback files. A subset of MP4s is served directly by Pages. The rest stream from the [replay release](https://github.com/EchO-NN/PRIORA/releases/tag/replays-20261223) using filenames with content hashes. The gallery does not use sampled observations as video.
 
 
 ### Browse by task

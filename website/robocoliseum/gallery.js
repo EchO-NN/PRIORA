@@ -148,7 +148,7 @@ function preview(rows) {
 }
 function replaySource(clip) {
   return clip.host === 'pages' ? 'robocoliseum/media/' + clip.file
-    : 'https://raw.githubusercontent.com/EchO-NN/PRIORA/main/recordings/robocoliseum/' + clip.file;
+    : 'https://github.com/EchO-NN/PRIORA/releases/download/replays-20261223/' + clip.file;
 }
 function featuredReplays() {
   return [

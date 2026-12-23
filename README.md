@@ -25,7 +25,7 @@ The five dimensions cover 42 tasks. **PRIORA-Full averages 85.28%** across them.
 
 ### RoboColiseum II
 
-[Development results](https://echo-nn.github.io/PRIORA/#summary) · [30 fps replays](https://echo-nn.github.io/PRIORA/#gallery-coliseum) · [Episode CSV](website/robocoliseum/results.csv) · [Scoring and video coverage](website/README.md#robocoliseum-ii)
+[Replay downloads](https://github.com/EchO-NN/PRIORA/releases/tag/replays-20261223) · [Development results](https://echo-nn.github.io/PRIORA/#summary) · [30 fps replays](https://echo-nn.github.io/PRIORA/#gallery-coliseum) · [Episode CSV](website/robocoliseum/results.csv) · [Scoring and video coverage](website/README.md#robocoliseum-ii)
 
 GPT-6.3 Astra sends commands directly to the arms, hands and mobile base. The replay timeline shows the command sequence with inference waits removed. The December 22 snapshot covers 297 scored episodes across 50 tasks. The four-dimension mean stage score is **58.37/100** and episode success is **32.32%**. Both batches are local development runs.
 
