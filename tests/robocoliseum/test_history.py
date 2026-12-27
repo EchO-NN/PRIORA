@@ -64,6 +64,7 @@ def test_mujoco_record_without_splitting(frame):
     part = timeline.dispatch(packet, p)
     assert part is packet and "hist_frame_interval" not in part["result"]
     assert len(part["result"]["right_effector"]) == 48
+    assert (timeline.start, timeline.end) == (0, 48)
     from priora.robocoliseum.record_history import MainSamples
 
     sampler = MainSamples()
@@ -75,9 +76,14 @@ def test_mujoco_record_without_splitting(frame):
     sampler.take(p)
     assert not sampler.frames
     assert timeline.receive(p) is None
+    assert p["control_seconds"] == 3.2
     assert [r["seconds"] for r in p["history"]["images"]] == [1.0, 2.0, 3.0]
     text = [i["text"] for i in observation(m, p, 2, 12) if "text" in i]
     assert sum("Earlier head" in x for x in text) == 3 and "CURRENT" in text[4]
+    timeline.dispatch(m.hold(7), p)
+    assert (timeline.start, timeline.end) == (48, 55)
+    timeline.receive(dict(p, episode_idx=2, simulation_time=4.0))
+    assert (timeline.start, timeline.end, timeline.now) == (0, 0, 0.0)
 
 
 def test_mujoco_timestamp_in_wire_is_not_an_image(monkeypatch, tmp_path, frame):

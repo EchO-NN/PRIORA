@@ -52,6 +52,8 @@ priora-rc "$TASK" --policy gpt --instance 0 --capture
 
 The default policy is `probe`. Both probe modes issue simulator commands. Only `--policy gpt` starts the Codex app server and sends observations to the selected model service. It requires Codex CLI with app-server dynamic tools and file-based account login. The defaults are `PRIORA_MODEL=gpt-6.3-astra` and `PRIORA_EFFORT=xhigh`. Each episode has a separate ephemeral conversation. Shell, search and cross-episode memories are disabled.
 
+To request Fast mode for a local run, use `PRIORA_RC_FAST=1 priora-rc "$TASK" --policy gpt --instance 0 --capture`. This sets the priority service tier in the episode's temporary Codex configuration. It leaves your account configuration and reasoning effort unchanged. Omit the variable or set it to `0` for the default tier.
+
 | Backend | Tasks | Selection |
 | --- | ---: | --- |
 | Isaac | 45 | `--instance 0` through `--instance 9` select one public instance. |
@@ -77,6 +79,8 @@ A hold accepted as an action counts as a dispatch. An acknowledgment without mot
 ## What the model sees and controls
 
 The first decision includes the public instruction and its `segments` when available. The stages take precedence on conflicts. The controller records this text in `agent_*/task.txt`. Sampling history does not split action buffers. On MuJoCo the [recorder hook](../priora/robocoliseum/record_history.py) supplies the interim head frames at the next decision.
+
+`max_steps` limits the sum of waypoint steps in a single motion dispatch. Each new dispatch gets the full allowance again, up to 256 steps or the simulator's smaller limit. The episode can span many dispatches. MuJoCo tracks cumulative dispatched steps separately and uses the simulation clock for history timestamps.
 
 - **Observation.** Current RGB cameras, robot state, the task instruction and new 1 Hz head-camera samples. The Isaac client couples camera calibration to depth transport. A [relay](../priora/robocoliseum/rgb_relay.py) discards depth before capture and policy processing. The [session](../priora/robocoliseum/session.py) rejects unexpected simulator depth.
 - **Motion.** `write_upper` accepts joint or end-effector waypoints. `drive_base` holds the upper body while moving the chassis. `move_together` synchronizes both on one timeline. Positions are in metres in the moving base frame, with x forward, y left and z up. Roll, pitch and yaw use degrees. The controller checks Cartesian plans with the robot's inverse kinematics before sending joint commands.

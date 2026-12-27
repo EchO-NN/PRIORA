@@ -6,8 +6,39 @@ import pytest
 
 from priora.robocoliseum.actions import Motion
 from priora.robocoliseum.catalog import inventory
-from priora.robocoliseum.controller import Controller, decide, observation, specs
+from priora.robocoliseum.controller import (
+    Controller,
+    decide,
+    dispatch_limit_guide,
+    observation,
+    specs,
+)
 from priora.robocoliseum.path_python import Plans, calculate, check_points
+
+
+@pytest.mark.parametrize("cap", [256, 32])
+def test_step_limit_is_per_dispatch_only(sample, cap):
+    p = sample()
+    p["action_contract"] = {"max_chunk_size": cap}
+    m = Motion(inventory()["g2crsb90d_wbc_open_the_door"], p)
+    guide = dispatch_limit_guide(m.cap)
+    assert f"max_steps={cap}" in guide and "not the episode" in guide
+    tools = {s["name"]: s["description"] for s in specs(m, p)}
+    for name in ("write_upper", "drive_base", "move_together"):
+        assert f"{cap} steps per dispatch" in tools[name]
+    assert "cumulative motion" in tools["finish"]
+
+    def waypoint(steps):
+        return {"steps": steps, "right_arm": m.q["right_arm"].tolist()}
+
+    for n in (1, 2):
+        state = json.loads(observation(m, p, n, 100000 - n)[0]["text"])
+        assert state["max_steps"] == cap
+        assert "not the episode limit" in state["max_steps_scope"]
+        packet = m.upper(mode="joint", points=[waypoint(cap - 1), waypoint(1)])
+        assert len(packet["result"]["right_arm"]["values"]) == cap
+    with pytest.raises(ValueError, match="Expected an integer"):
+        m.upper(mode="joint", points=[waypoint(cap), waypoint(1)])
 
 
 def test_default_and_baseline(monkeypatch, frame):

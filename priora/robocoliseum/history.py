@@ -90,11 +90,12 @@ class History:
         r = packet["result"]
         if r.get("episode_done"):
             return packet
-        if self.backend == "mujoco":
-            return packet
         n = len(r["right_arm"]["values"])
         self.start = self.end
         self.end += n
+        if self.backend == "mujoco":
+            # Count dispatched rows, but keep sampling against simulation_time.
+            return packet
         interval = stride(self.start, n, self.backend)
         if interval:
             if self.backend == "isaac":

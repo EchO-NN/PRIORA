@@ -68,12 +68,25 @@ def obj(props, required=None):
     }
 
 
+def dispatch_limit_guide(cap):
+    return (
+        f"max_steps={cap} limits only ONE motion dispatch. Sum the steps of all "
+        "waypoints in that dispatch. Each new dispatch starts with the same limit. "
+        "This is not the episode's total or remaining step budget. Never subtract "
+        "earlier motion from max_steps or call finish because cumulative steps reach it."
+    )
+
+
 def specs(m, p):
     num = {"type": "number"}
     steps = {"type": "integer", "minimum": 1, "maximum": m.cap}
     obs = {"type": "integer", "minimum": 1}
 
     def tool(name, desc, **params):
+        if name in ("write_upper", "move_together", "drive_base"):
+            desc += f" At most {m.cap} steps per dispatch, independent of prior dispatches."
+        elif name == "finish":
+            desc += " Do not finish just because cumulative motion reaches max_steps."
         return {
             "name": name,
             "description": desc,
@@ -145,7 +158,7 @@ def specs(m, p):
                 if "head" in fields or "waist" in fields
                 else ""
             )
-            + " Omit unchanged channels. Total steps <= max_steps. Returns fresh observation.",
+            + " Omit unchanged channels. Returns fresh observation.",
             mode={"type": "string", "enum": modes},
             points=points,
         ),
@@ -288,6 +301,7 @@ def hand_image(hands, label):
 
 def observation(m, p, n, remaining):
     state = m.state()
+    state["max_steps_scope"] = "One motion dispatch only. This is not the episode limit."
     for key in ("jev_interrupt", "jev_result"):
         if key in p:
             state[key] = p[key]
@@ -531,6 +545,8 @@ def transport(folder):
         if not auth.is_file():
             raise RuntimeError("Sign in with Codex CLI before running --policy gpt.")
         (home / "auth.json").symlink_to(auth.resolve())
+        if os.getenv("PRIORA_RC_FAST") == "1":
+            (home / "config.toml").write_text('service_tier = "priority"\n')
         env["CODEX_HOME"] = str(home)
         transport = StdioAppServer(argv, folder, env=env)
     except BaseException:
@@ -583,6 +599,8 @@ class Controller:
                 modelProvider="openai",
                 config={"model_reasoning_effort": EFFORT},
                 developerInstructions=GUIDE
+                + "\n"
+                + dispatch_limit_guide(m.cap)
                 + "\nOfficial stages, when provided, take precedence over the general task instruction. Follow the specified order and arm assignments."
                 + "\nEarlier main-camera RGB is sampled separately at 1 Hz during motion. Only CURRENT views are actionable."
                 + "\nEach motion dispatch counts toward stage efficiency. Group waypoints when the path and outcome are predictable. Split when contact, clearance, alignment or a stage transition needs confirmation. Keep the required stage order even within a single motion."
