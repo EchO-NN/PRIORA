@@ -104,12 +104,21 @@ def preview(m, p, points, view, base=None, continuous=False):
         if base is None
         else m.together(mode="eef", points=points, base=base, continuous=continuous)
     )["result"]
+    return preview_packet(m, p, packet, view, points=points, base=base)
+
+
+def preview_packet(m, p, packet, view, *, points=None, base=None):
+    """Project an EEF packet, including an optional, uncommitted proposal."""
     camera(p, view)
     img = cv2.imdecode(
         np.frombuffer(p["images"][view]["image_data"], np.uint8), cv2.IMREAD_COLOR
     )
     for side, color in [("left_arm", (235, 210, 45)), ("right_arm", (0, 140, 255))]:
-        if base is None and not any(side in row for row in points):
+        if (
+            points is not None
+            and base is None
+            and not any(side in row for row in points)
+        ):
             continue
         poses = np.asarray(packet[side]["values"])
         if m.h == 20:

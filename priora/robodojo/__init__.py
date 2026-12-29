@@ -1,1 +1,1 @@
-"""Independent Codex + pi05 RoboDojo rollout."""
+"""RoboDojo direct controller adapter and legacy WALL reproduction."""

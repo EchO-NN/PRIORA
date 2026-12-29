@@ -58,7 +58,7 @@ def main():
     p.add_argument('--eval-seed', type=int, default=0, help='Published layout group, NOT the reset layout ID')
     p.add_argument('--eval-manifest', type=Path)
     p.add_argument('--case-file', type=Path)
-    p.add_argument('--student-backend', choices=('pi05', 'wall_oss'), default='pi05')
+    p.add_argument('--student-backend', choices=('pi05', 'wall_oss', 'direct'), default='pi05')
     AppLauncher.add_app_launcher_args(p)
     args = p.parse_args(); args.headless = True; args.enable_cameras = True
     from ..evaluation import read_panel, verify_assets, case_identity
@@ -105,7 +105,7 @@ def main():
         from src.eval_client import eval_env
         from .rpc import serve
         from .session import RoboDojoSession
-        if args.student_backend == 'wall_oss':
+        if args.student_backend in ('wall_oss', 'direct'):
             if args.headless:
                 from isaaclab.sim import simulation_context
                 try:
@@ -114,13 +114,18 @@ def main():
                     pass  # Isaac Sim already skips viewport setup without this extension.
                 else:
                     guard_headless_viewport(simulation_context, get_active_viewport)
+        if args.student_backend == 'wall_oss':
             from ..wall_oss.session import WallSession as RoboDojoSession
             if os.environ.get('WALL_NATIVE_IK_ONLY') == '1':
                 from ..wall_oss.ik_only import install as install_native_ik
                 print(json.dumps(dict(event='native_ik_configuration', **install_native_ik())), flush=True)
         # JustRUA's opt-in spawn hook must precede robot creation/physics reset.
-        from ..grasp_feedback import install as install_grasp_feedback
-        grasp_setup = install_grasp_feedback()
+        if args.student_backend == 'direct':
+            from .session import DirectSession as RoboDojoSession
+            grasp_setup = {'status': 'disabled'}
+        else:
+            from ..grasp_feedback import install as install_grasp_feedback
+            grasp_setup = install_grasp_feedback()
         root = Path(ENV_CONFIG_PATH)
         evaluation = load_yaml(str(root/'arx_x5.yml'))
         evaluation.update(task_name=args.task, num_envs=1, device_id=0, eval_batch=False,
@@ -139,10 +144,14 @@ def main():
         from ..rgbd import configure_depth
         configure_depth(cfg)
         cfg.sim.seed = [0]  # Native startup; the controller later resets the selected layout_id.
-        # WALL controls the policy arms. Native support arms may only replay
-        # joint demonstrations and must retain their own planner requirement.
-        from ..wall_oss.planner_roles import configure_planner_roles
-        configure_planner_roles(cfg.robot.robots, args.student_backend)
+        if args.student_backend == 'direct':
+            # Target arms receive joint commands. Retain native support-arm settings.
+            for robot in cfg.robot.robots:
+                if robot.get('type') != 'support':
+                    robot['need_planner'] = False
+        else:
+            from ..wall_oss.planner_roles import configure_planner_roles
+            configure_planner_roles(cfg.robot.robots, args.student_backend)
         print(json.dumps(dict(event='robot_planner_roles', robots=[
             dict(name=robot.get('robot_name'), role=robot.get('type', 'policy'),
                  need_planner=bool(robot.get('need_planner')))

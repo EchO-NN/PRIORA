@@ -47,6 +47,8 @@ def register_native_evaluation(env):
 
 
 class RoboDojoSession:
+    direct = False
+
     def __init__(self, env, output, task, evaluation_identity=None):
         self.env, self.output = env, Path(output)
         self.output.mkdir(parents=True, exist_ok=True)
@@ -106,9 +108,13 @@ class RoboDojoSession:
             eef_quaternions_wxyz=poses[:, 3:], instruction=raw['instruction'],
             remaining_steps=max(0, self.metadata['max_episode_steps']-self.step_id))
         self.obs.update(depths)
-        self.obs['grasp_feedback_json'] = capture_grasp_feedback(self.env,
-            episode_id=self.episode_id, step_id=self.step_id,
-            control_dt=self.metadata['control_dt'])
+        if self.direct:
+            # Only the layout-bound instruction exposed in the public observation.
+            self.obs['detailed_instruction'] = (raw.get('extra_info') or {}).get('detailed_instruction') or ''
+        else:
+            self.obs['grasp_feedback_json'] = capture_grasp_feedback(self.env,
+                episode_id=self.episode_id, step_id=self.step_id,
+                control_dt=self.metadata['control_dt'])
         intrinsic_arrays, intrinsic_descriptions = capture_intrinsics(self.env, images)
         self.obs.update(intrinsic_arrays)
         self.metadata['camera_intrinsics'] = intrinsic_descriptions
@@ -117,7 +123,8 @@ class RoboDojoSession:
                 self.camera_calibration, poses[:, :3], poses[:, 3:])
             self.obs.update(geometry_arrays)
         if record:
-            self.teacher_history.capture(self.step_id, images['cam_high'], depths.get(depth_key('cam_high')))
+            if not self.direct:
+                self.teacher_history.capture(self.step_id, images['cam_high'], depths.get(depth_key('cam_high')))
             directory = self.episode_dir/'observations'
             directory.mkdir(exist_ok=True)
             np.savez_compressed(directory/f'{self.step_id:06d}.npz', **self.obs)
@@ -153,11 +160,13 @@ class RoboDojoSession:
         self.episode_id = uuid.uuid4().hex
         self.episode_dir = self.output/self.episode_id
         self.episode_dir.mkdir()
-        self.teacher_history = EpisodeImageArchive(self.episode_dir/'teacher_history_2hz',
-            self.episode_id, self.metadata['control_dt'])
+        if not self.direct:
+            self.teacher_history = EpisodeImageArchive(self.episode_dir/'teacher_history_2hz',
+                self.episode_id, self.metadata['control_dt'])
         self.poisoned = False
-        self.kinematics = DualKinematics(self.env)
-        write_json(self.output/'fk_validation.json', self.kinematics.check())
+        if not self.direct:
+            self.kinematics = DualKinematics(self.env)
+            write_json(self.output/'fk_validation.json', self.kinematics.check())
         self.camera_calibration = from_environment_config(self.env)
         self.metadata['camera_calibration'] = self.camera_calibration
         write_json(self.output/'camera_calibration.json', self.camera_calibration)
@@ -290,3 +299,25 @@ class RoboDojoSession:
             self._write_summary(data['reason'])
             return result
         raise ValueError('Unsupported no-rollback operation: '+op)
+
+
+class DirectSession(RoboDojoSession):
+    """RGB-only bridge for the shared controller. No policy or IK in the sim."""
+    direct = True
+
+    def __init__(self, *args, **kwargs):
+        require(not depth_cameras(), 'Direct control requires RGB-only cameras')
+        super().__init__(*args, **kwargs)
+        self.source = 'gpt_joint'
+        for key in ('grasp_feedback_version', 'teacher_history_version', 'teacher_history_hz',
+                    'teacher_history_scope', 'action_horizon'):
+            self.metadata.pop(key, None)
+        self.metadata.update(provides_measured_grasp_feedback=False, provides_recorded_rgbd=False,
+            provides_teacher_episode_history=False, supports_fk_preview=False,
+            supports_codex_decision_recording=False, supports_eef_waypoint_reachability=False,
+            max_packet_steps=STUDENT_MAX_STEPS)
+
+    def dispatch(self, op, args):
+        if op not in ('metadata', 'reset', 'teacher_observation', 'chunk_step'):
+            raise ValueError('Unavailable in direct control')
+        return super().dispatch(op, args)

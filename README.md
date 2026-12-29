@@ -12,9 +12,9 @@ PRIORA is a robot control harness for multimodal models. **A vision-language-act
 | --- | --- | --- | --- |
 | [RoboColiseum II](docs/robocoliseum.md) | GPT writes end-effector or joint waypoints and can coordinate the arms, fingers and mobile base. | `priora-rc` | None |
 | [BEHAVIOR-1K 2026](docs/behavior.md) | GPT drives the R1Pro mobile base and coordinates its trunk, two arms and grippers. | `priora-behavior` | None |
-| [RoboDojo](docs/reproduction.md) | WALL proposes dual-arm motion. GPT can accept, edit, replace or request a new proposal. | `priora run` | WALL-OSS 1.0 Lite |
+| [RoboDojo](docs/robodojo.md) | GPT controls two fixed X5 arms and their grippers. | `priora-dojo run` | Off by default. `--enable-wall` makes proposals available on request. |
 
-Each benchmark has its own simulator adapter. Choose the one for your benchmark. The [paper](https://arxiv.org/abs/2612.22936) reports the RoboDojo experiments with WALL. RoboColiseum II and BEHAVIOR-1K use direct GPT control.
+All three benchmarks use the same direct controller by default. Their adapters translate observations, motion and task rules. The [paper](https://arxiv.org/abs/2612.22936) reports earlier RoboDojo experiments with WALL. Use [the reproduction instructions](docs/reproduction.md) and explicit `--controller wall` for that setup.
 
 ## Benchmarks
 
@@ -22,7 +22,7 @@ Each benchmark has its own simulator adapter. Choose the one for your benchmark.
 
 [Results](https://echo-nn.github.io/PRIORA/#results) · [Episode replays](https://echo-nn.github.io/PRIORA/#gallery-dojo) · [Success heatmap](https://echo-nn.github.io/PRIORA/#heatmap)
 
-The five dimensions cover 42 tasks. **PRIORA-Full averages 85.28%** across them. On the 34 tasks shared by both configurations, Full averages **89.31%** and RGB averages **85.42%**. The replay timeline shows which proposals GPT accepted, edited or replaced.
+The following results describe the published WALL-based configurations. The five dimensions cover 42 tasks. **PRIORA-Full averages 85.28%** across them. On the 34 tasks shared by both configurations, Full averages **89.31%** and RGB averages **85.42%**. The replay timeline shows which proposals GPT accepted, edited or replaced.
 
 ### RoboColiseum II
 
@@ -74,7 +74,7 @@ The R1Pro adapter supports three onboard RGB views, 1 Hz head-camera history, op
 
 The model sees the current instruction, camera observations and robot state. It can query geometry or preview a candidate before committing a motion. The simulator returns a fresh observation after execution. Each episode has its own conversation and history.
 
-### Direct control on RoboColiseum II
+### Shared direct control
 
 GPT follows the official task stages when available. It can write waypoints directly, repeat a template, follow a smooth path or calculate a plan in isolated Python. End-effector waypoints support automatic timing. Optional Jev checkpoints can interrupt the plan based on a fresh RGB observation. On mobile robots it can move the base alone, keep it fixed while reaching, or move it together with the arms. On robots with dexterous hands it can inspect a rendered hand pose before sending finger commands.
 
@@ -88,7 +88,7 @@ The controller samples head-camera RGB history at 1 Hz. With calibrated views it
 
 *Figure 1 from the paper shows the RoboDojo configuration with WALL enabled.*
 
-Both RoboDojo variants use WALL. Full and RGB differ in their sources of spatial and grasp feedback.
+Both reported RoboDojo variants use WALL. Full and RGB differ in their sources of spatial and grasp feedback.
 
 | Controller | Branch | Spatial observations | Grasp and handoff monitoring |
 | --- | --- | --- | --- |
@@ -158,13 +158,13 @@ cd PRIORA
 export PRIORA_ROOT="$PWD"
 python3 -m venv .venv
 source .venv/bin/activate
-python -m pip install -e '.[robocoliseum,behavior]'
+python -m pip install -e '.[robocoliseum,behavior,robodojo]'
 priora-rc list
 priora-behavior --help
 priora cases
 ```
 
-For RoboDojo alone, `python -m pip install -e .` suffices for the controller. Each simulator has its own installation.
+For RoboDojo alone, install the controller with `python -m pip install -e '.[robodojo]'`. Each simulator has its own installation.
 
 ### RoboColiseum II without a VLA
 
@@ -187,7 +187,19 @@ priora-behavior prepare --source "$B1K_SOURCE" --assets "$B1K_ASSETS" --task tur
 priora-behavior run --root runs/radio --sim-python "$B1K_PYTHON" --limit 1
 ```
 
-### RoboDojo with WALL
+### RoboDojo with direct control
+
+Install [the simulator and assets](docs/robodojo.md). Set `ROBODOJO_ROOT` and `SIM_PYTHON` to the checkout and simulator interpreter. Then run one episode.
+
+```bash
+codex login
+priora-dojo run --robodojo "$ROBODOJO_ROOT" --sim-python "$SIM_PYTHON" \
+  --case insert_key__standard__g0__l17 --output runs/dojo-key
+```
+
+This is also the default for `priora run`. WALL is disabled. To make a running WALL service available as an optional tool, add `--enable-wall`. GPT can still write motions without querying it. [Inputs, geometry and optional proposals](docs/robodojo.md)
+
+### Reproduce the original RoboDojo controller with WALL
 
 Follow the [installation guide](docs/reproduction.md) for the pinned RoboDojo revision (`a2bf7a7`), simulator assets, Isaac Sim 5.1, Isaac Lab 2.3, cuRobo and Wall-X. Install PRIORA in the Wall-X environment and download the [WALL checkpoint and processor](https://huggingface.co/x-square-robot/wall-oss-1.0-lite-robodojo) under `weights/wall/` as described in the guide.
 
@@ -216,7 +228,7 @@ The default agent uses `gpt-6.3-astra` with `xhigh` reasoning through Codex CLI.
 
 ```bash
 codex login
-priora run --robodojo "$ROBODOJO_ROOT" --sim-python "$SIM_PYTHON" \
+priora run --controller wall --robodojo "$ROBODOJO_ROOT" --sim-python "$SIM_PYTHON" \
   --case "$CASE" --output "runs/$CASE" --policy-port 19660 --sim-port 19113
 ```
 

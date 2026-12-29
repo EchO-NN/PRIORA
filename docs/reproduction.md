@@ -1,4 +1,6 @@
-# Reproduce a RoboDojo episode
+# Reproduce the original RoboDojo controller with WALL
+
+The default [direct controller](robodojo.md) needs only the simulator portion of this setup. To reproduce the original proposal and review loop, select `--controller wall` as shown below.
 
 Use Linux with an NVIDIA GPU. The controller, simulator and policy can use separate Python environments. The commands below assume a source checkout. Run them from its root unless a different checkout is named.
 
@@ -45,7 +47,7 @@ export SIM_PYTHON=/path/to/robodojo-environment/bin/python
 CASE=build_tower__standard__g0__l3
 priora cases
 priora check --robodojo "$ROBODOJO_ROOT" --case "$CASE"
-priora run --robodojo "$ROBODOJO_ROOT" --sim-python "$SIM_PYTHON" \
+priora run --controller wall --robodojo "$ROBODOJO_ROOT" --sim-python "$SIM_PYTHON" \
   --case "$CASE" --output "runs/$CASE" --policy-port 19660 --sim-port 19113
 ```
 

@@ -1,4 +1,4 @@
-"""Run an isolated WALL and GPT episode on a frozen RoboDojo layout."""
+"""Run an isolated direct or WALL-assisted episode on a frozen RoboDojo layout."""
 import argparse
 from contextlib import ExitStack
 import json
@@ -38,13 +38,18 @@ def launch_sim(args, panel, case, run, stack):
     for key in list(env):
         if 'API_KEY' in key or key.startswith(('CODEX_', 'ROLLOUT_', 'WALL_')):
             del env[key]
+    direct = args.controller == 'direct'
     env.update(PYTHONPATH=os.pathsep.join(map(str, [PACKAGE.parent,native,native/'XPolicyLab',native/'third_party/curobo'])),
-               WALL_NATIVE_IK_ONLY='1', WALL_SHARED_CUROBO='1', WALL_MOTION_SMOOTHING='1',
-               WALL_IK_CUDA_GRAPH='0' if case['task'] in ('imitate_sorting_sequence','make_kong') else '1',
-               ROLLOUT_MAIN_CAMERA_INPUT='rgbd_all', ROLLOUT_RPC_IDLE_TIMEOUT_SECONDS='86400',
-               ROLLOUT_PI05_GRIPPER_MODE='hold_closed', PYTHONUNBUFFERED='1')
+               ROLLOUT_RPC_IDLE_TIMEOUT_SECONDS='86400', PYTHONUNBUFFERED='1')
+    if direct:
+        env = {k:v for k,v in env.items() if not k.startswith(('RUA_', 'PRIORA_'))}
+        env['ROLLOUT_MAIN_CAMERA_INPUT'] = 'rgb'
+    else:
+        env.update(WALL_NATIVE_IK_ONLY='1', WALL_SHARED_CUROBO='1', WALL_MOTION_SMOOTHING='1',
+                   WALL_IK_CUDA_GRAPH='0' if case['task'] in ('imitate_sorting_sequence','make_kong') else '1',
+                   ROLLOUT_MAIN_CAMERA_INPUT='rgbd_all', ROLLOUT_PI05_GRIPPER_MODE='hold_closed')
     command = [python, '-m', 'priora.robodojo.robodojo_server.server',
-               '--kit_args=--/app/hangDetector/enabled=false','--student-backend','wall_oss',
+               '--kit_args=--/app/hangDetector/enabled=false','--student-backend','direct' if direct else 'wall_oss',
                '--task',case['runtime_task'],'--eval-seed',str(case['eval_seed']),
                '--eval-manifest',str(args.panel.resolve()),'--case-file',str(fixture),
                '--output',str(run/'sim'),'--port',str(args.sim_port)]
@@ -131,22 +136,27 @@ def run_episode(args, panel, case):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     subs = parser.add_subparsers(dest='command', required=True)
     for name in ('cases','check','run'):
-        p = subs.add_parser(name)
+        p = subs.add_parser(name, allow_abbrev=False)
         p.add_argument('--panel', type=Path, default=PANEL)
         if name in ('check','run'):
             p.add_argument('--case', required=True)
             p.add_argument('--robodojo', required=True, type=Path)
         if name == 'run':
-            p.add_argument('--card', type=Path, help='Local pinned official card, otherwise fetch from RoboDojo')
+            p.add_argument('--controller', choices=['direct', 'wall'], default='direct',
+                           help='Direct GPT control (default) or the original WALL-first controller')
+            p.add_argument('--enable-wall', action='store_true',
+                           help='Expose optional WALL proposals in direct control')
+            p.add_argument('--fast', action='store_true', help='Request priority service for direct control')
+            p.add_argument('--card', type=Path, help='Legacy controller only. Use this local pinned card instead of fetching it')
             p.add_argument('--sim-python', help='Isaac Sim 5.1 interpreter (default: current Python)')
             p.add_argument('--output', required=True, type=Path, help='Fresh episode directory')
             p.add_argument('--codex', default='codex')
             p.add_argument('--sim-port', type=int, default=19113)
             p.add_argument('--policy-port', type=int, default=19660)
-            p.add_argument('--whole-task-first', action='store_true', help='Enforce one full-task proposal even for multi-object tasks')
+            p.add_argument('--whole-task-first', action='store_true', help='Legacy controller only. Enforce one full-task proposal')
     args = parser.parse_args()
     panel = read_panel(args.panel)
     if args.command == 'cases':
@@ -156,5 +166,12 @@ def main():
     if args.command == 'check':
         verify_assets(panel, args.robodojo, [case])
         print(json.dumps(case_identity(panel, case), indent=2))
+    elif args.controller == 'direct':
+        if args.card or args.whole_task_first or args.codex != 'codex':
+            parser.error('Direct control uses native instructions and the codex executable on PATH. Card, custom Codex path and proposal options require WALL.')
+        from .robodojo.direct import run_episode as run_direct
+        run_direct(args, panel, case, launch_sim)
     else:
+        if args.fast or args.enable_wall:
+            parser.error('--fast and --enable-wall apply to direct control')
         run_episode(args, panel, case)

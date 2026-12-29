@@ -91,7 +91,7 @@ class Motion:
     drive_hint = "Each motion dispatch counts toward stage efficiency."
     depth_links = None
 
-    def __init__(self, route, p, hand_targets=None):
+    def __init__(self, route, p, hand_targets=None, *, chains=None):
         self.route = route
         self.profile = key = p["robot_type"], p["ee_type"]
         if key not in self.profiles:
@@ -138,7 +138,11 @@ class Motion:
                 raise ValueError("Robot does not match the configured URDF")
             for side in ("left", "right"):
                 name = side + "_arm"
-                chain = arm_chain(route["robot"], side)
+                chain = (
+                    chains[name]
+                    if chains is not None
+                    else arm_chain(route["robot"], side)
+                )
                 self.chains[name] = chain
                 self.pose[name] = chain.pose(self.q[name])
         elif all(frame.get(k + "_arm") for k in ["left", "right"]):

@@ -1,4 +1,4 @@
-"""Local URDF kinematics for the two six-axis, joint-only Isaac transports."""
+"""Local URDF kinematics for six-axis, joint-only Isaac transports."""
 
 import json
 import xml.etree.ElementTree as ET
@@ -27,8 +27,15 @@ class ArmChain:
         root = REF / "geometry"
         cfg = json.loads((root / f"{robot}.json").read_text())
         urdf = ET.parse(root / robot / f"{robot}.urdf")
+        self.load_chain(
+            urdf,
+            CENTERS[robot].format(side[0]),
+            cfg["arm_joints"][slot * 6 : (slot + 1) * 6],
+        )
+
+    def load_chain(self, urdf, tip, expected_names):
         parents = {j.find("child").get("link"): j for j in urdf.findall("joint")}
-        self.tip = link = CENTERS[robot].format(side[0])
+        self.tip = link = tip
         joints = []
         while link != "base_link":
             joint = parents[link]
@@ -55,7 +62,7 @@ class ArmChain:
             fixed = np.eye(4)
             axes.append(np.fromstring(j.find("axis").get("xyz"), sep=" "))
             limits.append([float(j.find("limit").get(k)) for k in ("lower", "upper")])
-        if names != cfg["arm_joints"][slot * 6 : (slot + 1) * 6] or len(names) != 6:
+        if names != expected_names or len(names) != 6:
             raise ValueError("URDF does not match the arm observation order")
         self.origins = np.array(origins)
         self.axes = np.array(axes)

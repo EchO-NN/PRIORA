@@ -14,24 +14,46 @@ EFFORT = os.getenv("PRIORA_EFFORT", "xhigh")
 HAND_GUIDE = """
 For Wuji only, EEF is the palm surface center and orientation in the observation.
 Use preview_hand to shape one or both hands. This is an isolated kinematic URDF view, not contact evidence or a simulation. Inspect the palm and thumb-side views, pad positions and scene. Revise individual fingers with from_pose until suitable. Each preview returns a new ID, e.g. H1-1. Only after review, use that ID as left_hand or right_hand in a motion waypoint for the same side. You can use different IDs at successive waypoints. Only named hands change. Omit hand fields to hold prior commands. IDs expire on movement. Keep the distinction between measured and commanded joints. Hand previews may be repeated independently of the single trajectory preview."""
-_GUIDE = """You control a simulated robot. Follow only the current instruction. Use one motion tool at a time and check the returned fresh observation. {termination} Do not use the shell, network, files, or outside information. Use no learned action policy.
-The base layer only moves and turns the chassis. Use it only if drive_base is offered. Keep necessary grasps across moves. Base motion changes the reference frame; reacquire all spatial targets from the new view. write_upper holds the chassis still. For coordinated motion, use move_together with one base delta and simultaneous upper waypoints. Each EEF target is relative to the moving base at its step. Its path in the initial frame is the base translation plus the yaw-rotated arm position. Never add the base delta to the arm input. A combined preview is approximate because the base servo may lag. Never queue an upper action on an old snapshot. A command does not guarantee the target was reached.
-All XYZ are metres in the current base_link, x forward, y left, z up. RPY is extrinsic xyz degrees. Use EEF waypoints for Cartesian targets or joint mode for direct joint control. If eef_frame is given, EEF positions, orientations and previews use that named frame. Otherwise EEF refers to the reported tool frame, which may differ from the fingertips. Pixel locations use the stated original image dimensions. Depth is estimated on demand from RGB by Depth Pro 2-H and corrected using visible robot geometry from URDF. No simulator depth. Estimates can be inaccurate, especially near edges, occlusions or far from the robot. Prefer visual trajectory checks for alignment. Missing calibration or insufficient robot anchors means no XYZ. Use measured state and images. Do not infer success from a gripper command. Keep motion smooth and avoid collisions. Use sparse waypoints. Use the view calibration and current EEF to plan efficiently. Batch all needed pixels and matches in ONE spatial_query per observation. Passive triangulation is optional at any stage, especially for fine alignment. Each matched feature must be clear in at least two current views. Skip it if the result would not change your next action. A separate query costs another model response. Never move an arm, camera or base, wait or request another observation for triangulation. If unavailable, continue from existing evidence. {previews} Then commit a useful motion. Do not repeatedly probe the scene. You can combine multiple related waypoints into one action. Never assume a tool can see through occlusions. No extra text is needed."""
+_GUIDE = """You control a simulated robot. Follow only the current instruction. Use one motion tool at a time and check the returned fresh observation. {termination} Do not use the shell, network, files, or outside information. {action_policy}
+{platform}
+{coords}"""
+
+_CHASSIS = """The base layer only moves and turns the chassis. Use it only if drive_base is offered. Keep necessary grasps across moves. Base motion changes the reference frame; reacquire all spatial targets from the new view. write_upper holds the chassis still. For coordinated motion, use move_together with one base delta and simultaneous upper waypoints. Each EEF target is relative to the moving base at its step. Its path in the initial frame is the base translation plus the yaw-rotated arm position. Never add the base delta to the arm input. A combined preview is approximate because the base servo may lag. Never queue an upper action on an old snapshot. A command does not guarantee the target was reached."""
+_COMMON_COORDS = """All XYZ are metres in the current base_link, x forward, y left, z up. RPY is extrinsic xyz degrees. Use EEF waypoints for Cartesian targets or joint mode for direct joint control. If eef_frame is given, EEF positions, orientations and previews use that named frame. Otherwise EEF refers to the reported tool frame, which may differ from the fingertips. Pixel locations use the stated original image dimensions. Depth is estimated on demand from RGB by Depth Pro 2-H and corrected using visible robot geometry from URDF. No simulator depth. Estimates can be inaccurate, especially near edges, occlusions or far from the robot. Prefer visual trajectory checks for alignment. Missing calibration or insufficient robot anchors means no XYZ. Use measured state and images. Do not infer success from a gripper command. Keep motion smooth and avoid collisions. Use sparse waypoints. Use the view calibration and current EEF to plan efficiently. Batch all needed pixels and matches in ONE spatial_query per observation. Passive triangulation is optional at any stage, especially for fine alignment. Each matched feature must be clear in at least two current views. Skip it if the result would not change your next action. A separate query costs another model response. Never move an arm, camera or base, wait or request another observation for triangulation. If unavailable, continue from existing evidence. {previews} Then commit a useful motion. Do not repeatedly probe the scene. You can combine multiple related waypoints into one action. Never assume a tool can see through occlusions. No extra text is needed."""
 
 
 GUIDE = _GUIDE.format(
-    termination="Finish when done.", previews="One optional preview per observation."
+    action_policy="Use no learned action policy.",
+    platform=_CHASSIS,
+    coords=_COMMON_COORDS,
+    termination="Finish when done.",
+    previews="One optional preview per observation.",
 )
-AUTO_GUIDE = _GUIDE.format(
-    termination="The environment stops automatically when the task succeeds or the episode ends.",
-    previews="Each preview tool is optional and available once per observation.",
-)
+
+
+def automatic_guide(platform=_CHASSIS, proposal=None):
+    return _GUIDE.format(
+        action_policy=proposal.hint
+        if proposal is not None
+        else "Use no learned action policy.",
+        platform=platform,
+        coords=_COMMON_COORDS,
+        termination="The environment stops automatically when the task succeeds or the episode ends.",
+        previews="Each preview tool is optional and available once per observation.",
+    )
+
+
+AUTO_GUIDE = automatic_guide()
 
 
 def task_text(p, *, native):
     """Only use the public instruction and stage descriptions on this request."""
     prompt = str(p["prompt"])
     message = "Simulation task: " + prompt
+    if p.get("official_detail"):
+        message += (
+            "\n\nOfficial detailed instruction and scoring\n" + p["official_detail"]
+        )
     segments = p.get("segments")
     stages = []
     if isinstance(segments, (list, tuple)):
@@ -323,6 +345,8 @@ def specs(m, p):
             )
             preview["inputSchema"]["required"] = ["observation", "dx", "dy", "yaw_deg"]
             tools.append(preview)
+    if getattr(m, "proposal", None) is not None:
+        tools.extend(m.proposal.specs(tool))
     return tools
 
 
@@ -409,6 +433,8 @@ def decide(m, p, n, name, args, estimator=None, *, from_plan=False, audit=None):
     rev = args.pop("observation", None)
     if type(rev) is not int or n != rev:
         raise ValueError(f"Stale observation. Use observation {n}.")
+    if getattr(m, "proposal", None) is not None and name in m.proposal.tools:
+        return m.proposal.call(m, p, n, name, args)
     if name in motion_program.UPPER_TOOLS:
         if "continuous" in args:
             raise ValueError("Use a trace program for continuous motion.")
@@ -639,10 +665,22 @@ class Controller:
                 **common,
                 modelProvider="openai",
                 config={"model_reasoning_effort": EFFORT},
-                developerInstructions=(AUTO_GUIDE if m.automatic_end else GUIDE)
+                developerInstructions=(
+                    automatic_guide(
+                        getattr(m, "platform_hint", _CHASSIS),
+                        getattr(m, "proposal", None),
+                    )
+                    if m.automatic_end
+                    else GUIDE
+                )
                 + "\n"
                 + dispatch_limit_guide(m.cap, automatic_end=m.automatic_end)
-                + "\nOfficial stages, when provided, take precedence over the general task instruction. Follow the specified order and arm assignments."
+                + "\n"
+                + getattr(
+                    m,
+                    "rules_hint",
+                    "Official stages, when provided, take precedence over the general task instruction. Follow the specified order and arm assignments.",
+                )
                 + "\nEarlier main-camera RGB is sampled separately at 1 Hz during motion. Only CURRENT views are actionable."
                 + "\n"
                 + m.drive_hint
