@@ -117,7 +117,12 @@ def preview(m, p, points, view, base=None, continuous=False):
 
             poses = convert(side, poses, to_palm=True)
         if base is not None:
-            poses = compose_poses(poses, base)
+            progress = (
+                m.base_progress(base, len(poses))
+                if hasattr(m, "base_progress")
+                else None
+            )
+            poses = compose_poses(poses, base, progress)
         xyz = np.vstack([m.pose[side][:3], poses[:, :3]])
         uv = project(p, view, xyz)
         for a, b in itertools.pairwise(uv):

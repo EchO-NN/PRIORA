@@ -1,6 +1,6 @@
 # How PRIORA controls a robot
 
-The model can write motion directly. A learned action policy can supply proposals when the benchmark and robot have a compatible checkpoint. The two controllers share the Codex app-server transport and use separate observation formats, motion tools and simulators.
+The model can write motion directly. A learned action policy can supply proposals when the benchmark and robot have a compatible checkpoint. The benchmark adapters share the Codex app-server transport. BEHAVIOR-1K and RoboColiseum II also share the direct controller, motion programs and geometry tools.
 
 | | [RoboColiseum II](robocoliseum.md) | [RoboDojo Full](reproduction.md) |
 | --- | --- | --- |
@@ -8,6 +8,10 @@ The model can write motion directly. A learned action policy can supply proposal
 | Camera history | 1 Hz head RGB sampled independently of dispatches | 2 Hz incremental main RGB |
 | Geometry | Calibrated RGB projections, optional triangulation and estimated depth | Simulator RGB-D and dense spatial queries |
 | Control | Arms, grippers or hands, optional mobile base | Two arms and grippers |
+
+## BEHAVIOR-1K 2026
+
+The [R1Pro adapter](behavior.md) maps three RGB cameras and proprioception to the direct controller. It combines smooth base velocities with trunk, arm and gripper targets in the evaluator's 23-channel action format. A read-only chassis preview and the joint-motion preview use the same base trajectory. The evaluator returns a native success flag and Q score when the episode ends.
 
 ## How the RoboDojo controller assigns actions
 

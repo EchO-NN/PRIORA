@@ -86,12 +86,17 @@ def continuous_xyz(start, rows, points, hand_start, hand_rows):
 
 
 class Motion:
+    profiles = PROFILES
+    automatic_end = False
+    drive_hint = "Each motion dispatch counts toward stage efficiency."
+    depth_links = None
+
     def __init__(self, route, p, hand_targets=None):
         self.route = route
         self.profile = key = p["robot_type"], p["ee_type"]
-        if key not in PROFILES:
+        if key not in self.profiles:
             raise ValueError("Unknown simulator embodiment " + str(key))
-        self.d, self.h, self.open = PROFILES[key]
+        self.d, self.h, self.open = self.profiles[key]
         self.chains = {}
         self.native = route["backend"] != "isaac"
         self.contract = p.get("action_contract") or {}
@@ -322,7 +327,7 @@ class Motion:
         return pkt
 
 
-def compose_poses(poses, base):
+def compose_poses(poses, base, progress=None):
     """Express mobile-frame EEF commands in the chunk-start frame for preview only.
 
     Use a smooth nominal path to the servo endpoint. Physics controls the actual
@@ -332,7 +337,10 @@ def compose_poses(poses, base):
     if local.ndim != 2 or local.shape[1] != 7 or not len(local):
         raise ValueError("Expected Nx7 pose rows")
     target = vec([base["dx"], base["dy"], base["yaw_deg"]], 3)
-    motion = np.asarray(interpolate(np.zeros(3), target, len(local)))
+    if progress is None:
+        motion = np.asarray(interpolate(np.zeros(3), target, len(local)))
+    else:
+        motion = np.asarray(progress).reshape(len(local), 1) * target
     R = Rotation.from_euler("z", motion[:, 2:3], degrees=True)
     xyz = R.apply(local[:, :3])
     xyz[:, :2] += motion[:, :2]

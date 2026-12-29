@@ -132,7 +132,7 @@ def link_poses(robot, s):
     return {k: (T, *meshes[k]) for k, T in transforms.items() if k in meshes}
 
 
-def render(robot, s, K, T, d, shape):
+def render(robot, s, K, T, d, shape, *, links=None):
     z = np.full(shape, np.inf, dtype=np.float32)
     base_to_optical = np.linalg.inv(T)
     h, w = shape
@@ -143,7 +143,7 @@ def render(robot, s, K, T, d, shape):
     extent = (
         np.maximum(abs(rays).max(axis=0), [w / (2 * K[0, 0]), h / (2 * K[1, 1])]) * 1.08
     )
-    for link, (t, v, f) in link_poses(robot, s).items():
+    for link, (t, v, f) in (links or link_poses)(robot, s).items():
         # Don't use the decorative dummy arm of single-arm embodiments.
         if robot in ("arx", "agilex") and ("_l_" in link or "_fl_" in link):
             continue

@@ -11,9 +11,10 @@ PRIORA is a robot control harness for multimodal models. **A vision-language-act
 | Start here | Who proposes the motion? | Entry point | VLA requirement |
 | --- | --- | --- | --- |
 | [RoboColiseum II](docs/robocoliseum.md) | GPT writes end-effector or joint waypoints and can coordinate the arms, fingers and mobile base. | `priora-rc` | None |
+| [BEHAVIOR-1K 2026](docs/behavior.md) | GPT drives the R1Pro mobile base and coordinates its trunk, two arms and grippers. | `priora-behavior` | None |
 | [RoboDojo](docs/reproduction.md) | WALL proposes dual-arm motion. GPT can accept, edit, replace or request a new proposal. | `priora run` | WALL-OSS 1.0 Lite |
 
-The two entry points run separate simulator adapters. Choose the one for your benchmark. The [paper](https://arxiv.org/abs/2612.22936) reports the RoboDojo experiments with WALL. The RoboColiseum II development runs use direct GPT control.
+Each benchmark has its own simulator adapter. Choose the one for your benchmark. The [paper](https://arxiv.org/abs/2612.22936) reports the RoboDojo experiments with WALL. RoboColiseum II and BEHAVIOR-1K use direct GPT control.
 
 ## Benchmarks
 
@@ -62,6 +63,12 @@ The table shows our local result and selected public scores from December 23, 20
 | PoliSys | 12.89 | 0.00 | 0.00 | 51.51 | 0.05 |
 
 † We include human-reviewed, agent-assisted skill improvement during development under RSI. HexaShell documents its [practice rounds](https://github.com/HexaFuture/HexaShell/blob/main/skills/README.md) and [skill revision process](https://github.com/HexaFuture/HexaShell/blob/main/docs/adding_benchmarks_and_robots.md#83-learning-in-rounds). Unmarked entries have no confirmed RSI label. A dash indicates an unpublished score.
+
+### BEHAVIOR-1K 2026
+
+[Setup and evaluation](docs/behavior.md) · [R1Pro control](priora/behavior/r1.py) · [Base preview](priora/behavior/base_preview.py) · [Dashboard and replays](docs/behavior.md#run-and-watch)
+
+The R1Pro adapter supports three onboard RGB views, 1 Hz head-camera history, optional estimated depth and synchronized base and arm motion. The local 500-episode configuration covers five public instances per task. The full public evaluation covers ten. The dashboard shows native success and Q separately.
 
 ## How the agent acts
 
@@ -151,8 +158,9 @@ cd PRIORA
 export PRIORA_ROOT="$PWD"
 python3 -m venv .venv
 source .venv/bin/activate
-python -m pip install -e '.[robocoliseum]'
+python -m pip install -e '.[robocoliseum,behavior]'
 priora-rc list
+priora-behavior --help
 priora cases
 ```
 
@@ -169,6 +177,15 @@ priora-rc "$TASK" --policy gpt --instance 0 --capture
 ```
 
 Inspect `summary.json` for execution status and `receipt.json` for the native evaluation. A committed result can be a failure. [Run files and local review](docs/robocoliseum.md#inspect-a-run)
+
+### BEHAVIOR-1K without a VLA
+
+Follow the [OmniGibson setup](docs/behavior.md#prepare-one-episode) to set the source, assets and simulator interpreter paths. Preparation runs offline. The second command starts the evaluator and uses the signed-in Codex account.
+
+```bash
+priora-behavior prepare --source "$B1K_SOURCE" --assets "$B1K_ASSETS" --task turning_on_radio --count 1 --root runs/radio
+priora-behavior run --root runs/radio --sim-python "$B1K_PYTHON" --limit 1
+```
 
 ### RoboDojo with WALL
 

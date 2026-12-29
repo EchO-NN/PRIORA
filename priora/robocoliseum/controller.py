@@ -14,9 +14,18 @@ EFFORT = os.getenv("PRIORA_EFFORT", "xhigh")
 HAND_GUIDE = """
 For Wuji only, EEF is the palm surface center and orientation in the observation.
 Use preview_hand to shape one or both hands. This is an isolated kinematic URDF view, not contact evidence or a simulation. Inspect the palm and thumb-side views, pad positions and scene. Revise individual fingers with from_pose until suitable. Each preview returns a new ID, e.g. H1-1. Only after review, use that ID as left_hand or right_hand in a motion waypoint for the same side. You can use different IDs at successive waypoints. Only named hands change. Omit hand fields to hold prior commands. IDs expire on movement. Keep the distinction between measured and commanded joints. Hand previews may be repeated independently of the single trajectory preview."""
-GUIDE = """You control a simulated robot. Follow only the current instruction. Use one motion tool at a time and check the returned fresh observation. Finish when done. Do not use the shell, network, files, or outside information. Use no learned action policy.
+_GUIDE = """You control a simulated robot. Follow only the current instruction. Use one motion tool at a time and check the returned fresh observation. {termination} Do not use the shell, network, files, or outside information. Use no learned action policy.
 The base layer only moves and turns the chassis. Use it only if drive_base is offered. Keep necessary grasps across moves. Base motion changes the reference frame; reacquire all spatial targets from the new view. write_upper holds the chassis still. For coordinated motion, use move_together with one base delta and simultaneous upper waypoints. Each EEF target is relative to the moving base at its step. Its path in the initial frame is the base translation plus the yaw-rotated arm position. Never add the base delta to the arm input. A combined preview is approximate because the base servo may lag. Never queue an upper action on an old snapshot. A command does not guarantee the target was reached.
-All XYZ are metres in the current base_link, x forward, y left, z up. RPY is extrinsic xyz degrees. Use EEF waypoints for Cartesian targets or joint mode for direct joint control. If eef_frame is given, EEF positions, orientations and previews use that named frame. Otherwise EEF refers to the reported tool frame, which may differ from the fingertips. Pixel locations use the stated original image dimensions. Depth is estimated on demand from RGB by Depth Pro 2-H and corrected using visible robot geometry from URDF. No simulator depth. Estimates can be inaccurate, especially near edges, occlusions or far from the robot. Prefer visual trajectory checks for alignment. Missing calibration or insufficient robot anchors means no XYZ. Use measured state and images. Do not infer success from a gripper command. Keep motion smooth and avoid collisions. Use sparse waypoints. Use the view calibration and current EEF to plan efficiently. Batch all needed pixels and matches in ONE spatial_query per observation. Passive triangulation is optional at any stage, especially for fine alignment. Each matched feature must be clear in at least two current views. Skip it if the result would not change your next action. A separate query costs another model response. Never move an arm, camera or base, wait or request another observation for triangulation. If unavailable, continue from existing evidence. One optional preview per observation. Then commit a useful motion. Do not repeatedly probe the scene. You can combine multiple related waypoints into one action. Never assume a tool can see through occlusions. No extra text is needed."""
+All XYZ are metres in the current base_link, x forward, y left, z up. RPY is extrinsic xyz degrees. Use EEF waypoints for Cartesian targets or joint mode for direct joint control. If eef_frame is given, EEF positions, orientations and previews use that named frame. Otherwise EEF refers to the reported tool frame, which may differ from the fingertips. Pixel locations use the stated original image dimensions. Depth is estimated on demand from RGB by Depth Pro 2-H and corrected using visible robot geometry from URDF. No simulator depth. Estimates can be inaccurate, especially near edges, occlusions or far from the robot. Prefer visual trajectory checks for alignment. Missing calibration or insufficient robot anchors means no XYZ. Use measured state and images. Do not infer success from a gripper command. Keep motion smooth and avoid collisions. Use sparse waypoints. Use the view calibration and current EEF to plan efficiently. Batch all needed pixels and matches in ONE spatial_query per observation. Passive triangulation is optional at any stage, especially for fine alignment. Each matched feature must be clear in at least two current views. Skip it if the result would not change your next action. A separate query costs another model response. Never move an arm, camera or base, wait or request another observation for triangulation. If unavailable, continue from existing evidence. {previews} Then commit a useful motion. Do not repeatedly probe the scene. You can combine multiple related waypoints into one action. Never assume a tool can see through occlusions. No extra text is needed."""
+
+
+GUIDE = _GUIDE.format(
+    termination="Finish when done.", previews="One optional preview per observation."
+)
+AUTO_GUIDE = _GUIDE.format(
+    termination="The environment stops automatically when the task succeeds or the episode ends.",
+    previews="Each preview tool is optional and available once per observation.",
+)
 
 
 def task_text(p, *, native):
@@ -68,12 +77,17 @@ def obj(props, required=None):
     }
 
 
-def dispatch_limit_guide(cap):
+def dispatch_limit_guide(cap, *, automatic_end=False):
     return (
         f"max_steps={cap} limits only ONE motion dispatch. Sum the steps of all "
         "waypoints in that dispatch. Each new dispatch starts with the same limit. "
         "This is not the episode's total or remaining step budget. Never subtract "
-        "earlier motion from max_steps or call finish because cumulative steps reach it."
+        "earlier motion from max_steps"
+        + (
+            "."
+            if automatic_end
+            else " or call finish because cumulative steps reach it."
+        )
     )
 
 
@@ -84,7 +98,9 @@ def specs(m, p):
 
     def tool(name, desc, **params):
         if name in ("write_upper", "move_together", "drive_base"):
-            desc += f" At most {m.cap} steps per dispatch, independent of prior dispatches."
+            desc += (
+                f" At most {m.cap} steps per dispatch, independent of prior dispatches."
+            )
         elif name == "finish":
             desc += " Do not finish just because cumulative motion reaches max_steps."
         return {
@@ -290,6 +306,23 @@ def specs(m, p):
                 "python", path_python.HELP, code={"type": "string", "maxLength": 12000}
             )
         )
+    if m.automatic_end:
+        tools = [spec for spec in tools if spec["name"] != "finish"]
+        calibrated = vision.supported(p, vision.camera)
+        if m.mobile and calibrated:
+            preview = tool(
+                "preview_base",
+                "Optional, no motion. Project a drive_base or move_together base target "
+                "onto current RGB (view defaults to head) with a top view. "
+                "dx forward m, dy left m, yaw_deg CCW. Cyan chassis, yellow goal and "
+                "heading. Assumes flat ground. Sweep excludes arms, no collision test.",
+                dx=num,
+                dy=num,
+                yaw_deg=num,
+                view={"type": "string", "enum": calibrated},
+            )
+            preview["inputSchema"]["required"] = ["observation", "dx", "dy", "yaw_deg"]
+            tools.append(preview)
     return tools
 
 
@@ -301,7 +334,9 @@ def hand_image(hands, label):
 
 def observation(m, p, n, remaining):
     state = m.state()
-    state["max_steps_scope"] = "One motion dispatch only. This is not the episode limit."
+    state["max_steps_scope"] = (
+        "One motion dispatch only. This is not the episode limit."
+    )
     for key in ("jev_interrupt", "jev_result"):
         if key in p:
             state[key] = p[key]
@@ -411,6 +446,8 @@ def decide(m, p, n, name, args, estimator=None, *, from_plan=False, audit=None):
                 image,
             ]
         args["points"] = m.drafts.resolve(args["points"])
+    if name == "preview_base" and m.automatic_end and m.mobile:
+        return None, m.preview_base(p, **args)
     if name == "drive_base":
         return m.drive(**args), None
     if name == "move_together":
@@ -418,6 +455,8 @@ def decide(m, p, n, name, args, estimator=None, *, from_plan=False, audit=None):
     if name == "write_upper":
         return m.upper(**args), None
     if name == "finish":
+        if m.automatic_end:
+            raise ValueError("This evaluator ends the episode automatically")
         # Session owns Isaac's deferred termination and last commanded targets.
         return m.hold(FINISH_HOLD_STEPS if m.native else 1), None
     if name == "spatial_query":
@@ -560,7 +599,7 @@ class Controller:
     def __init__(self, folder, m, log):
         self.folder, self.log = folder, log
         self.pending = None
-        self.estimator = Estimator(folder)
+        self.estimator = Estimator(folder, links=getattr(m, "depth_links", None))
         self.t = transport(folder)
         try:
             self.t.request(
@@ -586,6 +625,8 @@ class Controller:
             "permissions": "rollout_agent",
             "runtimeWorkspaceRoots": [agent],
         }
+        if m.automatic_end and os.getenv("PRIORA_RC_FAST") == "1":
+            common["serviceTier"] = "priority"
         tools = specs(m, p)
         self.has_checks = any(
             "jev_checks" in t["inputSchema"]["properties"] for t in tools
@@ -598,12 +639,14 @@ class Controller:
                 **common,
                 modelProvider="openai",
                 config={"model_reasoning_effort": EFFORT},
-                developerInstructions=GUIDE
+                developerInstructions=(AUTO_GUIDE if m.automatic_end else GUIDE)
                 + "\n"
-                + dispatch_limit_guide(m.cap)
+                + dispatch_limit_guide(m.cap, automatic_end=m.automatic_end)
                 + "\nOfficial stages, when provided, take precedence over the general task instruction. Follow the specified order and arm assignments."
                 + "\nEarlier main-camera RGB is sampled separately at 1 Hz during motion. Only CURRENT views are actionable."
-                + "\nEach motion dispatch counts toward stage efficiency. Group waypoints when the path and outcome are predictable. Split when contact, clearance, alignment or a stage transition needs confirmation. Keep the required stage order even within a single motion."
+                + "\n"
+                + m.drive_hint
+                + " Group waypoints when the path and outcome are predictable. Split when contact, clearance, alignment or a stage transition needs confirmation. Keep the required stage order even within a single motion."
                 + ("\n" + motion_program.GUIDE if "python" in self.allowed else "")
                 + ("\n" + jev.GUIDE if self.has_checks else "")
                 + (
@@ -617,7 +660,12 @@ class Controller:
                     if self.has_checks
                     else ""
                 )
-                + "\nNever dispatch for a history sample or to poll for success. Call finish once when done."
+                + "\nNever dispatch for a history sample or to poll for success. "
+                + (
+                    "If given another observation, inspect the unmet goal and continue with purposeful actions. Do not wait out the step budget."
+                    if m.automatic_end
+                    else "Call finish once when done."
+                )
                 + (HAND_GUIDE if m.h == 20 else ""),
                 dynamicTools=tools,
                 ephemeral=True,
@@ -630,6 +678,11 @@ class Controller:
         self.thread = info["thread"]["id"]
         message = task_text(p, native=m.native)
         (self.folder / "task.txt").write_text(message)
+        self.turn_params = common
+        self.start_turn(message, items)
+        self.log("controller", model=MODEL, effort=EFFORT, tools=sorted(self.allowed))
+
+    def start_turn(self, message, items):
         user = [{"type": "text", "text": message}]
         for item in items:
             user.append(
@@ -639,10 +692,9 @@ class Controller:
             )
         self.turn = self.t.request(
             "turn/start",
-            dict(**common, effort=EFFORT, threadId=self.thread, input=user),
+            dict(**self.turn_params, effort=EFFORT, threadId=self.thread, input=user),
             45,
         )["turn"]["id"]
-        self.log("controller", model=MODEL, effort=EFFORT, tools=sorted(self.allowed))
 
     def act(self, m, p, n, remaining):
         if getattr(self, "sequence", None) is not None:
@@ -666,7 +718,8 @@ class Controller:
             self.pending = None
         # Hand previews, queries and corrections share one elapsed-time budget
         # for this observation, regardless of how many calls they take.
-        deadline = time.monotonic() + 420
+        deadline = time.monotonic() + (565 if m.automatic_end else 420)
+        asked_for_motion = False
         used = set()
         plans = path_python.Plans(n) if "python" in self.allowed else None
         while time.monotonic() < deadline:
@@ -689,7 +742,8 @@ class Controller:
                         raise ValueError("Unavailable tool")
                     if name in used:
                         raise ValueError(
-                            "Already returned this information. Use current evidence to write motion or finish."
+                            "Already returned this information. Use current evidence to write motion"
+                            + ("." if m.automatic_end else " or finish.")
                         )
                     if "jev_checks" in args:
                         if (
@@ -811,6 +865,39 @@ class Controller:
                     self.log("read", tool=name, args=args)
                 self.t.reply(e["id"], {"success": True, "contentItems": info})
             elif method == "turn/completed":
+                end = q.get("turn") or {}
+                if m.automatic_end and (
+                    q.get("threadId", self.thread) != self.thread
+                    or end.get("id") != self.turn
+                ):
+                    continue
+                # BEHAVIOR may still be awaiting an action after a text-only
+                # reply. Keep the current observation, validation and deadline.
+                if (
+                    m.automatic_end
+                    and end.get("status") == "completed"
+                    and end.get("error") is None
+                ):
+                    if not asked_for_motion and deadline - time.monotonic() > 45:
+                        asked_for_motion = True
+                        self.log("no_motion_retry", observation=n)
+                        self.start_turn(
+                            "The evaluator is still waiting at observation "
+                            + str(n)
+                            + ". No movement occurred since this observation. "
+                            "A text reply does not end the simulation. If a feasible action "
+                            "remains, call a motion tool using the current observation. "
+                            "Do not repeat a failed action or wait out the budget. "
+                            "If no feasible action remains, state that and stop.",
+                            [],
+                        )
+                        continue
+                    self.log("no_motion_stop", observation=n, retried=asked_for_motion)
+                    raise RuntimeError(
+                        "Policy ended without a motion command at observation "
+                        + str(n)
+                        + (" after one follow-up" if asked_for_motion else "")
+                    )
                 raise RuntimeError(
                     "Turn ended without motion: "
                     + str(q.get("turn", {}).get("error"))[:210]

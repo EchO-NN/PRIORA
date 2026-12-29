@@ -24,3 +24,10 @@ weights/
 /website/robocoliseum/media/
 /website/assets/priora-pipeline.svg
 /recordings/
+
+# Local BEHAVIOR-1K assets and private controller traces
+**/r1pro.urdf
+**/mesh.npz
+**/probe.msgpack
+**/rpc_in.jsonl
+**/rpc_out.jsonl

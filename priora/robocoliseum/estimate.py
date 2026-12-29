@@ -19,7 +19,8 @@ PYTHON = os.getenv("RUA_DEPTH_PYTHON", sys.executable)
 
 
 class Estimator:
-    def __init__(self, folder):
+    def __init__(self, folder, *, links=None):
+        self.links = links
         self.folder = folder
         self.proc = None
         self.current = None
@@ -88,7 +89,7 @@ class Estimator:
             im = p["images"][name]
             t = time.monotonic()
             pred = self.predict(im["image_data"], K[0, 0], (im["height"], im["width"]))
-            ref = render(robot, p["states"], K, T, d, pred.shape)
+            ref = render(robot, p["states"], K, T, d, pred.shape, links=self.links)
             values, info = correct(pred, ref)
             info.update(
                 seconds=round(time.monotonic() - t, 3),
