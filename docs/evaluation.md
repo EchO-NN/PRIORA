@@ -72,4 +72,4 @@ The original outcomes of the selected runs were 175 successes with a mean score 
 
 To compare controllers on the same layout, match the panel digest and case identity. The layout group (`eval_seed`) selects a group of published layouts. The reset seed selects an entry within that group. After these match, use the native evaluation record to determine whether the episode finished, whether it counts toward success rate, and what score the evaluator returned.
 
-The [tower example](../examples/build_tower/README.md) shows the opening action chunk. The [case verifier](../priora/robodojo/evaluation.py) implements the layout and source checks.
+The [archive traces](../website/data/examples/) list the action source and subtask for each recorded segment. The [case verifier](../priora/robodojo/evaluation.py) implements the layout and source checks.
