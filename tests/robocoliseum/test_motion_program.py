@@ -8,11 +8,11 @@ import numpy as np
 import pytest
 from scipy.spatial.transform import Rotation
 
-from priora.robocoliseum import jev
-from priora.robocoliseum import motion_program as mp
+from priora.core import jev
+from priora.core import motion_program as mp
+from priora.core.controller import Controller, decide, specs
 from priora.robocoliseum.actions import Motion
 from priora.robocoliseum.catalog import inventory
-from priora.robocoliseum.controller import Controller, decide, specs
 from priora.robocoliseum.session import Session
 
 
@@ -313,7 +313,7 @@ def test_decision_still_expires(frame, tmp_path, monkeypatch):
     s, _ = setup_session(frame, tmp_path, [("write_upper", request(m))])
     clock = iter([0.0, 420.0])
     monkeypatch.setattr(
-        "priora.robocoliseum.controller.time", SimpleNamespace(monotonic=clock.__next__)
+        "priora.core.controller.time", SimpleNamespace(monotonic=clock.__next__)
     )
     with pytest.raises(TimeoutError, match="Decision timeout"):
         s.on_frame(p)
@@ -374,7 +374,7 @@ def test_fresh_ik_failure_never_replays(frame, tmp_path, monkeypatch):
     def refuse(*a):
         raise ValueError("Not reachable")
 
-    monkeypatch.setattr("priora.robocoliseum.preflight.check", refuse)
+    monkeypatch.setattr("priora.core.preflight.check", refuse)
     assert s.on_frame(p)["result"]["episode_done"]
     assert s.calls == 1 and s.agent.sequence is None
     assert (

@@ -8,7 +8,8 @@ import numpy as np
 import pytest
 
 from priora.behavior import policy, r1, wire
-from priora.robocoliseum import actions, controller, preflight
+from priora.core import controller, preflight
+from priora.robocoliseum import actions
 
 
 def observation():
@@ -148,3 +149,19 @@ def test_request_tier_and_followup(frame, tmp_path, monkeypatch, fast):
         assert payload.get("serviceTier") == ("priority" if fast else None)
     assert "stops automatically" in thread["developerInstructions"]
     assert len(followup["input"]) == 1 and followup["input"][0]["type"] == "text"
+
+
+def test_same_step_head_wrist_geometry(frame):
+    from priora.core.triangulation import alignment
+
+    d, task, _, _ = frame
+    d["robot_r1::cam_rel_poses"][0, 0, 0] = 0.1
+    p = policy.inputs(d, task, 0, [])
+    samples = [
+        {"view": "head", "a": [240, 240]},
+        {"view": "hand_left", "a": [162, 240]},
+    ]
+    a = alignment(p, samples)["a"]
+    np.testing.assert_allclose(a["xyz_m"], [0, 0, 0.502], atol=0.001)
+    p["images"]["hand_left"] = policy.camera(d, "hand_left", 1)
+    assert alignment(p, samples)["status"] == "unsynchronized"

@@ -10,7 +10,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from ..robocoliseum.controller import Controller
+from ..core.controller import Controller
 from .camera_geometry import validate_transform
 from .camera_intrinsics import key, validate_k
 from .evaluation import case_identity
@@ -51,6 +51,7 @@ def image(rig, obs, view, step):
         "cy": K[1, 2],
     }
     return {
+        "observation_id": f"step-{step}",
         "snapshot_id": snapshot,
         "width": w,
         "height": h,

@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 from scipy.spatial.transform import Rotation as R
 
-from priora.robocoliseum.actions import Motion
+from priora.core.actions import Motion
 
 from . import base_motion
 

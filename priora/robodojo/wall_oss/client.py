@@ -11,7 +11,7 @@ import uuid
 import numpy as np
 from PIL import Image
 
-from ...cards import load_card
+from ..cards import load_card
 from ..io import InputError, write_json
 from ..grasp_feedback import measured_finger_joints
 from ..robodojo_server.fingertips import fingertips_from_joints, predict_fingertips

@@ -19,7 +19,7 @@ from ..settings import MODEL, EFFORT, PROVIDER, DEFAULT_CODEX_IMAGE_MAX_EDGE
 from ..robodojo_server.client import RoboDojoTools
 from ..method import evaluation_method
 from .schema import _obj, response_schema, direct_response_schema
-from .transport import StdioAppServer
+from ...core.transport import StdioAppServer
 from .workspace import prepare_workspace
 from .environment_memory import EnvironmentMemory, VERSION as ENVIRONMENT_MEMORY_VERSION
 from .rigid_spatial import RigidSpatial, SurfaceDepthError, VERSION as SPATIAL_VERSION, CAMERAS as SpatialCameras
@@ -346,6 +346,9 @@ class CodexPolicy:
         for key, value in config.items():
             argv += ['-c', key + '=' + toml_value(value)]
         write_json(self.workspace/'launch.json', dict(argv=argv, config=config))
+        if os.getenv('WALL_PRIVATE_CONTROLLER'):
+            from .episode_isolation import sandbox
+            argv, child_env = sandbox(argv, Path(self.workspace), child_env or os.environ)
         self.transport = transport_factory(argv, self.workspace,
             **({'env': child_env} if child_env is not None else {}))
         try:

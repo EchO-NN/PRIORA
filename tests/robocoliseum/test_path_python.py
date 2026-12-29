@@ -4,16 +4,16 @@ import json
 
 import pytest
 
-from priora.robocoliseum.actions import Motion
-from priora.robocoliseum.catalog import inventory
-from priora.robocoliseum.controller import (
+from priora.core.controller import (
     Controller,
     decide,
     dispatch_limit_guide,
     observation,
     specs,
 )
-from priora.robocoliseum.path_python import Plans, calculate, check_points
+from priora.core.path_python import Plans, calculate, check_points
+from priora.robocoliseum.actions import Motion
+from priora.robocoliseum.catalog import inventory
 
 
 @pytest.mark.parametrize("cap", [256, 32])
@@ -107,8 +107,8 @@ points = [dict(steps=6, right_arm=start+[0.,0.,dz]) for dz in [.005,0.]*3]
 
 
 def test_wuji_program_still_requires_hand_preview(sample, monkeypatch):
-    monkeypatch.setattr("priora.robocoliseum.wuji.convert", lambda side, v, **kwargs: v)
-    monkeypatch.setattr("priora.robocoliseum.wuji.describe", lambda m: {})
+    monkeypatch.setattr("priora.core.wuji.convert", lambda side, v, **kwargs: v)
+    monkeypatch.setattr("priora.core.wuji.describe", lambda m: {})
     p = sample(hand=True)
     m = Motion(inventory()["g2crsbwuji_dexmanip_rubik_cube_solve"], p)
     with pytest.raises(ValueError, match="reviewed hand ID"):
@@ -192,7 +192,7 @@ def test_generated_plan_is_checked(monkeypatch, frame):
             raise ValueError("IK rejected")
         return packet
 
-    monkeypatch.setattr("priora.robocoliseum.preflight.check", check)
+    monkeypatch.setattr("priora.core.preflight.check", check)
     c = Controller.__new__(Controller)
     c.thread, c.turn, c.pending, c.estimator = "t", "u", "last", None
     c.allowed = {"python", "write_upper"}

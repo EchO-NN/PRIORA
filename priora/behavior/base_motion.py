@@ -4,7 +4,7 @@ import math
 
 import numpy as np
 
-from priora.robocoliseum.actions import index, vec
+from priora.core.actions import index, vec
 
 HZ = 30
 V_MAX = 0.75

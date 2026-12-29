@@ -5,9 +5,9 @@ import json
 import msgpack
 import pytest
 
+from priora.core.controller import decide, task_text
 from priora.robocoliseum.actions import Motion
 from priora.robocoliseum.catalog import inventory
-from priora.robocoliseum.controller import decide, task_text
 from priora.robocoliseum.finish import terminal_hold
 from priora.robocoliseum.session import Session
 
@@ -34,7 +34,7 @@ def test_finish_wire(backend, sample, monkeypatch, tmp_path):
     route = dict(CAT["g2crsb90d_wbc_open_the_door"], backend=backend)
     p = sample()
     wire = msgpack.packb({"params": p}, use_bin_type=True)
-    monkeypatch.setattr("priora.robocoliseum.controller.Controller", FinishOnly)
+    monkeypatch.setattr("priora.core.controller.Controller", FinishOnly)
     session = Session(route, tmp_path, "gpt", 3, episodes=2)
     replies = []
 
@@ -136,7 +136,7 @@ def test_one_isaac_dispatch_including_terminal_feedback(
 ):
     route = CAT["g2crsb90d_wbc_open_the_door"]
     p = sample()
-    monkeypatch.setattr("priora.robocoliseum.controller.Controller", FinishOnly)
+    monkeypatch.setattr("priora.core.controller.Controller", FinishOnly)
     session = Session(route, tmp_path, "gpt", chunks, episodes=2)
     p.pop("history", None)
     replies = []

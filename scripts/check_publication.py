@@ -145,7 +145,7 @@ def verify(release_assets=None):
     verify_robocoliseum(release_assets)
     assert read(DATA / "paper.json") == build(), "Run python3 scripts/build_paper.py"
     print("Verified paper data and success rates from all 42 tasks.")
-    panel = read(ROOT / "priora/benchmarks/dec210.json")
+    panel = read(ROOT / "priora/robodojo/dec210.json")
     catalog = read(DATA / "catalog.json")
     stats = read(DATA / "summary.json")
     ours = next(m for m in catalog["methods"] if m["id"] == "priora")

@@ -40,7 +40,7 @@ GPT inference costs use $8.00 per million uncached input tokens, $0.40 per milli
 
 The following manifest, recordings and scoring notes describe the 210 development rollouts analyzed in Appendix C.3. They contain 6,044 segments and 125,608 steps. They contribute no additional outcomes to Table 3.
 
-The [December panel](../priora/benchmarks/dec210.json) is the default for `priora cases`, `priora check` and `priora run`. The manifest pins the final layout IDs and seeds against RoboDojo `a2bf7a7`. Five layouts per task yield 210 independent episode entries across 42 tasks and 54 task variants. Variants have unequal numbers of recordings. Each source rollout appears once.
+The [December panel](../priora/robodojo/dec210.json) is the default for `priora cases`, `priora check` and `priora run`. The manifest pins the final layout IDs and seeds against RoboDojo `a2bf7a7`. Five layouts per task yield 210 independent episode entries across 42 tasks and 54 task variants. Variants have unequal numbers of recordings. Each source rollout appears once.
 
 [Per-episode CSV](../website/data/episodes.csv) · [Per-task CSV](../website/data/tasks.csv) · [Per-variant CSV](../website/data/variants.csv) · [Summary](../website/data/summary.json)
 

@@ -60,7 +60,7 @@ def frame(monkeypatch):
                 arm_data["kind"] = "JOINT_ABS"
         return packet
 
-    monkeypatch.setattr("priora.robocoliseum.preflight.check", synthetic_ik)
+    monkeypatch.setattr("priora.core.preflight.check", synthetic_ik)
     p = observation()
     return Motion(inventory()["g2op_crsemb_pour_50ml_into_graduated_cylinder"], p), p
 

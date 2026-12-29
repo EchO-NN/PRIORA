@@ -6,10 +6,9 @@ from unittest.mock import Mock
 import numpy as np
 import pytest
 
-from priora import cli
-from priora.robocoliseum import controller, vision
-from priora.robocoliseum.preflight import check
-from priora.robodojo import direct, optional_wall
+from priora.core import controller, vision
+from priora.core.preflight import check
+from priora.robodojo import cli, direct, optional_wall
 from priora.robodojo.robodojo_server.session import DirectSession
 from priora.robodojo.x5 import X5
 
@@ -309,3 +308,15 @@ def test_native_ack_history_and_early_terminal(example, tmp_path):
     with pytest.raises(ValueError):
         ep.send(np.zeros((1, 14)))
     assert ep.step == 62
+
+
+def test_same_step_head_wrist_geometry(example):
+    from priora.core.triangulation import alignment
+
+    rig, obs, _ = example
+    obs["cam_left_wrist_T_environment_camera"][0, 3] = 0.1
+    p = direct.inputs(rig, obs, 0, 25, [])
+    samples = [{"view": "head", "a": [48, 32]}, {"view": "hand_left", "a": [36, 32]}]
+    assert alignment(p, samples)["a"]["xyz_m"] == [0, 0, 0.5]
+    p["images"]["hand_left"] = direct.image(rig, obs, "hand_left", 1)
+    assert alignment(p, samples)["status"] == "unsynchronized"

@@ -2,82 +2,51 @@
 
 **Multimodal Chain-of-Thought Prior to Action for Generalist Robot Manipulation**
 
-[Project page](https://echo-nn.github.io/PRIORA/) · [Paper](https://arxiv.org/abs/2612.22936) · [Episode replays](https://echo-nn.github.io/PRIORA/#gallery) · [Quick start](#quick-start) · [Results](#local-results)
+[Project page](https://echo-nn.github.io/PRIORA/) · [Paper](https://arxiv.org/abs/2612.22936) · [Quick start](#quick-start) · [Architecture](docs/architecture.md) · [Results](#local-results) · [Replays](https://echo-nn.github.io/PRIORA/#gallery)
 
-PRIORA lets a multimodal model inspect and revise robot motion before execution. Given a task, camera images and robot state, the model proposes waypoints. It can project a path onto the current image, check alignment across cameras and change the plan. After execution, fresh observations show what actually moved.
+PRIORA lets a multimodal model inspect and revise robot motion before execution. The model can match features across cameras, project proposed waypoints onto an image and adjust a path. Fresh observations tell it what actually moved.
 
-**A vision-language-action model (VLA) is optional.** All three benchmark runners support direct control. The separate generic agent lets you bring your own cameras, motion channels and execution interface.
+## Choose a platform
 
-## Choose an entry point
+Each directory contains the implementation and its setup guide. All four ship together on `main`. Start with a command below to inspect an adapter without running a simulator.
 
-| Goal | Start here | Command |
+| Platform | What it controls | First command |
 | --- | --- | --- |
-| Adapt PRIORA to a new simulator or robot | [Generic agent](https://github.com/EchO-NN/PRIORA/blob/codex/generic-agent/docs/generic.md) · Offline example, adapter API and optional Codex planner | `priora-generic` |
-| Evaluate multiple robot embodiments | [RoboColiseum II](docs/robocoliseum.md) · Arms, dexterous hands and coordinated mobile manipulation | `priora-rc` |
-| Evaluate household tasks | [BEHAVIOR-1K 2026](docs/behavior.md) · R1Pro base, trunk, arms and grippers | `priora-behavior` |
-| Evaluate tabletop manipulation | [RoboDojo](docs/robodojo.md) · Dual X5 arms with optional WALL proposals | `priora-dojo` |
+| [RoboDojo](priora/robodojo/) | Dual X5 arms and grippers for tabletop manipulation | `priora robodojo cases` |
+| [RoboColiseum II](priora/robocoliseum/) | Multiple robot embodiments, dexterous hands and mobile manipulation | `priora robocoliseum list` |
+| [BEHAVIOR-1K 2026](priora/behavior/) | R1Pro base, trunk, arms and grippers for household tasks | `priora behavior --help` |
+| [Generic adapter](priora/generic/) | Your own cameras, motion channels, validation and execution interface | `priora generic` |
 
-The three benchmark runners live on [`main`](https://github.com/EchO-NN/PRIORA/tree/main). The [`codex/generic-agent` branch](https://github.com/EchO-NN/PRIORA/tree/codex/generic-agent) keeps all three and adds a standalone planning loop. Choose that branch for the [synchronized camera fix](https://github.com/EchO-NN/PRIORA/commit/82428d646a54e622ada290e3ae9c80b168174101) in BEHAVIOR and RoboDojo.
+**All three benchmarks support direct control.** WALL is optional in RoboDojo and disabled by default. Use [optional proposals](priora/robodojo/README.md#optional-wall-proposals) to let GPT request them, or [reproduce the original WALL experiments](docs/reproduction.md).
 
 ## Quick start
 
-### Try the generic agent offline
-
-Use Python 3.10 or later. This example runs with synthetic images and a scripted planner. It requires no simulator, model account or robot hardware.
+Use Python 3.10 or later. Run commands from the repository root.
 
 ```bash
-git clone --depth 1 --branch codex/generic-agent https://github.com/EchO-NN/PRIORA.git priora-generic
-cd priora-generic
+git clone --depth 1 https://github.com/EchO-NN/PRIORA.git
+cd PRIORA
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -e '.[generic]'
-priora-generic
+priora --help
+priora generic
 ```
 
-The [example](https://github.com/EchO-NN/PRIORA/blob/codex/generic-agent/priora/generic/__main__.py) locates a point 0.5 m in front of the camera, previews a ten-step path and returns a plan. It then receives a synthetic follow-up observation. Look for `"preview": true` and `"finish": true` in the output.
+The [offline example](priora/generic/__main__.py) uses two synthetic camera views. It locates a point 0.5 m in front of the camera, previews a ten-step path and returns a plan. Look for `"preview": true` and `"finish": true`. No model credentials, simulator or hardware are needed. To [connect a platform](priora/generic/README.md#connect-a-platform), supply a host that validates and executes plans. The generic adapter includes no hardware driver.
 
-To connect a platform, define its reference frame, channel units and plan checks in the [adapter](https://github.com/EchO-NN/PRIORA/blob/codex/generic-agent/docs/generic.md#connect-a-platform). The host supplies observations and decides whether to dispatch each plan. The generic package includes no actuator driver and has only been tested offline.
-
-### Set up the benchmark runners
-
-From a fresh shell, install the controller in a Linux environment separate from each simulator. These commands inspect the bundled task catalogs and CLI options without starting a simulation.
+For the benchmarks, install the extras you need in a Linux controller environment separate from the simulators. This installs all three controller integrations.
 
 ```bash
-git clone --depth 1 --branch main https://github.com/EchO-NN/PRIORA.git priora-benchmarks
-cd priora-benchmarks
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install -e '.[robocoliseum,behavior,robodojo]'
-priora-rc list
-priora-behavior --help
-priora-dojo cases
+python -m pip install -e '.[robodojo,robocoliseum,behavior]'
+priora robodojo cases
+priora robocoliseum list
+priora behavior --help
 ```
 
-For a live GPT run, install the simulator and assets, then sign in with `codex login`. The controller sends the task, camera images, robot state and tool results to the configured model service. Each episode starts a fresh conversation.
+For a live GPT run, install the relevant simulator and assets, then sign in with `codex login`. The controller sends the instruction, RGB views, robot state and tool results to the configured model service. Each episode starts a fresh conversation.
 
-[Run a RoboColiseum II instance](docs/robocoliseum.md#select-a-run) · [Prepare a BEHAVIOR episode](docs/behavior.md#prepare-one-episode) · [Run a RoboDojo layout](docs/robodojo.md#run-one-layout)
-
-## How motion review works
-
-A gripper can reach its commanded pose while a plug held between its fingers still misses the socket. The model can check the alignment before and after moving.
-
-1. **Locate the features.** Match the same physical point in synchronized views to estimate its 3D position. The benchmark controller can also query estimated depth when configured.
-2. **Inspect a candidate.** Project a proposed path onto a camera image. The model can adjust the approach or add a waypoint before submitting the plan.
-3. **Check the outcome.** The adapter validates the command. After execution, the next observation lets the model compare the object's actual position with the goal.
-
-These checks are available as tools. The model can submit a direct motion without requesting a preview. On mobile platforms, the benchmark controller can coordinate a base move with upper-body waypoints in the moving base frame.
-
-[Controller architecture](docs/architecture.md) · [Benchmark tools](priora/robocoliseum/controller.py) · [Generic planning loop](https://github.com/EchO-NN/PRIORA/blob/codex/generic-agent/priora/generic/agent.py)
-
-### Choosing a RoboDojo controller
-
-| Mode | How to select it | Who proposes motion? |
-| --- | --- | --- |
-| Direct | `priora-dojo run` | GPT writes waypoints. WALL stays off. |
-| Direct with optional proposals | Add `--enable-wall` | GPT can request a proposal from a running WALL service. |
-| Original paper configuration | Use `--controller wall` | WALL proposes 32 steps. GPT can accept a prefix, edit it, write a replacement or change the instruction. |
-
-[Optional WALL setup](docs/robodojo.md#optional-wall-proposals) · [Reproduce the paper](docs/reproduction.md) · [Original pipeline and review actions](docs/results.md#how-wall-proposals-were-reviewed)
+[Run a RoboDojo layout](priora/robodojo/README.md#run-one-layout) · [Run a RoboColiseum instance](priora/robocoliseum/README.md#select-a-run) · [Prepare a BEHAVIOR episode](priora/behavior/README.md#prepare-one-episode)
 
 ## Local results
 
@@ -90,7 +59,7 @@ These checks are available as tools. The model can submit a direct motion withou
 
 The table gives each evaluation dimension equal weight. Pooling all RoboColiseum II episodes gives **230/500 successes (46.00%)** and a mean score of **55.89**. The RoboDojo results come from the WALL-based experiments in the paper. A dash indicates that this table reports no comparable dimension-averaged score.
 
-BEHAVIOR-1K reports native success and Q separately. Its [local dashboard](docs/behavior.md#run-and-watch) displays both metrics during evaluation.
+BEHAVIOR-1K reports native success and Q separately. Its [local dashboard](priora/behavior/README.md#run-and-watch) displays both metrics during evaluation.
 
 [Detailed results and costs](docs/results.md) · [RoboDojo protocol](docs/evaluation.md) · [RoboColiseum II heatmap](https://echo-nn.github.io/PRIORA/#rc-heatmap) · [RoboDojo heatmap](https://echo-nn.github.io/PRIORA/#heatmap)
 

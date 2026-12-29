@@ -11,8 +11,8 @@ def path(s):
     return Path(s).expanduser().resolve()
 
 
-def main():
-    parser = argparse.ArgumentParser(prog="priora-behavior", description=__doc__)
+def main(argv=None):
+    parser = argparse.ArgumentParser(prog="priora behavior", description=__doc__)
     commands = parser.add_subparsers(dest="cmd", required=True)
 
     def command(name, description):
@@ -67,9 +67,9 @@ def main():
         "depth", help="Share an on-demand depth worker across lanes"
     )
     depth.add_argument("socket", type=path)
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     if args.cmd == "depth":
-        from ..robocoliseum.shared_depth import Server
+        from ..core.shared_depth import Server
 
         args.socket.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
         if args.socket.exists():

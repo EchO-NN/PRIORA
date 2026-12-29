@@ -6,7 +6,7 @@ import math
 import cv2
 import numpy as np
 
-from priora.robocoliseum import vision
+from priora.core import vision
 
 from . import base_motion
 

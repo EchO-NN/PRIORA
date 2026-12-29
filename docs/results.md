@@ -1,6 +1,6 @@
 # PRIORA evaluation results
 
-[Project overview](../README.md) · [RoboColiseum II](#robocoliseum-ii) · [RoboDojo](#robodojo) · [BEHAVIOR-1K 2026 setup](behavior.md)
+[Project overview](../README.md) · [RoboColiseum II](#robocoliseum-ii) · [RoboDojo](#robodojo) · [BEHAVIOR-1K 2026 setup](../priora/behavior/README.md)
 
 These tables describe the controllers used in each experiment. The generic agent has an offline interface test and no benchmark scores in this report.
 
@@ -110,4 +110,4 @@ GPT reviews a projected preview for edits, direct control and fine alignment. A 
 
 [Architecture](architecture.md) · [Agent instructions](../priora/robodojo/wall_oss/teacher.md) · [Trajectory preview](../priora/robodojo/wall_oss/projection_review.py) · [Grasp monitor](../priora/robodojo/wall_oss/grasp_supervisor.py) · [Handoff monitor](../priora/robodojo/wall_oss/handover.py)
 
-[Reproduce the WALL controller](reproduction.md) · [Run the current direct controller](robodojo.md) · [Evaluation and retry policy](evaluation.md)
+[Reproduce the WALL controller](reproduction.md) · [Run the current direct controller](../priora/robodojo/README.md) · [Evaluation and retry policy](evaluation.md)

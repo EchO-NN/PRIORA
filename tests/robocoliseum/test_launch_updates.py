@@ -7,7 +7,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from priora.robocoliseum import jev, link, physical_check
+from priora.core import jev, physical_check
+from priora.robocoliseum import link
 from priora.robocoliseum.catalog import inventory
 
 

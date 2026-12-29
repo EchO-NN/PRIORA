@@ -10,12 +10,12 @@ import numpy as np
 import pytest
 from websockets.sync.client import connect
 
+from priora.core.controller import decide
+from priora.core.robot_depth import correct
 from priora.robocoliseum.__main__ import main
 from priora.robocoliseum.catalog import inventory
-from priora.robocoliseum.controller import decide
 from priora.robocoliseum.link import receipt
 from priora.robocoliseum.review import make
-from priora.robocoliseum.robot_depth import correct
 from priora.robocoliseum.session import Session
 
 MOBILE = "g2crsb90d_wbc_open_the_door"
@@ -131,7 +131,7 @@ def test_hold_on_finish(monkeypatch, tmp_path):
         def close(self):
             pass
 
-    monkeypatch.setattr("priora.robocoliseum.controller.Controller", FinishOnly)
+    monkeypatch.setattr("priora.core.controller.Controller", FinishOnly)
     session = Session(inventory()[MOBILE], tmp_path, "gpt", 2)
     result = session.on_frame(observation())["result"]
     assert result["episode_done"]
@@ -158,3 +158,35 @@ def test_correction_decays_beyond_robot():
     assert meta["calibrated"]
     np.testing.assert_allclose(result[30, 30], 0.6, atol=1e-6)
     assert 2.9 < result[30, 96] < 3
+
+
+def test_native_ik_runs_the_adapter_helper(sample, monkeypatch):
+    """The shared preflight must delegate non-chain arms to the simulator adapter."""
+    from types import SimpleNamespace
+
+    from priora.core.preflight import check
+    from priora.robocoliseum import native_ik
+    from priora.robocoliseum.actions import Motion
+
+    obs = sample()
+    m = Motion(inventory()["g2op_crsemb_pour_50ml_into_graduated_cylinder"], obs)
+    arms = ("left_arm", "right_arm")
+    packet = {
+        "result": {
+            arm: {"kind": "EEF_ABS", "values": [[0.3, y, 0.8, 0, 0, 0, 1]]}
+            for arm, y in zip(arms, (0.12, -0.12))
+        }
+    }
+
+    def run(argv, **kwargs):
+        assert Path(argv[1]).samefile(Path(native_ik.__file__).with_name("check_ik.py"))
+        request = json.loads(kwargs["input"])
+        assert request["seed"] == obs["states"]["arm_joint_states"]
+        np.testing.assert_allclose(request["transform"], np.eye(4))
+        result = {"joints": [[0.1] * 7 + [0.2] * 7]}
+        return SimpleNamespace(returncode=0, stdout="RUA_RESULT=" + json.dumps(result))
+
+    monkeypatch.setattr(native_ik.subprocess, "run", run)
+    output = check(m, obs, packet)["result"]
+    for arm, value in zip(arms, (0.1, 0.2)):
+        assert output[arm] == {"kind": "JOINT_ABS", "values": [[value] * 7]}

@@ -8,7 +8,8 @@ import traceback
 import msgpack
 from websockets.exceptions import ConnectionClosed
 
-from .actions import FINISH_HOLD_STEPS, Motion
+from ..core.actions import FINISH_HOLD_STEPS
+from .actions import Motion
 from .finish import terminal_hold
 from .history import History
 
@@ -93,7 +94,7 @@ class Session:
         elif self.policy == "combined-probe":
             if not m.mobile or not m.pose:
                 raise ValueError("Combined probe requires mobile EEF")
-            from .preflight import check
+            from ..core.preflight import check
 
             tool = "move_together"
             xyz = m.pose["right_arm"][:3] + [0, 0, 0.018]
@@ -120,7 +121,7 @@ class Session:
                 }
                 packet = m.upper(**args)
         else:
-            from .controller import Controller
+            from ..core.controller import Controller
 
             if self.agent is None:
                 self.agent = Controller(

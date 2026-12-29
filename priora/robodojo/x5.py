@@ -9,8 +9,8 @@ import numpy as np
 import yaml
 from scipy.spatial.transform import Rotation
 
-from ..robocoliseum.actions import Motion, vec
-from ..robocoliseum.single_ik import ArmChain
+from ..core.actions import Motion, vec
+from ..core.single_ik import ArmChain
 from .camera_geometry import pose_matrix, validate_transform
 from .robodojo_server.fingertips import load_fingertip_geometry, predict_fingertips
 

@@ -3,7 +3,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from priora.robocoliseum.controller import transport
+from priora.core.codex import transport
 
 
 @pytest.mark.parametrize("fast", [None, "0", "1"])
@@ -21,7 +21,7 @@ def test_fast_mode_is_scoped_to_the_episode(tmp_path, monkeypatch, fast):
     def server(argv, folder, *, env):
         return SimpleNamespace(home=Path(env["CODEX_HOME"]))
 
-    monkeypatch.setattr("priora.robodojo.skill.transport.StdioAppServer", server)
+    monkeypatch.setattr("priora.core.transport.StdioAppServer", server)
     client = transport(tmp_path / "episode")
     with client.temp:
         assert client.home != tmp_path

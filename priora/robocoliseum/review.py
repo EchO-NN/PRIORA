@@ -7,7 +7,7 @@ from pathlib import Path
 
 import msgpack
 
-from .vision import data_uri, views
+from ..core.vision import data_uri, views
 
 
 def make(folder):

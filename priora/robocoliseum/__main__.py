@@ -4,15 +4,18 @@ import time
 import uuid
 from pathlib import Path
 
-from . import finish, jev, path_python
-from .actions import FINISH_HOLD_STEPS
-from .catalog import ROOT, inventory
+from ..core import jev, path_python
+from ..core.actions import FINISH_HOLD_STEPS
+from ..core.paths import ROOT
+from . import finish
+from .catalog import inventory
 from .link import launch, receipt
 from .session import Session
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(
+        prog="priora robocoliseum",
         description="Run a RoboColiseum II simulation without a VLA. Use list to inspect tasks."
     )
     parser.add_argument("task")

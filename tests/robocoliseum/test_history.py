@@ -2,7 +2,7 @@ import msgpack
 import numpy as np
 import pytest
 
-from priora.robocoliseum.controller import observation
+from priora.core.controller import observation
 from priora.robocoliseum.history import History
 
 

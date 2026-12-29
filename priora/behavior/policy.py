@@ -10,7 +10,7 @@ import cv2
 import msgpack
 import numpy as np
 
-from priora.robocoliseum.controller import Controller
+from priora.core.controller import Controller
 
 from .r1 import R1, T7, actions
 from .wire import decode, reply, ws
@@ -35,6 +35,7 @@ def camera(d, name, step):
     ident = f"{step}-{name}"
     return dict(
         encoding="JPEG",
+        observation_id=f"step-{step}",
         snapshot_id=ident,
         width=w,
         height=h,

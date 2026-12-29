@@ -6,9 +6,9 @@ from uuid import uuid4
 import numpy as np
 from scipy.spatial.transform import Rotation
 
-from ..robocoliseum import vision
-from ..robocoliseum.actions import clean, index
-from ..robocoliseum.preflight import check
+from ..core import vision
+from ..core.actions import clean, index
+from ..core.preflight import check
 from .direct import CAMERAS
 from .robodojo_server.protocol import RPCClient
 from .x5 import SIDES
