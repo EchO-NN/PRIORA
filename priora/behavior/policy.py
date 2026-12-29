@@ -35,6 +35,7 @@ def camera(d, name, step):
     ident = f"{step}-{name}"
     return dict(
         encoding="JPEG",
+        observation_id=f"step-{step}",
         snapshot_id=ident,
         width=w,
         height=h,

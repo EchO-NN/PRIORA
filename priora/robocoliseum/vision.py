@@ -6,6 +6,8 @@ import itertools
 import cv2
 import numpy as np
 
+from priora.core.geometry import project_xyz
+
 from .actions import clean, compose_poses, index
 
 
@@ -88,11 +90,7 @@ def query(p, view, pixels, *, values):
 
 
 def project(p, name, points):
-    K, T, d = camera(p, name)
-    cam = (np.asarray(points, float) - T[:3, 3]) @ T[:3, :3]
-    uv = cv2.projectPoints(cam, np.zeros(3), np.zeros(3), K, d)[0][:, 0]
-    uv[cam[:, 2] <= 1e-5] = np.nan
-    return uv
+    return project_xyz(points, *camera(p, name))
 
 
 def preview(m, p, points, view, base=None, continuous=False):

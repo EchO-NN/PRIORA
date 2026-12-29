@@ -6,7 +6,7 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from priora.robocoliseum.controller import decide
+from priora.robocoliseum.controller import AUTO_GUIDE, GUIDE, automatic_guide, decide
 
 
 def image(x, y):
@@ -112,9 +112,7 @@ def test_no_cross_snapshot_geometry(frame):
     ("pixel", "expected"),
     [
         ([320, 240], "insufficient_parallax"),
-        ([120, 290], "inconsistent_views"),
         ([420, 240], "invalid_intersection"),
-        ([246, 240], "pixel_sensitive"),
     ],
 )
 def test_bad_geometry_never_releases_3d_offset(frame, pixel, expected):
@@ -168,3 +166,47 @@ def test_ordinary_pixels_never_assumed_to_be_matches(frame):
     output = query(frame, samples, Depth())
     assert len(output) == 3
     assert all(r["source"] == "estimate" and len(r["xyz_m"]) == 2 for r in output)
+
+
+@pytest.mark.parametrize("pixel", [[120, 290], [246, 240], [300, 240], [319, 240]])
+def test_report_noisy_or_sensitive_estimates_without_vetoing_them(frame, pixel):
+    samples = pixels()[:2]
+    samples[1]["a"] = pixel
+    (result,) = query(frame, samples)
+    a = result["a"]
+    assert a["status"] == "ok" and len(a["xyz_m"]) == 3
+    assert len(result["b_minus_a_mm"]) == 3
+    assert a["angle_deg"] > 0 and a["max_reprojection_px"] >= 0
+    if pixel == [120, 290]:
+        assert a["ray_gap_mm"] > 2 and a["max_reprojection_px"] > 3
+    if pixel == [246, 240]:
+        assert a["one_pixel_shift_mm"] > 2
+    if pixel == [300, 240]:
+        assert a["angle_deg"] < 5
+    if pixel == [319, 240]:
+        assert a["one_pixel_shift_mm"] is None
+    json.dumps(result, allow_nan=False)
+
+
+def test_explicit_capture_does_not_override_bad_calibration_or_mix_legacy_ids(frame):
+    head = frame["images"]["head"]
+    wrist = frame["images"]["hand_left"]
+    head["observation_id"] = "now"
+    (result,) = query(frame, pixels()[:2])
+    assert result["status"] == "unsynchronized"
+    wrist["observation_id"] = "now"
+    wrist["calibration"]["snapshot_id"] = "wrong"
+    (result,) = query(frame, pixels()[:2])
+    assert result["a"]["status"] == "unavailable_geometry"
+    assert "b_minus_a_mm" not in result
+
+
+def test_preview_instructions_are_rendered_for_all_controller_modes():
+    assert "One optional preview per observation." in GUIDE
+    for prompt in (AUTO_GUIDE, automatic_guide("arm", SimpleNamespace(hint="opt-in"))):
+        assert (
+            "Each preview tool is optional and available once per observation."
+            in prompt
+        )
+        assert "{previews}" not in prompt
+    assert "{previews}" not in GUIDE

@@ -51,6 +51,7 @@ def image(rig, obs, view, step):
         "cy": K[1, 2],
     }
     return {
+        "observation_id": f"step-{step}",
         "snapshot_id": snapshot,
         "width": w,
         "height": h,
