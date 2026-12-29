@@ -8,6 +8,8 @@ Shanghai Jiao Tong University
 
 PRIORA is a robot control harness for multimodal models. **A vision-language-action model (VLA) is optional.** GPT can plan motion from observations, inspect a projected trajectory, revise waypoints and execute the result. When a learned policy is available, GPT can also review and reuse its motion proposals.
 
+**Adapting PRIORA to a new robot or benchmark?** Start with the [generic agent](docs/generic.md). It has a separate planning loop, an offline example and an optional Codex backend. Your adapter defines cameras, motion channels and validation. The three benchmark runners below retain their own entry points and evaluation rules.
+
 | Start here | Who proposes the motion? | Entry point | VLA requirement |
 | --- | --- | --- | --- |
 | [RoboColiseum II](docs/robocoliseum.md) | GPT writes end-effector or joint waypoints and can coordinate the arms, fingers and mobile base. | `priora-rc` | None |
