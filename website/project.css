@@ -604,11 +604,13 @@ footer .wrap, footer .wrap > div { flex-wrap: wrap; }
 .b1k-key { gap: 6px 18px; }
 #b1k-count { margin-right: auto; }
 #b1k-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; margin: 12px 0 18px; }
-#b1k-grid div { border-radius: 9px; background: var(--tint); padding: 12px 14px; }
+#b1k-grid div { background: #f6f8fc; border-radius: 9px; padding: 12px 14px; }
+#b1k-grid span { display: block; line-height: 1.6; font-variant-numeric: tabular-nums; }
+#b1k-grid span + span { border-top: 1px solid var(--line); margin-top: 4px; padding-top: 4px; }
 #b1k-grid b { display: block; font-size: .93rem; font-weight: 620; line-height: 1.35; margin-bottom: 3px; }
-.b1k-success { --dot: #07806c; --tint: #eff9f6; }
-.b1k-native { --dot: #bd4649; --tint: #fef2f2; }
-.b1k-review { --dot: #a56a13; --tint: #fff7e7; }
+.b1k-success { --dot: #07806c; }
+.b1k-native { --dot: #bd4649; }
+.b1k-review { --dot: #a56a13; }
 .b1k-key span:not(#b1k-count)::before, #b1k-grid span::before {
   content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 6px;
   border-radius: 50%; background: var(--dot);

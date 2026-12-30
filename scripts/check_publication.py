@@ -21,38 +21,58 @@ def read(path):
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def verify_assisted_301():
-    data = (WEB / "behavior" / "assisted-301.csv").read_text(encoding="utf-8")
-    # The browser reads a simple comma-delimited table without quoted fields.
-    assert '"' not in data
-    rows = list(csv.DictReader(data.splitlines()))
-    assert len(rows) == len({row["task"] for row in rows}) == 100
-    assert Counter(row["outcome_source"] for row in rows) == {
+def verify_assisted():
+    def load(name):
+        data = (WEB / "behavior" / f"assisted-{name}.csv").read_text(encoding="utf-8")
+        # The browser reads a simple comma-delimited table without quoted fields.
+        assert '"' not in data
+        return list(csv.DictReader(data.splitlines()))
+
+    rows = load("301-302")
+    assert len(rows) == 200
+    parts = {key: load(key) for key in ("301", "302")}
+    assert rows == sorted(parts["301"] + parts["302"], key=lambda r: (r["task"], r["instance"]))
+    assert {r["task"] for r in parts["301"]} == {r["task"] for r in parts["302"]}
+    assert Counter(r["outcome_source"] for r in parts["301"]) == {
         "native": 86,
         "policy_no_motion_after_retry": 10,
         "unrecovered_robot_fall": 3,
         "simulator_particle_sampling_failure": 1,
     }
-    scores, recovered = [], {}
-    for row in rows:
-        assert list(row) == ["task", "instance", "grasping_mode", "success", "final_q", "outcome_source", "q_source"]
-        assert re.fullmatch(r"[A-Za-z0-9_]+", row["task"])
-        assert row["instance"] == "301" and row["grasping_mode"] == "assisted"
-        assert row["success"] in {"0", "1"}
-        if row["outcome_source"] == "native":
-            assert row["q_source"] == "native"
-            scores.append(float(row["final_q"]))
-            assert 0 <= scores[-1] <= 1
-        elif row["outcome_source"] == "simulator_particle_sampling_failure":
-            assert row["task"] == "make_pizza" and row["success"] == "0"
-            assert row["q_source"] == "goal_audit" and float(row["final_q"]) == 0.0
-        else:
-            assert row["success"] == "0" and row["q_source"] == "action_replay"
-            recovered[row["task"]] = float(row["final_q"])
-    assert sum(int(row["success"]) for row in rows) == 80
-    assert round(mean(scores), 4) == 0.9351
+    assert Counter(r["outcome_source"] for r in parts["302"]) == {
+        "native": 84, "policy_no_motion_after_retry": 16,
+    }
+    recovered = defaultdict(dict)
+    successes = Counter()
+    for instance, won, native_q, final_q in [("301", 80, 0.9351, 0.8264), ("302", 81, 0.9643, 0.8553)]:
+        group = parts[instance]
+        assert len(group) == len({r["task"] for r in group}) == 100
+        native = []
+        for r in group:
+            assert list(r) == ["task", "instance", "grasping_mode", "success", "final_q", "outcome_source", "q_source"]
+            assert re.fullmatch(r"[A-Za-z0-9_]+", r["task"])
+            assert r["instance"] == instance and r["grasping_mode"] == "assisted"
+            assert r["success"] in {"0", "1"}
+            successes[r["task"]] += int(r["success"])
+            score = float(r["final_q"])
+            assert 0 <= score <= 1
+            if r["outcome_source"] == "native":
+                assert r["q_source"] == "native"
+                assert r["success"] == "0" or score == 1
+                native.append(score)
+            else:
+                assert r["success"] == "0"
+                recovered[instance, r["q_source"]][r["task"]] = score
+        assert sum(int(r["success"]) for r in group) == won
+        assert round(mean(native), 4) == native_q
+        assert round(mean(float(r["final_q"]) for r in group), 4) == final_q
+        assert recovered[instance, "goal_audit"] == {"make_pizza": 0.0}
+    assert next(r for r in parts["301"] if r["task"] == "make_pizza")["outcome_source"] == "simulator_particle_sampling_failure"
+    assert Counter(successes.values()) == {2: 69, 1: 23, 0: 8}
+    assert round(mean(float(r["final_q"]) for r in rows), 4) == 0.8409
+    assert round(mean(float(r["final_q"]) for r in rows if r["q_source"] != "goal_audit"), 4) == 0.8494
     # For each failed replay, keep the best goal option's numerator and denominator.
-    assert recovered == {
+    assert recovered["301", "action_replay"] == {
         "bringing_paper_to_recycling": 1 / 3,
         "canning_food": 0 / 10,
         "clean_a_patio": 0 / 1,
@@ -67,8 +87,26 @@ def verify_assisted_301():
         "setting_the_table": 7 / 8,
         "turning_out_all_lights_before_sleep": 0 / 5,
     }
-    assert round(mean(float(row["final_q"]) for row in rows), 4) == 0.8264
-    print("Verified all 100 BEHAVIOR Assisted 301 tasks, 86 native scores, 13 replays and one goal review.")
+    assert recovered["302", "action_replay"] == {
+        "set_up_a_coffee_station_in_your_kitchen": 0 / 6,
+        "putting_shoes_on_rack": 6 / 10,
+        "storing_food": 3 / 8,
+        "clean_up_your_desk": 8 / 11,
+        "cook_bacon": 0 / 7,
+        "freeze_pies": 3 / 7,
+    }
+    assert recovered["302", "interrupted_state"] == {
+        "unloading_the_car": 1 / 2,
+        "turning_out_all_lights_before_sleep": 2 / 5,
+        "thawing_frozen_food": 1 / 3,
+        "polishing_shoes": 2 / 3,
+        "store_honey": 0,
+        "putting_dirty_dishes_in_sink": 0,
+        "clean_a_keyboard": 0,
+        "dispose_of_batteries": 1 / 4,
+        "laying_tile_floors": 1 / 4,
+    }
+    print("Verified 200 BEHAVIOR Assisted episodes, 170 native scores, 9 saved states, 19 replays and 2 reviews.")
 
 
 def verify_official_report(root, groups):
@@ -227,7 +265,7 @@ def verify_robocoliseum(release_assets=None):
 
 
 def verify(release_assets=None):
-    verify_assisted_301()
+    verify_assisted()
     verify_robocoliseum(release_assets)
     assert read(DATA / "paper.json") == build(), "Run python3 scripts/build_paper.py"
     print("Verified paper data and success rates from all 42 tasks.")

@@ -3,7 +3,7 @@
 import { initDojo } from './app.js?v=shared2';
 import { initColiseum } from './robocoliseum/gallery.js?v=assisted301';
 import { initTaskScores } from './robocoliseum/tasks.js?v=official50';
-import { initBehavior } from './behavior/results.js?v=assisted301';
+import { initBehavior } from './behavior/results.js?v=assistedPair1';
 
 const $ = id => document.getElementById(id);
 const names = { dojo: 'RoboDojo', coliseum: 'RoboColiseum II' };

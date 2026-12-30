@@ -67,19 +67,19 @@ The two PRIORA rows show the official evaluation and the local public-layout run
 
 ## BEHAVIOR-1K 2026
 
-[Task explorer](https://echo-nn.github.io/PRIORA/#behavior) · [100 task outcomes](../website/behavior/assisted-301.csv) · [Adapter setup](../priora/behavior/README.md)
+[Task explorer](https://echo-nn.github.io/PRIORA/#behavior) · [All 200 episodes (CSV)](../website/behavior/assisted-301-302.csv) · [Adapter setup](../priora/behavior/README.md)
 
-This local evaluation uses public instance **301** for each of 100 different household tasks. R1Pro uses assisted grasping. GPT-6.3 Astra controls the robot directly and queries depth estimates from RGB when needed.
+R1Pro completed **161 of 200 episodes (80.50%)** with assisted grasping. Mean final Q was **0.8409**. This local evaluation covers public instances 301 and 302 of the same 100 tasks. GPT-6.3 Astra controls the robot directly and queries depth estimates from RGB when needed. Each task has equal weight. The robot succeeded on both instances of 69 tasks, on one instance of 23 tasks and on neither instance of 8 tasks.
 
-**Task success was 80/100 (80.00%). Mean final Q was 0.8264 across all 100 tasks.** The original evaluator wrote 86 scores with a mean of 0.9351. The other 14 scores come from local reconstruction and review. All 14 episodes still count as failures. The mean across the 99 tasks with evaluator or verified replay scores was 0.8348. The CSV records outcome and score sources separately.
+| Public instance | Successes | Success rate | Mean final Q | Evaluator | Saved goal state | Action replay | Goal review |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| [301](../website/behavior/assisted-301.csv) | 80/100 | 80.00% | 0.8264 | 86 | 0 | 13 | 1 |
+| [302](../website/behavior/assisted-302.csv) | 81/100 | 81.00% | 0.8553 | 84 | 9 | 6 | 1 |
+| **Combined** | **161/200** | **80.50%** | **0.8409** | **170** | **9** | **19** | **2** |
 
-| Outcome | Tasks | Source of Q |
-| --- | ---: | --- |
-| Success | 80 | Evaluator |
-| Failure recorded by the evaluator | 6 | Evaluator |
-| No action after a retry | 10 | Recorded actions |
-| Robot fell and did not recover | 3 | Recorded actions |
-| Simulator particle sampling failed | 1 | Original video and goal review |
+The last four columns count episodes by the source of their final Q. Q measures goal completion on a 0–1 scale. The CSV separates the outcome from the source of Q. Of the 39 failures, the evaluator recorded 9 directly. The other 30 episodes ended after no motion on retry (26), an unrecovered fall (3) or a simulator sampling error (1). Recovering Q left every failure unchanged.
+
+The evaluator saved 170 final scores (`native`). For 9 interruptions on instance 302, we computed Q from the original initial and final goal conditions saved at the interruption (`interrupted_state`). For 19 other episodes, we replayed the executed actions (`action_replay`). The two *Make pizza* scores are local estimates based on the original recordings and logs (`goal_audit`). Excluding only those two estimates gives **0.8494** across 198 episodes.
 
 ### Assisted 301 replays
 
@@ -108,6 +108,25 @@ At every recorded decision, we checked arm, trunk and gripper readings against t
 The simulator stopped while sampling particles for a pepperoni slice. The controller had sent commands through step 15,900. The original video ends at step 15,882. An action replay diverged from the recorded joint and camera observations, so we excluded its result.
 
 The task definition requires a finished pizza and the finished pizza on the cookie sheet. The original recording shows the dough on the tray by the sink. The robot opened the oven without transferring the tray, then returned to the refrigerator. The simulator log shows ingredient preparation and no conversion of the dough into a pizza. We assigned **0/2 (Q = 0.0000)** on review of those two conditions. The CSV marks this local estimate as `goal_audit`, distinct from `native` and `action_replay`.
+
+### Assisted 302 replays
+
+All 16 interruptions on instance 302 followed a retry without motion. Nine had saved goal states. For six others, we replayed the original actions and compared joint and gripper readings at each recorded decision and sampled camera images.
+
+| Task | Steps | Decision states checked | Camera images checked | New goals / total | Replay Q |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Set up a coffee station in your kitchen | 1,777 | 24 | 15 | 0/6 | 0.0000 |
+| Putting shoes on rack | 5,277 | 137 | 36 | 6/10 | 0.6000 |
+| Storing food | 5,653 | 149 | 36 | 3/8 | 0.3750 |
+| Clean up your desk | 19,428 | 491 | 114 | 8/11 | 0.7273 |
+| Cook bacon | 5,365 | 152 | 36 | 0/7 | 0.0000 |
+| Freeze pies | 15,432 | 379 | 93 | 3/7 | 0.4286 |
+
+For *Freeze pies*, one right-wrist frame at step 10,487 exceeded the image comparison threshold. Visual inspection showed differences mainly in the background. All 379 decision states and the three final views agreed with the original recording. We retained the replay score.
+
+### Make pizza · instance 302
+
+The remaining episode ended at step 13,053. The replays diverged from the recorded run, so we reviewed the original video and simulator log. The onion halves remained intact, the log showed no conversion of dough into a pizza and the final camera view did not show the oven. We estimated **0/2 (Q = 0.0000)** for the same two goals as instance 301. Both estimates are labeled `goal_audit`.
 
 ## RoboDojo
 
