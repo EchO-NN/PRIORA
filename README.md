@@ -63,7 +63,7 @@ For a live GPT run, install the relevant simulator and assets, then sign in with
 
 [Explore all 50 official task scores](https://echo-nn.github.io/PRIORA/#official-tasks) · [Task and stage scores CSV](website/robocoliseum/official-tasks.csv) · [Four-dimension summary](docs/results.md#official-evaluation)
 
-**BEHAVIOR-1K.** PRIORA completed 80 of 100 tasks with R1Pro in assisted grasping mode. The success rate counts 14 locally adjudicated failures. Mean final Q was **0.9058** over 89 tasks, including [three falls scored by replaying the recorded actions](docs/results.md#assisted-301-fall-replays). The 86 native scores alone averaged 0.9351. [Task results CSV](website/behavior/assisted-301.csv)
+**BEHAVIOR-1K.** R1Pro with assisted grasping completed 80 of 100 tasks on public instance 301. Mean final Q was **0.8264** across all 100 tasks. The evaluator saved 86 scores (mean 0.9351). We [replayed 13 interrupted tasks and reviewed the original recording for one simulator error](docs/results.md#assisted-301-replays). All 14 remain failures. [Task results CSV](website/behavior/assisted-301.csv)
 
 Local RoboColiseum II and RoboDojo results weight dimensions equally. Each benchmark has its own scoring rules.
 

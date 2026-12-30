@@ -449,7 +449,7 @@
             <a href="behavior/assisted-301.csv" download>Task results CSV ↓</a>
           </div>
           <div class="score-grid" id="b1k-metrics"></div>
-          <p class="footnote">All three falls count as failures. The Q mean combines 86 native scores (mean 0.9351) with three <a href="https://github.com/EchO-NN/PRIORA/blob/main/docs/results.md#assisted-301-fall-replays">recorded-action replays</a>. The other 11 tasks have no recorded final Q.</p>
+          <p class="footnote">The mean includes 86 scores saved by the evaluator, 13 from <a href="https://github.com/EchO-NN/PRIORA/blob/main/docs/results.md#assisted-301-replays">recorded-action replays</a> and one from a local review of the original video. All 14 interrupted tasks count as failures.</p>
           <div class="b1k-head">
             <h4>Task outcomes</h4>
             <div class="b1k-controls">
@@ -461,7 +461,7 @@
                 <option value="native">Native failures</option>
                 <option value="review">Local failures</option>
                 <option value="replay">Q from replay</option>
-                <option value="missing">Q unrecorded</option>
+                <option value="audit">Q from goal review</option>
               </select>
             </div>
           </div>

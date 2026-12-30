@@ -71,28 +71,43 @@ The two PRIORA rows show the official evaluation and the local public-layout run
 
 This local evaluation uses public instance **301** for each of 100 different household tasks. R1Pro uses assisted grasping. GPT-6.3 Astra controls the robot directly and queries depth estimates from RGB when needed.
 
-| Outcome | Tasks | Included in mean final Q |
-| --- | ---: | ---: |
-| Native success | 80 | 80 |
-| Native failure | 6 | 6 |
-| No motion after a retry | 10 | 0 |
-| Robot fell and did not recover | 3 | 3 |
-| Simulator particle sampling failed | 1 | 0 |
-| **Total** | **100** | **89** |
+**Task success was 80/100 (80.00%). Mean final Q was 0.8264 across all 100 tasks.** The original evaluator wrote 86 scores with a mean of 0.9351. The other 14 scores come from local reconstruction and review. All 14 episodes still count as failures. The mean across the 99 tasks with evaluator or verified replay scores was 0.8348. The CSV records outcome and score sources separately.
 
-**Success is 80/100 (80.00%).** The last three failure categories are local decisions. Mean final Q is **0.9058** across 89 tasks. The original evaluator wrote 86 scores with a mean of 0.9351. Three more come from replaying the recorded actions. The CSV identifies both the outcome source and the Q source. Eleven scores remain missing.
+| Outcome | Tasks | Source of Q |
+| --- | ---: | --- |
+| Success | 80 | Evaluator |
+| Failure recorded by the evaluator | 6 | Evaluator |
+| No action after a retry | 10 | Recorded actions |
+| Robot fell and did not recover | 3 | Recorded actions |
+| Simulator particle sampling failed | 1 | Original video and goal review |
 
-### Assisted 301 fall replays
+### Assisted 301 replays
 
-The robot fell and did not recover in these three episodes. Each original run stopped before the evaluator wrote its final JSON. We replayed the saved 23-dimensional actions on the same public instance with the original seed and assisted grasping. Each replay stopped after the last recorded action. There were no new policy calls or attempts to finish the task.
+The interrupted runs ended before the evaluator wrote a final score. For the 13 tasks below, we replayed the original 23-dimensional actions on the same public instance with the original seed and assisted grasping. No policy generated new actions. For each goal option, the BEHAVIOR metric counts conditions that were false at reset and true at the last step, then divides by the number of conditions in that option. A failed episode receives the highest of those fractions. Temporary progress that disappeared by the end earns no credit.
 
-| Task | Steps | Decision states compared | Camera images compared | New goals / total in best option | Replay Q |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Getting organized for work | 8,410 | 228 | 54 | 2/10 | 0.2000 |
-| Loading the car | 11,424 | 363 | 69 | 0/3 | 0.0000 |
-| Putting dishes away after cleaning | 7,972 | 160 | 48 | 0/14 | 0.0000 |
+| Task | Interruption | Steps | Decision states checked | Camera images checked | New goals / total | Replay Q |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Bringing paper to recycling | No action | 16,566 | 301 | 96 | 1/3 | 0.3333 |
+| Canning food | No action | 10,641 | 315 | 66 | 0/10 | 0.0000 |
+| Clean a patio | No action | 10,959 | 185 | 66 | 0/1 | 0.0000 |
+| Clean boxing gloves | No action | 7,148 | 190 | 45 | 0/2 | 0.0000 |
+| Clean up your desk | No action | 11,604 | 450 | 72 | 9/11 | 0.8182 |
+| Cook bacon | No action | 4,784 | 97 | 30 | 0/7 | 0.0000 |
+| Cook cabbage | No action | 5,149 | 150 | 33 | 0/4 | 0.0000 |
+| Freeze pies | No action | 2,534 | 57 | 18 | 0/7 | 0.0000 |
+| Getting organized for work | Fall | 8,410 | 228 | 54 | 2/10 | 0.2000 |
+| Loading the car | Fall | 11,424 | 363 | 69 | 0/3 | 0.0000 |
+| Putting dishes away after cleaning | Fall | 7,972 | 160 | 48 | 0/14 | 0.0000 |
+| Setting the table | No action | 12,785 | 350 | 78 | 7/8 | 0.8750 |
+| Turning out all lights before sleep | No action | 2,084 | 41 | 15 | 0/5 | 0.0000 |
 
-We compared the arm, trunk and gripper readings at every decision against the three-decimal logs. We also checked sampled head and wrist views, including the final frame. These checks support the reconstruction but cannot establish that every object state was identical. For a failed episode, the task metric counts predicates that were false at reset and true at the final step, divides by the number of predicates in that option and takes the highest fraction across goal options. All three outcomes remain failures.
+At every recorded decision, we checked arm, trunk and gripper readings against the three-decimal logs. We compared sampled head and wrist images through the last decision. These checks support the reconstructions but cannot establish that every object state was identical.
+
+### Make pizza · local goal review
+
+The simulator stopped while sampling particles for a pepperoni slice. The controller had sent commands through step 15,900. The original video ends at step 15,882. An action replay diverged from the recorded joint and camera observations, so we excluded its result.
+
+The task definition requires a finished pizza and the finished pizza on the cookie sheet. The original recording shows the dough on the tray by the sink. The robot opened the oven without transferring the tray, then returned to the refrigerator. The simulator log shows ingredient preparation and no conversion of the dough into a pizza. We assigned **0/2 (Q = 0.0000)** on review of those two conditions. The CSV marks this local estimate as `goal_audit`, distinct from `native` and `action_replay`.
 
 ## RoboDojo
 

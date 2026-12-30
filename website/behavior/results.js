@@ -46,7 +46,7 @@ export async function initBehavior() {
       row.task.toLowerCase().includes(query) &&
       (filter === 'all' || filter === row.result || (filter === 'failed' && row.result !== 'success') ||
        (filter === 'replay' && row.qSource === 'action_replay') ||
-       (filter === 'missing' && row.q === null)));
+       (filter === 'audit' && row.qSource === 'goal_audit')));
     const visible = expanded ? matches : matches.slice(0, limit);
     $('b1k-count').textContent = matches.length ? 'Showing ' + visible.length + ' of ' + matches.length : 'No matching tasks';
     $('b1k-grid').replaceChildren(...visible.map(row => {
@@ -54,6 +54,7 @@ export async function initBehavior() {
       card.className = 'b1k-' + row.result;
       const text = reasons[row.source] || (row.result === 'success' ? 'Success' : 'Native failure');
       const score = row.q === null ? 'Q unrecorded' :
+        row.qSource === 'goal_audit' ? 'Reviewed Q ' + row.q.toFixed(3) :
         (row.qSource === 'action_replay' ? 'Replay Q ' : 'Q ') + row.q.toFixed(3);
       card.append(element('b', row.task), element('span', text + ' · ' + score));
       return card;

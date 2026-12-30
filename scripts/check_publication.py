@@ -43,20 +43,32 @@ def verify_assisted_301():
             assert row["q_source"] == "native"
             scores.append(float(row["final_q"]))
             assert 0 <= scores[-1] <= 1
-        elif row["outcome_source"] == "unrecovered_robot_fall":
+        elif row["outcome_source"] == "simulator_particle_sampling_failure":
+            assert row["task"] == "make_pizza" and row["success"] == "0"
+            assert row["q_source"] == "goal_audit" and float(row["final_q"]) == 0.0
+        else:
             assert row["success"] == "0" and row["q_source"] == "action_replay"
             recovered[row["task"]] = float(row["final_q"])
-        else:
-            assert row["success"] == "0" and row["final_q"] == "" and not row["q_source"]
     assert sum(int(row["success"]) for row in rows) == 80
     assert round(mean(scores), 4) == 0.9351
+    # For each failed replay, keep the best goal option's numerator and denominator.
     assert recovered == {
-        "getting_organized_for_work": 0.2,
-        "loading_the_car": 0.0,
-        "putting_dishes_away_after_cleaning": 0.0,
+        "bringing_paper_to_recycling": 1 / 3,
+        "canning_food": 0 / 10,
+        "clean_a_patio": 0 / 1,
+        "clean_boxing_gloves": 0 / 2,
+        "clean_up_your_desk": 9 / 11,
+        "cook_bacon": 0 / 7,
+        "cook_cabbage": 0 / 4,
+        "freeze_pies": 0 / 7,
+        "getting_organized_for_work": 2 / 10,
+        "loading_the_car": 0 / 3,
+        "putting_dishes_away_after_cleaning": 0 / 14,
+        "setting_the_table": 7 / 8,
+        "turning_out_all_lights_before_sleep": 0 / 5,
     }
-    assert round(mean(scores + list(recovered.values())), 4) == 0.9058
-    print("Verified 100 BEHAVIOR Assisted 301 tasks, 86 native and 3 reconstructed Q scores.")
+    assert round(mean(float(row["final_q"]) for row in rows), 4) == 0.8264
+    print("Verified all 100 BEHAVIOR Assisted 301 tasks, 86 native scores, 13 replays and one goal review.")
 
 
 def verify_official_report(root, groups):
