@@ -2,10 +2,37 @@
 
 import contextlib
 import fcntl
+import json
 import re
 import time
 
+from .eval_with_progress import MARKER
 from .worker import read, write
+
+
+def terminal_q(folder, state):
+    """Only accept a score at the last confirmed step of this exact attempt."""
+    log = folder / "sim.log"
+    try:
+        with log.open("rb") as f:
+            f.seek(max(0, log.stat().st_size - 1024 * 1024))
+            _, marker, tail = f.read().rpartition(MARKER.encode())
+        if not marker:
+            return None
+        row = json.loads(tail.splitlines()[0])
+        if (
+            row["schema"] == 1
+            and row["source"] == "interrupted_state"
+            and row["sim_success"] is False
+            and all(row[k] == state[k] for k in ("attempt", "instance", "task"))
+            and row["steps"] == state["step"] > 0
+            and type(row["q"]) in (int, float)
+            and 0 <= row["q"] <= 1
+        ):
+            return row["q"]
+    except (OSError, ValueError, KeyError, IndexError, TypeError):
+        pass
+    return None
 
 
 def record(root, attempts):
@@ -50,13 +77,15 @@ def record(root, attempts):
             cases[uid] = (d, old, current)
         for uid, (d, old, current) in cases.items():
             stamp = time.time()
+            q = terminal_q(d / old["attempt"], old)
             record = dict(
                 attempt=old["attempt"],
                 task=old["task"],
                 instance=old["instance"],
                 step=old["step"],
                 success=False,
-                q=None,
+                q=q,
+                q_source="interrupted_state" if q is not None else None,
                 reviewed_at=stamp,
                 source="local_review",
                 reason="unrecovered_robot_fall",
@@ -69,7 +98,8 @@ def record(root, attempts):
                 old,
                 state="done",
                 success=False,
-                q=None,
+                q=q,
+                q_source=record["q_source"],
                 updated=stamp,
                 adjudication=record["reason"],
                 reason=record["reason"],

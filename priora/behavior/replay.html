@@ -17,7 +17,7 @@ const views=['hand_left','hand_right','head'],tools={drive_base:'底盘移动',m
 let uid=location.hash.slice(1),rows=[],r=null,info={},mode='film',version=null,step=0,follow=true,playing=true,imgKey='',epoch=0,rev=0,busy=false;
 function list(){
  let f=$('filterstate').value,q=$('query').value.toLowerCase().replaceAll('_',' '),a=rows.filter(t=>(task(t)+' '+t.instance).toLowerCase().includes(q)&&(!f||f=='active'&&active(t)||f===t.state||(t.state==='done'&&f===(t.success?'success':'fail'))));
- $('list').innerHTML=a.map(t=>'<button data-id="'+t.uid+'" class="'+(t.uid===uid?'sel':'')+'"><div class=row><small>'+host(t)+'</small><small class="'+(active(t)?'dot':'')+'">'+status(t)+'</small></div><b>'+task(t)+'</b><small>#'+t.instance+'　'+num(t.step)+' 步'+(t.q!=null?'　Q '+t.q.toFixed(3):'')+'</small></button>').join('');
+ $('list').innerHTML=a.map(t=>'<button data-id="'+t.uid+'" class="'+(t.uid===uid?'sel':'')+'"><div class=row><small>'+host(t)+'</small><small class="'+(active(t)?'dot':'')+'">'+status(t)+'</small></div><b>'+task(t)+'</b><small>#'+t.instance+'　'+num(t.step)+' 步'+(t.q!=null?'　Q '+t.q.toFixed(3)+(t.q_source==='interrupted_state'?' · 中断终态':''):'')+'</small></button>').join('');
  $('count').textContent=rows.filter(active).length+' 路运行中';
 }
 function choose(id){

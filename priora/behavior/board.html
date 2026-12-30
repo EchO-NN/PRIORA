@@ -9,7 +9,7 @@
 const el=id=>document.getElementById(id),states={launching:'加载场景',running:'执行中',thinking:'决策中',holding:'结束保持',check:'待核对',done:'已结算',queued:'待派发'},active=r=>['launching','running','thinking','holding'].includes(r.state),name=r=>r.task.replaceAll('_',' '),status=r=>r.adjudication==='unrecovered_robot_fall'?'翻倒失败':r.state==='done'?(r.success?'成功':'未成功'):states[r.state],machine=r=>r.lane||'—';
 let selected=null,frames='',data;let num=n=>n==null?'—':Number(n).toLocaleString();
 function render(){
- const rows=data.rows,a=rows.filter(active),scored=rows.filter(r=>r.native),d=rows.filter(r=>r.native||r.adjudication==='unrecovered_robot_fall'),n=d.length,s=d.filter(r=>r.success).length;
+ const rows=data.rows,a=rows.filter(active),d=rows.filter(r=>r.native||r.adjudication==='unrecovered_robot_fall'),scored=d.filter(r=>Number.isFinite(r.q)&&(r.native||r.q_source==="interrupted_state")),n=d.length,s=d.filter(r=>r.success).length;
  el('scope').textContent=new Set(rows.map(r=>r.task)).size+' 项任务 · '+rows.length+' 集';
  el('proCount').textContent=a.length+' 路';
  el('proStatus').textContent='加载场景 '+a.filter(r=>r.state==='launching').length+' 路';
@@ -17,7 +17,7 @@ function render(){
  el('stamp').textContent='北京时间 '+new Date(data.now*1000).toLocaleTimeString('zh-CN',{timeZone:'Asia/Shanghai'})+'　每 4 秒刷新';
  el('metrics').innerHTML=[['已统计',n+' / '+rows.length],['运行中',a.length],['成功率',n?(s*100/n).toFixed(1)+'%':'—'],['平均 Q 分',scored.length?(scored.reduce((v,r)=>v+r.q,0)/scored.length).toFixed(3):'—'],['待核对',rows.filter(r=>r.state==='check').length]].map(([k,v])=>'<article><small>'+k+'</small><strong>'+v+'</strong></article>').join('');
  el('bar').value=n;
- el('accounting').textContent='成功率含 '+(n-scored.length)+' 局翻倒失败，平均 Q 分仅统计 '+scored.length+' 局有原生分数的记录。';
+ el('accounting').textContent='成功率含 '+d.filter(r=>!r.native).length+' 局翻倒失败。平均 Q 分含 '+scored.filter(r=>r.native).length+' 局原生成绩和 '+scored.filter(r=>!r.native).length+' 局中断终态，缺分 '+(n-scored.length)+' 局。';
  let r=rows.find(t=>t.uid===selected)||a.find(x=>x.img)||a[0]||d.at(-1)||rows[0];
  el('lanes').innerHTML=a.sort((a,b)=>machine(a).localeCompare(machine(b))).map(t=>'<button data-id="'+t.uid+'" class="'+(r.uid===t.uid?'sel':'')+'"><div class=row>'+machine(t)+'<em>'+status(t)+'</em></div><b>'+name(t)+'</b><small>#'+t.instance+'　'+num(t.step)+' 步　'+(t.n||0)+' 次动作决策</small></button>').join('')||'<p>暂无运行中的任务</p>';
  el('watch').href='/replay#'+r.uid;el('title').textContent=name(r);el('tag').textContent=machine(r)+' · '+r.instance+' · '+status(r);el('tip').textContent=r.instruction.split('\n')[0];
@@ -25,7 +25,7 @@ function render(){
  if(key!==frames){frames=key;el('images').innerHTML=r.img?['head','hand_left','hand_right'].map((v,i)=>'<figure><img alt="相机画面" src="/view/'+r.uid+'/'+v+'?t='+key+'"><figcaption>'+['主视角','左腕','右腕'][i]+'</figcaption></figure>').join(''):'<p>等待首次观测</p>'}
  el('foot').textContent='控制步 '+num(r.step)+'　·　累计用量 '+num(r.tokens)+' tokens　·　'+(r.tier||'—')+(r.tool?'　·　'+r.tool:'');
  let f=el('filter').value, q=el('search').value.trim().toLowerCase().replaceAll('_',' '),filtered=rows.filter(t=>name(t).toLowerCase().includes(q)&&(!f||f===t.state||f==='live'&&active(t)||t.state==='done'&&f===(t.success?'success':'fail')));
- el('table').innerHTML='<table><thead><tr>'+['任务','实例','设备','状态','控制步','Q 分','Tokens'].map(k=>'<th>'+k+'</th>').join('')+'</tr></thead><tbody>'+filtered.map(t=>'<tr data-id="'+t.uid+'"><td>'+name(t)+'</td><td>'+t.instance+'</td><td>'+machine(t)+'</td><td class="'+(t.state==='check'?'error':'')+'">'+status(t)+'</td><td>'+num(t.step)+'</td><td>'+(t.q==null?'—':t.q.toFixed(3))+'</td><td>'+num(t.tokens)+'</td></tr>').join('')+'</tbody></table>';
+ el('table').innerHTML='<table><thead><tr>'+['任务','实例','设备','状态','控制步','Q 分','Tokens'].map(k=>'<th>'+k+'</th>').join('')+'</tr></thead><tbody>'+filtered.map(t=>'<tr data-id="'+t.uid+'"><td>'+name(t)+'</td><td>'+t.instance+'</td><td>'+machine(t)+'</td><td class="'+(t.state==='check'?'error':'')+'">'+status(t)+'</td><td>'+num(t.step)+'</td><td>'+(t.q==null?'—':t.q.toFixed(3)+(t.q_source==='interrupted_state'?' · 终态':''))+'</td><td>'+num(t.tokens)+'</td></tr>').join('')+'</tbody></table>';
 }
 document.addEventListener('click',e=>{const t=e.target.closest('[data-id]');if(t){selected=t.dataset.id;render();if(t.tagName==='TR')el('monitor').scrollIntoView({behavior:'smooth'})}});
 el('filter').onchange=render;el('search').oninput=render;async function update(){try{data=await(await fetch('/data')).json();render()}catch(e){el('stamp').textContent='刷新失败，正在重试'}finally{setTimeout(update,4000)}}update()

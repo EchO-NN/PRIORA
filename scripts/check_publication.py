@@ -33,20 +33,30 @@ def verify_assisted_301():
         "unrecovered_robot_fall": 3,
         "simulator_particle_sampling_failure": 1,
     }
-    scores = []
+    scores, recovered = [], {}
     for row in rows:
-        assert list(row) == ["task", "instance", "grasping_mode", "success", "final_q", "outcome_source"]
+        assert list(row) == ["task", "instance", "grasping_mode", "success", "final_q", "outcome_source", "q_source"]
         assert re.fullmatch(r"[A-Za-z0-9_]+", row["task"])
         assert row["instance"] == "301" and row["grasping_mode"] == "assisted"
         assert row["success"] in {"0", "1"}
         if row["outcome_source"] == "native":
+            assert row["q_source"] == "native"
             scores.append(float(row["final_q"]))
             assert 0 <= scores[-1] <= 1
+        elif row["outcome_source"] == "unrecovered_robot_fall":
+            assert row["success"] == "0" and row["q_source"] == "action_replay"
+            recovered[row["task"]] = float(row["final_q"])
         else:
-            assert row["success"] == "0" and row["final_q"] == ""
+            assert row["success"] == "0" and row["final_q"] == "" and not row["q_source"]
     assert sum(int(row["success"]) for row in rows) == 80
     assert round(mean(scores), 4) == 0.9351
-    print("Verified 100 BEHAVIOR Assisted 301 tasks and 86 native Q scores.")
+    assert recovered == {
+        "getting_organized_for_work": 0.2,
+        "loading_the_car": 0.0,
+        "putting_dishes_away_after_cleaning": 0.0,
+    }
+    assert round(mean(scores + list(recovered.values())), 4) == 0.9058
+    print("Verified 100 BEHAVIOR Assisted 301 tasks, 86 native and 3 reconstructed Q scores.")
 
 
 def verify_official_report(root, groups):

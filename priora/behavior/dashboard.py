@@ -36,7 +36,12 @@ def summary(root, t):
             }.get(p["event"], "running")
     r = read(d / "result.json")
     if r:
-        s.update(q=r["q_score"]["final"], success=r["success"], step=r["steps"])
+        s.update(
+            q=r["q_score"]["final"],
+            q_source="native",
+            success=r["success"],
+            step=r["steps"],
+        )
     return dict(
         t,
         **{
@@ -53,6 +58,7 @@ def summary(root, t):
                 "at",
                 "success",
                 "q",
+                "q_source",
                 "tool",
                 "start",
                 "updated",

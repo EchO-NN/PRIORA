@@ -77,3 +77,74 @@ def test_remote_command(tmp_path):
     assert "127.0.0.1:18050:127.0.0.1:18050" in cmd
     assert "--instance-indices 4" in cmd[-1] and "--write-video" in cmd[-1]
     assert str(output) == "/eval/attempt"
+
+
+@pytest.mark.parametrize("q", [0.0, 0.375, 1.0])
+def test_fall_keeps_partial_credit_separate_from_success(tmp_path, capsys, q):
+    from priora.behavior.eval_with_progress import with_progress
+    from priora.behavior.record_fall import record, terminal_q
+
+    job = {"uid": "002-0", "task": "example", "index": 0, "instance": 301}
+    worker.write(tmp_path / "manifest.json", [job])
+    folder = tmp_path / job["uid"]
+    attempt = "002-0-123456789a"
+    d = folder / attempt
+    d.mkdir(parents=True)
+    state = dict(job, attempt=attempt, step=83, state="check")
+    worker.write(folder / "status.json", state)
+    worker.write(d / "state.json", state)
+    worker.write(d / "error.json", {"reason": "no motion"})
+
+    class Evaluator:
+        cfg = SimpleNamespace(task=SimpleNamespace(name=job["task"]))
+        instance_eval_states = (
+            SimpleNamespace(
+                instance_id=301,
+                env_accessor=SimpleNamespace(success=False),
+                metrics=[
+                    SimpleNamespace(
+                        initial_predicate_states=[[False] * 8],
+                        timesteps=83,
+                        aggregate=lambda: {"q_score": {"final": q}},
+                    )
+                ],
+            ),
+        )
+
+        def run(self, problem=None):
+            if problem:
+                raise problem
+            return "native"
+
+    evaluator = with_progress(Evaluator, attempt)()
+    assert evaluator.run() == "native"
+    with pytest.raises(RuntimeError, match="physics"):
+        evaluator.run(RuntimeError("physics"))
+    assert not capsys.readouterr().out
+    with pytest.raises(RuntimeError, match="Policy error"):
+        evaluator.run(
+            RuntimeError("Error in inference server:\nPolicy error. See private log.")
+        )
+    (d / "sim.log").write_text(capsys.readouterr().out + "shutdown\n")
+    for stale in [
+        {"step": 82},
+        {"instance": 302},
+        {"task": "other"},
+        {"attempt": "other"},
+    ]:
+        assert terminal_q(d, dict(state, **stale)) is None
+    record(tmp_path, [attempt])
+    row = summary(tmp_path, job)
+    assert not row["native"] and row["success"] is False
+    assert row["q"] == q and row["q_source"] == "interrupted_state"
+    assert worker.read(folder / "adjudication.json")["q"] == q
+    assert not (folder / "result.json").exists()
+    assert not (d / "native.json").exists()
+
+
+def test_no_q_for_missing_or_corrupt_log(tmp_path):
+    from priora.behavior.record_fall import terminal_q
+
+    assert terminal_q(tmp_path, {}) is None
+    (tmp_path / "sim.log").write_text('PRIORA_TERMINAL_Q_V1 {"q":')
+    assert terminal_q(tmp_path, {}) is None

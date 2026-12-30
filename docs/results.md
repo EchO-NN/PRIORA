@@ -76,11 +76,23 @@ This local evaluation uses public instance **301** for each of 100 different hou
 | Native success | 80 | 80 |
 | Native failure | 6 | 6 |
 | No motion after a retry | 10 | 0 |
-| Robot fell and did not recover | 3 | 0 |
+| Robot fell and did not recover | 3 | 3 |
 | Simulator particle sampling failed | 1 | 0 |
-| **Total** | **100** | **86** |
+| **Total** | **100** | **89** |
 
-**Success is 80/100 (80.00%).** The last three failure categories are local decisions. The evaluator returned a final Q for 86 episodes, with a mean of **0.9351** on a 0–1 scale. Blank Q fields indicate missing scores. Success and final Q use different denominators.
+**Success is 80/100 (80.00%).** The last three failure categories are local decisions. Mean final Q is **0.9058** across 89 tasks. The original evaluator wrote 86 scores with a mean of 0.9351. Three more come from replaying the recorded actions. The CSV identifies both the outcome source and the Q source. Eleven scores remain missing.
+
+### Assisted 301 fall replays
+
+The robot fell and did not recover in these three episodes. Each original run stopped before the evaluator wrote its final JSON. We replayed the saved 23-dimensional actions on the same public instance with the original seed and assisted grasping. Each replay stopped after the last recorded action. There were no new policy calls or attempts to finish the task.
+
+| Task | Steps | Decision states compared | Camera images compared | New goals / total in best option | Replay Q |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Getting organized for work | 8,410 | 228 | 54 | 2/10 | 0.2000 |
+| Loading the car | 11,424 | 363 | 69 | 0/3 | 0.0000 |
+| Putting dishes away after cleaning | 7,972 | 160 | 48 | 0/14 | 0.0000 |
+
+We compared the arm, trunk and gripper readings at every decision against the three-decimal logs. We also checked sampled head and wrist views, including the final frame. These checks support the reconstruction but cannot establish that every object state was identical. For a failed episode, the task metric counts predicates that were false at reset and true at the final step, divides by the number of predicates in that option and takes the highest fraction across goal options. All three outcomes remain failures.
 
 ## RoboDojo
 
