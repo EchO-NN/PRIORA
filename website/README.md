@@ -18,7 +18,7 @@ The previous `robocoliseum/` URL redirects into the shared page. Links to indivi
 
 ## BEHAVIOR-1K 2026
 
-The [BEHAVIOR explorer](https://echo-nn.github.io/PRIORA/#behavior) reads the [combined CSV](behavior/assisted-301-302.csv) and pairs the two public instances of each task. The instance selector updates the metrics, cards and download link. Search and outcome filters only narrow the cards. The publication check compares all 200 rows with the [301](behavior/assisted-301.csv) and [302](behavior/assisted-302.csv) files. Each row gives the source of the outcome and the source of Q separately. See [scoring and replay checks](../docs/results.md#behavior-1k-2026).
+The [BEHAVIOR explorer](https://echo-nn.github.io/PRIORA/#behavior) uses the [task averages CSV](behavior/assisted-task-means.csv) for the dashboard and download. Each row averages two episodes and records how many Q scores came from each source. The dashboard gives all 100 tasks equal weight. Search and success-rate filters affect only the task cards. See [scoring details](../docs/results.md#behavior-1k-2026).
 
 ## RoboDojo
 

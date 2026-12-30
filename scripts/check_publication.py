@@ -22,91 +22,29 @@ def read(path):
 
 
 def verify_assisted():
-    def load(name):
-        data = (WEB / "behavior" / f"assisted-{name}.csv").read_text(encoding="utf-8")
-        # The browser reads a simple comma-delimited table without quoted fields.
-        assert '"' not in data
-        return list(csv.DictReader(data.splitlines()))
-
-    rows = load("301-302")
-    assert len(rows) == 200
-    parts = {key: load(key) for key in ("301", "302")}
-    assert rows == sorted(parts["301"] + parts["302"], key=lambda r: (r["task"], r["instance"]))
-    assert {r["task"] for r in parts["301"]} == {r["task"] for r in parts["302"]}
-    assert Counter(r["outcome_source"] for r in parts["301"]) == {
-        "native": 86,
-        "policy_no_motion_after_retry": 10,
-        "unrecovered_robot_fall": 3,
-        "simulator_particle_sampling_failure": 1,
-    }
-    assert Counter(r["outcome_source"] for r in parts["302"]) == {
-        "native": 84, "policy_no_motion_after_retry": 16,
-    }
-    recovered = defaultdict(dict)
-    successes = Counter()
-    for instance, won, native_q, final_q in [("301", 80, 0.9351, 0.8264), ("302", 81, 0.9643, 0.8553)]:
-        group = parts[instance]
-        assert len(group) == len({r["task"] for r in group}) == 100
-        native = []
-        for r in group:
-            assert list(r) == ["task", "instance", "grasping_mode", "success", "final_q", "outcome_source", "q_source"]
-            assert re.fullmatch(r"[A-Za-z0-9_]+", r["task"])
-            assert r["instance"] == instance and r["grasping_mode"] == "assisted"
-            assert r["success"] in {"0", "1"}
-            successes[r["task"]] += int(r["success"])
-            score = float(r["final_q"])
-            assert 0 <= score <= 1
-            if r["outcome_source"] == "native":
-                assert r["q_source"] == "native"
-                assert r["success"] == "0" or score == 1
-                native.append(score)
-            else:
-                assert r["success"] == "0"
-                recovered[instance, r["q_source"]][r["task"]] = score
-        assert sum(int(r["success"]) for r in group) == won
-        assert round(mean(native), 4) == native_q
-        assert round(mean(float(r["final_q"]) for r in group), 4) == final_q
-        assert recovered[instance, "goal_audit"] == {"make_pizza": 0.0}
-    assert next(r for r in parts["301"] if r["task"] == "make_pizza")["outcome_source"] == "simulator_particle_sampling_failure"
-    assert Counter(successes.values()) == {2: 69, 1: 23, 0: 8}
-    assert round(mean(float(r["final_q"]) for r in rows), 4) == 0.8409
-    assert round(mean(float(r["final_q"]) for r in rows if r["q_source"] != "goal_audit"), 4) == 0.8494
-    # For each failed replay, keep the best goal option's numerator and denominator.
-    assert recovered["301", "action_replay"] == {
-        "bringing_paper_to_recycling": 1 / 3,
-        "canning_food": 0 / 10,
-        "clean_a_patio": 0 / 1,
-        "clean_boxing_gloves": 0 / 2,
-        "clean_up_your_desk": 9 / 11,
-        "cook_bacon": 0 / 7,
-        "cook_cabbage": 0 / 4,
-        "freeze_pies": 0 / 7,
-        "getting_organized_for_work": 2 / 10,
-        "loading_the_car": 0 / 3,
-        "putting_dishes_away_after_cleaning": 0 / 14,
-        "setting_the_table": 7 / 8,
-        "turning_out_all_lights_before_sleep": 0 / 5,
-    }
-    assert recovered["302", "action_replay"] == {
-        "set_up_a_coffee_station_in_your_kitchen": 0 / 6,
-        "putting_shoes_on_rack": 6 / 10,
-        "storing_food": 3 / 8,
-        "clean_up_your_desk": 8 / 11,
-        "cook_bacon": 0 / 7,
-        "freeze_pies": 3 / 7,
-    }
-    assert recovered["302", "interrupted_state"] == {
-        "unloading_the_car": 1 / 2,
-        "turning_out_all_lights_before_sleep": 2 / 5,
-        "thawing_frozen_food": 1 / 3,
-        "polishing_shoes": 2 / 3,
-        "store_honey": 0,
-        "putting_dirty_dishes_in_sink": 0,
-        "clean_a_keyboard": 0,
-        "dispose_of_batteries": 1 / 4,
-        "laying_tile_floors": 1 / 4,
-    }
-    print("Verified 200 BEHAVIOR Assisted episodes, 170 native scores, 9 saved states, 19 replays and 2 reviews.")
+    data = (WEB / "behavior" / "assisted-task-means.csv").read_text(encoding="utf-8")
+    # The browser reads a simple comma-delimited table without quoted fields.
+    assert '"' not in data
+    rows = list(csv.DictReader(data.splitlines()))
+    assert len(rows) == len({r["task"] for r in rows}) == 100
+    sources = ["evaluator_count", "saved_state_count", "replay_count", "goal_review_count"]
+    for r in rows:
+        assert list(r) == ["task", "episodes", "success_rate_pct", "mean_final_q", *sources]
+        assert re.fullmatch(r"[A-Za-z0-9_]+", r["task"])
+        assert r["episodes"] == "2"
+        assert all(r[key] in {"0", "1", "2"} for key in sources)
+        assert sum(int(r[key]) for key in sources) == 2
+        rate, q = float(r["success_rate_pct"]), float(r["mean_final_q"])
+        assert rate in (0, 50, 100) and rate / 100 <= q <= 1
+        assert rate / 50 <= int(r["evaluator_count"])
+        if r["goal_review_count"] != "0":
+            assert r["task"] == "make_pizza" and r["goal_review_count"] == "2" and q == 0
+    assert [sum(int(r[key]) for r in rows) for key in sources] == [170, 9, 19, 2]
+    rates = [float(r["success_rate_pct"]) for r in rows]
+    assert Counter(rates) == {100: 69, 50: 23, 0: 8}
+    assert mean(rates) == 80.5
+    assert abs(mean(float(r["mean_final_q"]) for r in rows) - 0.8408701298701299) < 1e-12
+    print("Verified 100 BEHAVIOR task averages across 200 assisted episodes.")
 
 
 def verify_official_report(root, groups):

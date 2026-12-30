@@ -50,11 +50,11 @@ For a live GPT run, install the relevant simulator and assets, then sign in with
 
 ## Results
 
-| Benchmark | Evaluation | Coverage | Success rate | Score / 100 |
+| Benchmark | Evaluation | Coverage | Success rate | Score |
 | --- | --- | --- | ---: | ---: |
-| [RoboColiseum II](https://echo-nn.github.io/PRIORA/#summary) | Official evaluation · review pending | 50/50 tasks | — | **59.61** |
-| [BEHAVIOR-1K 2026](https://echo-nn.github.io/PRIORA/#behavior) | Local · assisted grasping | 100 tasks × 2 instances (301 and 302) | **80.50%** | — |
-| [RoboColiseum II](docs/results.md#local-evaluation) | Local · direct control | 50 task–robot pairs, 500 episodes | 46.35% | 57.12 |
+| [RoboColiseum II](https://echo-nn.github.io/PRIORA/#summary) | Official evaluation · review pending | 50/50 tasks | — | **59.61** / 100 |
+| [BEHAVIOR-1K 2026](https://echo-nn.github.io/PRIORA/#behavior) | Local · assisted grasping | 100 tasks, 200 episodes | **80.50%** | **0.8409** mean Q |
+| [RoboColiseum II](docs/results.md#local-evaluation) | Local · direct control | 50 task–robot pairs, 500 episodes | 46.35% | 57.12 / 100 |
 | [RoboDojo](docs/results.md#robodojo) | Full with WALL | 42 tasks, 630 episodes | 85.28% | — |
 | RoboDojo, excluding Open | Full with WALL | 34 tasks, 510 episodes | 89.31% | — |
 | RoboDojo, excluding Open | RGB with WALL | 34 tasks, 510 episodes | 85.42% | — |
@@ -63,9 +63,9 @@ For a live GPT run, install the relevant simulator and assets, then sign in with
 
 [Explore all 50 official task scores](https://echo-nn.github.io/PRIORA/#official-tasks) · [Task and stage scores CSV](website/robocoliseum/official-tasks.csv) · [Four-dimension summary](docs/results.md#official-evaluation)
 
-**BEHAVIOR-1K.** R1Pro completed **161 of 200 episodes** with assisted grasping. Mean final Q was **0.8409** on a 0–1 scale. The evaluator saved 170 final scores. We recovered 9 scores from saved goal states, 19 from action replays and 2 from local reviews of the original recordings. All 30 interrupted episodes count as failures.
+**BEHAVIOR-1K.** We averaged R1Pro’s success rate and final Q across two assisted-grasping episodes per task, then weighted all 100 tasks equally. All 30 interrupted episodes count as failures. The Q average includes two local estimates from the original recordings.
 
-[Results by instance and scoring details](docs/results.md#behavior-1k-2026) · [All 200 episode results (CSV)](website/behavior/assisted-301-302.csv)
+[Scoring details](docs/results.md#behavior-1k-2026) · [Task averages (CSV)](website/behavior/assisted-task-means.csv)
 
 Local RoboColiseum II and RoboDojo results weight dimensions equally. Each benchmark has its own scoring rules.
 

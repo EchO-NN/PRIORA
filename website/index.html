@@ -16,8 +16,8 @@
     <link rel="stylesheet" href="styles.css?v=shared2" />
     <link rel="preload" href="assets/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="robocoliseum/gallery.css?v=rcAgents1" />
-    <link rel="stylesheet" href="project.css?v=assistedPair1" />
-    <script type="module" src="project.js?v=assistedPair1"></script>
+    <link rel="stylesheet" href="project.css?v=taskMeans1" />
+    <script type="module" src="project.js?v=taskMeans1"></script>
   </head>
   <body>
     <a class="skip" href="#gallery">Skip to episode gallery</a>
@@ -69,7 +69,7 @@
         <nav class="wrap scoreline" aria-label="Benchmark highlights">
           <a href="#results"><span>RoboDojo</span><strong>85.28%</strong><small>Full · Five-dimension success rate</small></a>
           <a href="#summary"><span>RoboColiseum II</span><strong>59.61 <small>/ 100</small></strong><small>Official score · Review pending</small></a>
-          <a href="#behavior"><span>BEHAVIOR-1K 2026</span><strong>80.50%</strong><small>Assisted 301 + 302 · Local success rate</small></a>
+          <a href="#behavior"><span>BEHAVIOR-1K 2026</span><strong>80.50%</strong><small>Assisted grasping · Mean success rate</small></a>
         </nav>
         <figure class="wrap" id="pipeline" hidden>
           <a href="assets/priora-pipeline.svg?v=2612.22936v1" aria-label="Open full pipeline figure">
@@ -444,38 +444,26 @@
           <div class="section-heading">
             <div>
               <h3 id="behavior-title">BEHAVIOR-1K 2026 · Assisted grasping</h3>
-              <p class="lead">Local evaluation · R1Pro · 100 tasks across two public instances</p>
+              <p class="lead">Local evaluation · R1Pro · Two episodes per task, all tasks weighted equally</p>
             </div>
-            <a id="b1k-download" href="behavior/assisted-301-302.csv" download>Episode results CSV ↓</a>
+            <a id="b1k-download" href="behavior/assisted-task-means.csv" download>Task averages CSV ↓</a>
           </div>
-          <div class="scope-select" id="b1k-instances" role="group" aria-label="Public instances">
-            <button data-instance="301-302" aria-pressed="true">Combined</button>
-            <button data-instance="301" aria-pressed="false">301</button>
-            <button data-instance="302" aria-pressed="false">302</button>
-          </div>
-          <div class="score-grid" id="b1k-metrics" aria-live="polite"></div>
-          <p class="footnote"><span id="b1k-sources"></span> <a href="https://github.com/EchO-NN/PRIORA/blob/main/docs/results.md#behavior-1k-2026">How we verified Q</a></p>
+          <div class="score-grid" id="b1k-metrics"></div>
+          <p class="footnote">All 30 interrupted episodes count as failures. Mean Q includes 170 evaluator scores, 9 from saved goal states, 19 from action replays and 2 local estimates from video review. <a href="https://github.com/EchO-NN/PRIORA/blob/main/docs/results.md#behavior-1k-2026">Scoring details</a></p>
           <div class="b1k-head">
-            <h4>Task outcomes</h4>
+            <h4>Task averages</h4>
             <div class="b1k-controls">
               <input type="search" id="b1k-search" aria-label="Search BEHAVIOR tasks" placeholder="Search tasks">
-              <select id="b1k-filter" aria-label="Filter BEHAVIOR outcomes">
-                <option value="all">All outcomes</option>
-                <option value="success">Successes</option>
-                <option value="failed">All failures</option>
-                <option value="native">Native failures</option>
-                <option value="review">Local failures</option>
-                <option value="state">Q from saved state</option>
-                <option value="replay">Q from replay</option>
-                <option value="audit">Q from goal review</option>
+              <select id="b1k-filter" aria-label="Filter by mean success rate">
+                <option value="all">All success rates</option>
+                <option value="100">100% success</option>
+                <option value="50">50% success</option>
+                <option value="0">0% success</option>
               </select>
             </div>
           </div>
-          <div class="b1k-key">
-            <span id="b1k-count" role="status"></span>
-            <span class="b1k-success">Success</span><span class="b1k-native">Native failure</span><span class="b1k-review">Local failure</span>
-          </div>
-          <div id="b1k-grid" aria-label="Task results"></div>
+          <span id="b1k-count" role="status"></span>
+          <div id="b1k-grid" aria-label="Task averages"></div>
           <button id="b1k-more" aria-controls="b1k-grid" hidden></button>
           <p id="b1k-error" role="status" hidden>Task results could not load. Download the CSV above to see all 100 tasks.</p>
         </section>
