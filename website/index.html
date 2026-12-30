@@ -15,9 +15,9 @@
     <meta property="og:image" content="https://echo-nn.github.io/PRIORA/media/posters/play_Xylophone--standard--1.jpg" />
     <link rel="stylesheet" href="styles.css?v=shared2" />
     <link rel="preload" href="assets/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="robocoliseum/gallery.css?v=rcAgents1" />
-    <link rel="stylesheet" href="project.css?v=taskMeans1" />
-    <script type="module" src="project.js?v=taskMeans1"></script>
+    <link rel="stylesheet" href="robocoliseum/gallery.css?v=b1k1" />
+    <link rel="stylesheet" href="project.css?v=b1k1" />
+    <script type="module" src="project.js?v=b1k1"></script>
   </head>
   <body>
     <a class="skip" href="#gallery">Skip to episode gallery</a>
@@ -88,8 +88,8 @@
             <button id="next-preview" aria-label="Next preview" aria-controls="reel"><svg class="icon" aria-hidden="true"><use href="#pr-arrow"/></svg></button>
           </div>
         </div>
-        <p class="pr-description">GPT-6.3 Astra reviews motion proposals from WALL on <strong>RoboDojo</strong> and controls the robot directly on <strong>RoboColiseum II</strong>.</p>
-        <div id="reel" role="group" aria-label="Featured replays from both benchmarks"></div>
+        <p class="pr-description">GPT-6.3 Astra reviews motion proposals from WALL on <strong>RoboDojo</strong> and controls the robot directly on <strong>RoboColiseum II</strong> and <strong>BEHAVIOR-1K</strong>.</p>
+        <div id="reel" role="group" aria-label="Featured replays from all three benchmarks"></div>
       </section>
       <p class="wrap" id="load-error" role="alert" hidden></p>
       <section class="band" id="gallery" aria-labelledby="gallery-title">
@@ -109,6 +109,7 @@
               <button data-scope="all" aria-pressed="true">All benchmarks</button>
               <button data-scope="dojo" aria-pressed="false">RoboDojo</button>
               <button data-scope="coliseum" aria-pressed="false">RoboColiseum II</button>
+              <button data-scope="behavior" aria-pressed="false">BEHAVIOR-1K</button>
             </div>
             <div id="dojo-tools" class="toolbar" hidden>
               <label class="select">
@@ -129,6 +130,7 @@
             <label class="select"><select id="platform" aria-label="Robot"><option value="">All robots</option></select><svg class="icon" aria-hidden="true"><use href="#down"/></svg></label>
             <label class="select"><select id="outcome" aria-label="Replay outcome"><option value="">All outcomes</option><option value="true">Successful replays</option><option value="false">Failed replays</option></select><svg class="icon" aria-hidden="true"><use href="#down"/></svg></label>
           </div>
+          <p class="gallery-note" id="behavior-note" hidden>Each task has two 30 fps replays. Switch between the head camera and either wrist, or watch all three together. Scores average both episodes. <a href="#behavior">Task averages ↓</a></p>
           <p class="gallery-note" id="dojo-note" hidden>These recordings show an earlier PRIORA-Full controller (Appendix C.3). The archive includes seven revised judgments. <a href="#results">Paper results ↓</a></p>
           <p class="gallery-note" id="coliseum-note" hidden>All 500 episodes have 30 fps replays. Each task and robot pair has ten episodes. The outcome filter only changes which replays appear. <a href="#summary">Results ↓</a> · <a href="#rc-agents">Agent comparison ↓</a> · <a href="#rc-heatmap">Heatmap ↓</a></p>
           <div id="dimension-filters" class="filters" role="group" aria-label="Task dimension" hidden></div>
@@ -446,7 +448,9 @@
               <h3 id="behavior-title">BEHAVIOR-1K 2026 · Assisted grasping</h3>
               <p class="lead">Local evaluation · R1Pro · Two episodes per task, all tasks weighted equally</p>
             </div>
-            <a id="b1k-download" href="behavior/assisted-task-means.csv" download>Task averages CSV ↓</a>
+            <div class="b1k-links"><a href="#gallery-behavior">Watch 200 replays ↑</a>
+              <a id="b1k-download" href="behavior/assisted-task-means.csv" download>Task averages CSV ↓</a>
+            </div>
           </div>
           <div class="score-grid" id="b1k-metrics"></div>
           <p class="footnote">All 30 interrupted episodes count as failures. Mean Q includes 170 evaluator scores, 9 from saved goal states, 19 from action replays and 2 local estimates from video review. <a href="https://github.com/EchO-NN/PRIORA/blob/main/docs/results.md#behavior-1k-2026">Scoring details</a></p>
@@ -605,6 +609,12 @@
         <p id="error" role="alert" hidden></p>
         <div class="tools">
           <button id="back" aria-label="Previous frame">←</button><button id="forward" aria-label="Next frame">→</button>
+          <select id="watch-view" aria-label="Camera view" hidden>
+            <option value="all">All views</option>
+            <option value="head">Head</option>
+            <option value="left">Left wrist</option>
+            <option value="right">Right wrist</option>
+          </select>
           <span id="sample"></span>
           <a id="download" download>MP4 ↓</a>
         </div>
@@ -626,10 +636,11 @@
           <p id="prompt"></p>
           <div class="info">
           <div>Control steps<strong id="steps"></strong></div>
-          <div>Stage mean<strong id="stage"></strong></div>
-          <div>Score<strong id="weighted"></strong></div>
+          <div><span id="stage-label">Stage mean</span><strong id="stage"></strong></div>
+          <div><span id="weighted-label">Score</span><strong id="weighted"></strong></div>
           <div>Dispatches<strong id="rc-calls"></strong></div>
         </div>
+          <p id="replay-note" hidden></p>
           <details id="rc-breakdown">
             <summary id="rc-attempts">Stage scores</summary>
             <ol id="rc-stages"></ol>

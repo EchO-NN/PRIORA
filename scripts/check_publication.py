@@ -21,7 +21,7 @@ def read(path):
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def verify_assisted():
+def verify_assisted(assets_path=None):
     data = (WEB / "behavior" / "assisted-task-means.csv").read_text(encoding="utf-8")
     # The browser reads a simple comma-delimited table without quoted fields.
     assert '"' not in data
@@ -44,7 +44,67 @@ def verify_assisted():
     assert Counter(rates) == {100: 69, 50: 23, 0: 8}
     assert mean(rates) == 80.5
     assert abs(mean(float(r["mean_final_q"]) for r in rows) - 0.8408701298701299) < 1e-12
-    print("Verified 100 BEHAVIOR task averages across 200 assisted episodes.")
+    verify_behavior_replays({r["task"]: r for r in rows}, assets_path)
+
+
+def verify_behavior_replays(rows, assets_path):
+    root = WEB / "behavior"
+    manifest = read(root / "replays.json")
+    lock = read(WEB / "media-lock.json")
+    assert manifest["release"] == lock["behavior"]["release"]
+    assert (manifest["width"], manifest["height"], manifest["fps"]) == (672, 448, 30)
+    assert [t["task"] for t in manifest["tasks"]] == sorted(rows)
+    assets = {a["name"]: a for page in read(assets_path) for a in page} if assets_path else {}
+    digests, posters, files = set(), set(), set()
+    frames = moves = 0
+    for task in manifest["tasks"]:
+        key = task["task"]
+        clips = task["clips"]
+        assert len(clips) == 2 and task["instruction"].strip()
+        assert 100 * mean(c["success"] for c in clips) == float(rows[key]["success_rate_pct"])
+        for number, clip in enumerate(clips, 1):
+            assert type(clip["success"]) is bool
+            digest = clip["sha256"]
+            assert re.fullmatch("[0-9a-f]{64}", digest) and digest not in digests
+            digests.add(digest)
+            name = clip["file"]
+            slug = key.lower().replace("_", "-")
+            assert name == f"b1k-{slug}-{number}-{digest[:12]}.mp4"
+            files.add(name)
+            poster = root / "media" / Path(name).with_suffix(".webp")
+            posters.add(poster.name)
+            assert hashlib.sha256(poster.read_bytes()).hexdigest() == lock["files"][poster.relative_to(ROOT).as_posix()]
+            path = "recordings/behavior/" + name
+            assert lock["files"][path] == digest
+            if assets_path:
+                asset = assets[name]
+                assert asset["state"] == "uploaded" and asset["size"] == clip["bytes"]
+                assert asset["digest"] == "sha256:" + digest
+            else:
+                assert (ROOT / path).stat().st_size == clip["bytes"]
+                assert hashlib.sha256((ROOT / path).read_bytes()).hexdigest() == digest
+            assert clip["steps"] - clip["frames"] == (18 if key == "make_pizza" and number == 2 else 0)
+            trace = clip["motions"]
+            assert trace[0][0] == 0
+            previous = -1
+            for frame, kind, *params in trace:
+                assert previous < frame < clip["frames"]
+                previous = frame
+                if kind == "base":
+                    assert not params
+                else:
+                    assert kind in {"left", "right", "both", "hand", "combined", "body"}
+                    mode, points = params
+                    assert mode in {"eef", "joint"} and points > 0
+            frames += clip["frames"]
+            moves += len(trace)
+    assert len(files) == 200 and frames == 1045379 and moves == 24995
+    assert {p.name for p in (root / "media").iterdir()} == posters
+    if assets_path:
+        assert {name for name in assets if name.endswith(".mp4")} == files
+        for name in ("replays.json", "assisted-task-means.csv"):
+            assert assets[name]["digest"] == "sha256:" + hashlib.sha256((root / name).read_bytes()).hexdigest()
+    print(f"Verified 100 BEHAVIOR task means, {len(files)} replays and {moves:,} action blocks.")
 
 
 def verify_official_report(root, groups):
@@ -202,8 +262,8 @@ def verify_robocoliseum(release_assets=None):
     print(f"Verified {len(digests)} unique 30 fps replays and {len(rows)} scored RoboColiseum II episodes.")
 
 
-def verify(release_assets=None):
-    verify_assisted()
+def verify(release_assets=None, behavior_assets=None):
+    verify_assisted(behavior_assets)
     verify_robocoliseum(release_assets)
     assert read(DATA / "paper.json") == build(), "Run python3 scripts/build_paper.py"
     print("Verified paper data and success rates from all 42 tasks.")
@@ -255,4 +315,6 @@ def verify(release_assets=None):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--release-assets", type=Path, help="Validate streamed replays against the GitHub release asset listing")
-    verify(parser.parse_args().release_assets)
+    parser.add_argument("--behavior-assets", type=Path, help="BEHAVIOR release asset listing")
+    args = parser.parse_args()
+    verify(args.release_assets, args.behavior_assets)

@@ -1,4 +1,4 @@
-/* RoboColiseum II replay dialog */
+/* Shared simulation replay dialog */
 :where(#watch, #summary) button{border-radius:7px;padding:5px 9px}
 :where(#watch, #summary) :is(button,input,select){min-width:0}
 :where(#watch, #summary, #notes) a:hover{text-decoration:underline}
@@ -14,7 +14,7 @@
 :where(#watch) .yes{color:#086652;background:#e0f6ef}
 :where(#watch) .no{color:#a03c31;background:#ffefeb}
 #watch-player{background:#101828;color:white;border-radius:11px;overflow:hidden}
-:where(#watch) .screen{position:relative;overflow:hidden;aspect-ratio:640/var(--h,400);cursor:pointer}
+:where(#watch) .screen{position:relative;overflow:hidden;aspect-ratio:var(--w,640)/var(--h,400);cursor:pointer}
 :where(#watch) .screen video{position:absolute;display:block;width:100%;height:100%;left:0;top:0}
 #overlay{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:58px;height:58px;background:#101828af;border:1px solid #ffffffb0;border-radius:50%;backdrop-filter:blur(4px)}
 #overlay:hover{background:#164dccc9}
@@ -29,7 +29,7 @@
 #frame{white-space:nowrap}
 #watch-player:fullscreen,#watch-player.large{display:flex;justify-content:center;flex-direction:column;align-items:center;background:#080e19;border-radius:0}
 #watch-player.large{position:fixed;inset:0;z-index:20}
-:is(#watch-player:fullscreen,#watch-player.large) .screen{width:min(100vw,calc((100dvh - 55px)*640/var(--h,400)))}
+:is(#watch-player:fullscreen,#watch-player.large) .screen{width:min(100vw,calc((100dvh - 55px)*var(--w,640)/var(--h,400)))}
 :is(#watch-player:fullscreen,#watch-player.large) .controls{width:100%}
 :where(#watch) .tools{gap:5px;font-size:.8rem;color:var(--muted);margin:12px 0 17px}
 :where(#watch) .tools button{font-size:1rem;line-height:1.2;color:var(--ink);border:1px solid var(--line)}
@@ -316,3 +316,16 @@ html.viewing:has(#watch[open]){overflow:hidden}
   #rc-comparison thead th[data-key=crsemb] { min-width: 109px; }
   #rc-agents .best-key { margin-left: 0; }
 }
+
+#watch.paired #examples { grid-template-columns: repeat(2, minmax(0, 155px)); }
+#replay-note { font-size: .83rem; color: var(--muted); margin: 0 0 12px; }
+
+/* The evaluator stacks 224px wrists at left beside a 448px head view.
+   Crop the same video element to preserve playback time and speed. */
+#watch-view { font: inherit; color: var(--ink); width: auto; height: auto; padding: 5px 7px; }
+#watch-player:not(.large):not(:fullscreen) #screen:is([data-view="head"],[data-view="left"],[data-view="right"]) {
+  width: min(100%, max(370px, 58vh)); margin-inline: auto;
+}
+#screen[data-view="head"] video { width: 150%; left: -50%; max-width: none; }
+#screen:is([data-view="left"],[data-view="right"]) video { width: 300%; height: 200%; max-width: none; max-height: none; }
+#screen[data-view="right"] video { top: -100%; }

@@ -67,7 +67,7 @@ The two PRIORA rows show the official evaluation and the local public-layout run
 
 ## BEHAVIOR-1K 2026
 
-[Task explorer](https://echo-nn.github.io/PRIORA/#behavior) · [Task averages (CSV)](../website/behavior/assisted-task-means.csv) · [Adapter setup](../priora/behavior/README.md)
+[Task explorer](https://echo-nn.github.io/PRIORA/#behavior) · [Watch the 200 replays](https://echo-nn.github.io/PRIORA/#gallery-behavior) · [Task averages (CSV)](../website/behavior/assisted-task-means.csv) · [Adapter setup](../priora/behavior/README.md)
 
 | Evaluation | Tasks | Episodes | Mean success rate | Mean final Q |
 | --- | ---: | ---: | ---: | ---: |

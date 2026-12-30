@@ -22,6 +22,7 @@ weights/
 *.mp4
 /website/media/
 /website/robocoliseum/media/
+/website/behavior/media/
 /website/assets/priora-pipeline.svg
 /recordings/
 

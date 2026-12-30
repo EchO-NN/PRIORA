@@ -18,7 +18,8 @@ LOCK = json.loads((ROOT / "website/media-lock.json").read_text(encoding="utf8"))
 DOWNLOAD = "https://github.com/EchO-NN/PRIORA/releases/download/"
 RELEASE = DOWNLOAD + "replays-20261223/"
 COLISEUM = LOCK["coliseum"]
-CLIPS = DOWNLOAD + COLISEUM["release"] + "/"
+BEHAVIOR = LOCK["behavior"]
+STREAMS = {"robocoliseum": COLISEUM, "behavior": BEHAVIOR}
 
 
 def digest(path):
@@ -66,9 +67,10 @@ def restore(source, pages_only=False):
     with tempfile.TemporaryDirectory(dir=ROOT) as work:
         scratch = Path(work)
         restored = 0
-        for metadata, base in ((LOCK, RELEASE), (COLISEUM, CLIPS)):
+        for metadata in (LOCK, *STREAMS.values()):
+            base = RELEASE if metadata is LOCK else DOWNLOAD + metadata["release"] + "/"
             pages = [n for n in required if n.startswith("website/")
-                     and n.startswith("website/robocoliseum/") == (metadata is COLISEUM)]
+                     and STREAMS.get(Path(n).parts[1], LOCK) is metadata]
             if not pages:
                 continue
             restored += len(pages)
@@ -88,12 +90,13 @@ def restore(source, pages_only=False):
         def restore_clip(name):
             path = ROOT / name
             path.parent.mkdir(parents=True, exist_ok=True)
-            tmp = acquire(path.name, required[name], scratch, source / name if source else None, CLIPS)
+            base = DOWNLOAD + STREAMS[Path(name).parts[1]]["release"] + "/"
+            tmp = acquire(path.name, required[name], scratch, source / name if source else None, base)
             if source is not None:
                 tmp = Path(shutil.copyfile(tmp, scratch / path.name))
             tmp.replace(path)
 
-        recordings = [n for n in required if n.startswith("recordings/robocoliseum/")]
+        recordings = [n for n in required if n.startswith("recordings/")]
         with ThreadPoolExecutor(max_workers=4) as pool:
             list(pool.map(restore_clip, recordings))
         if restored + len(recordings) != len(required):

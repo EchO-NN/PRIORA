@@ -22,10 +22,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          tag=$(python3 -c 'import json; print(json.load(open("website/media-lock.json"))["coliseum"]["release"])')
-          id=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" --jq .id)
-          gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/releases/$id/assets?per_page=100" > "$RUNNER_TEMP/assets.json"
-          python3 scripts/check_publication.py --release-assets "$RUNNER_TEMP/assets.json"
+          for benchmark in coliseum behavior; do
+            tag=$(python3 -c 'import json,sys; print(json.load(open("website/media-lock.json"))[sys.argv[1]]["release"])' "$benchmark")
+            id=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" --jq .id)
+            gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/releases/$id/assets?per_page=100" > "$RUNNER_TEMP/$benchmark.json"
+          done
+          python3 scripts/check_publication.py --release-assets "$RUNNER_TEMP/coliseum.json" --behavior-assets "$RUNNER_TEMP/behavior.json"
       - uses: actions/upload-pages-artifact@v5
         with:
           path: website

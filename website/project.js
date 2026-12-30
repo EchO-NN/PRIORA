@@ -1,12 +1,14 @@
 // One page owns navigation, featured replays and the searchable library.
 // Each archive provides its own task groups, player and evaluation protocol.
 import { initDojo } from './app.js?v=shared2';
-import { initColiseum } from './robocoliseum/gallery.js?v=assisted301';
+import { initColiseum } from './robocoliseum/gallery.js?v=b1k1';
 import { initTaskScores } from './robocoliseum/tasks.js?v=official50';
-import { initBehavior } from './behavior/results.js?v=taskMeans1';
+import { initBehavior } from './behavior/results.js?v=b1k1';
+
+import { initReplay } from './replay.js?v=b1k1';
 
 const $ = id => document.getElementById(id);
-const names = { dojo: 'RoboDojo', coliseum: 'RoboColiseum II' };
+const names = { dojo: 'RoboDojo', coliseum: 'RoboColiseum II', behavior: 'BEHAVIOR-1K' };
 const archives = {};
 const pageSize = 12;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -66,13 +68,12 @@ for (const b of $('result-filter').children) {
   };
 }
 
-function interleave(a, b) {
-  const list = [];
-  for (let i = 0; i < Math.max(a.length, b.length); i++) {
-    if (a[i]) list.push(a[i]);
-    if (b[i]) list.push(b[i]);
+function interleave(...lists) {
+  const mixed = [];
+  for (let i = 0; i < Math.max(...lists.map(list => list.length)); i++) {
+    for (const list of lists) if (list[i]) mixed.push(list[i]);
   }
-  return list;
+  return mixed;
 }
 
 function element(tag, cls, text) {
@@ -125,7 +126,7 @@ function initPreviews() {
   }, { threshold: 0.4 });
 
   const clips = scope => (archives[scope]?.demos || []).map(clip => ({ ...clip, scope }));
-  for (const clip of interleave(clips('dojo'), clips('coliseum'))) {
+  for (const clip of interleave(...Object.keys(names).map(clips))) {
     const button = element('button', 'demo');
     button.dataset.scope = clip.scope;
     button.setAttribute('aria-label', 'Watch ' + clip.name + ' from ' + names[clip.scope]);
@@ -217,7 +218,10 @@ function renderPager(page, pages) {
     pager.append(b);
   }
   add('Previous', page - 1);
-  for (let i = 0; i < pages; i++) add(i + 1, i);
+  for (let i = 0; i < pages; i++) {
+    if (pages <= 7 || i === 0 || i === pages - 1 || Math.abs(page - i) <= 1) add(i + 1, i);
+    else if (i === page - 2 || i === page + 2) pager.append(element('span', '', '…'));
+  }
   add('Next', page + 1);
 }
 
@@ -238,7 +242,7 @@ function renderGallery(page = 0) {
     }
     return tasks.map(task => ({ ...task, scope: key }));
   }
-  const tasks = scope === 'all' ? interleave(tasksFor('dojo'), tasksFor('coliseum')) : tasksFor(scope);
+  const tasks = scope === 'all' ? interleave(...Object.keys(names).map(tasksFor)) : tasksFor(scope);
   for (const filter of $('dimension-filters').children) {
     const d = filter.dataset.dimension;
     filter.querySelector('span').textContent = tasks.filter(t => !d || t.dimension === d).length;
@@ -246,7 +250,7 @@ function renderGallery(page = 0) {
   }
   const filtered = tasks.filter(t => !dimension || t.dimension === dimension);
   const total = filtered.reduce((n, task) => n + task.count, 0);
-  const noun = scope === 'dojo' ? 'task' : $('grouping').value === 'name' ? 'task name' : 'task–robot pair';
+  const noun = scope !== 'coliseum' ? 'task' : $('grouping').value === 'name' ? 'task name' : 'task–robot pair';
   $('gallery-count').textContent = scope === 'all'
     ? countLabel(total, 'development replay')
     : countLabel(filtered.length, noun) + ' · ' + countLabel(total, 'replay');
@@ -258,7 +262,7 @@ function renderGallery(page = 0) {
     const clear = element('button', '', 'Clear filters');
     clear.onclick = () => {
       $('search').value = '';
-      archives[scope]?.reset();
+      archives[scope]?.reset?.();
       dimension = '';
       renderGallery();
       $('search').focus();
@@ -274,9 +278,11 @@ function showGallery(key) {
   dimension = '';
   galleryLink.setAttribute('href', scope === 'all' ? '#gallery' : '#gallery-' + scope);
   setScope('benchmark-filter', scope);
-  showResults(scope === 'all' ? 'dojo' : scope);
+  showResults(scope === 'all' ? (archives.dojo ? 'dojo' : archives.coliseum ? 'coliseum' : 'behavior') : scope);
   for (const id of Object.keys(names)) {
-    $(id + '-tools').hidden = $(id + '-note').hidden = scope !== id;
+    const tools = $(id + '-tools');
+    if (tools) tools.hidden = scope !== id;
+    $(id + '-note').hidden = scope !== id;
   }
   $('replay-options').hidden = scope !== 'coliseum' || $('more-filters').getAttribute('aria-expanded') !== 'true';
   const filters = $('dimension-filters');
@@ -307,13 +313,16 @@ function followHash() {
     if (id === 'summary') target = $('results');
   } else if (id === 'results' || target?.closest('#dojo-results')) {
     showResults('dojo');
-  } else if (['gallery-dojo', 'gallery-coliseum', 'gallery'].includes(id)) {
+  } else if (['gallery-dojo', 'gallery-coliseum', 'gallery-behavior', 'gallery'].includes(id)) {
     const key = id.split('-')[1] || 'all';
     if (key !== scope) showGallery(key);
     target = $('gallery');
-  } else if (id && !target && archives.coliseum?.openEpisode(id)) {
-    showGallery('coliseum');
-    target = $('gallery');
+  } else if (id && !target) {
+    const key = id.startsWith('b1k-') ? 'behavior' : 'coliseum';
+    if (archives[key]?.openEpisode(id)) {
+      showGallery(key);
+      target = $('gallery');
+    }
   }
   if (target) target.scrollIntoView({ behavior: 'instant' });
   markSection();
@@ -325,19 +334,19 @@ async function init() {
     $('official-count').textContent = 'Could not load the table. Download the CSV above. ';
     $('official-table').hidden = true;
   });
-  initBehavior().catch(error => {
-    console.error(error);
-    $('b1k-error').hidden = false;
-  });
+  initReplay();
   const refresh = () => renderGallery();
-  await Promise.all(Object.entries({ dojo: initDojo, coliseum: initColiseum }).map(async ([key, load]) => {
+  await Promise.all(Object.entries({ dojo: initDojo, coliseum: initColiseum, behavior: initBehavior }).map(async ([key, load]) => {
     try {
       archives[key] = await load(refresh);
     } catch (error) {
       console.error(error);
       $('load-error').hidden = false;
       $('load-error').textContent += names[key] + ' could not load. Refresh to retry. ';
-      document.querySelectorAll('button[data-scope="' + key + '"]').forEach(b => { b.disabled = true; });
+      if (key === 'behavior' && !$('b1k-metrics').childElementCount) $('b1k-error').hidden = false;
+      document.querySelectorAll('button[data-scope="' + key + '"]').forEach(b => {
+        if (key !== 'behavior' || b.closest('#benchmark-filter')) b.disabled = true;
+      });
     }
   }));
   if (!Object.keys(archives).length) {

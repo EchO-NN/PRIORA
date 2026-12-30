@@ -1,3 +1,5 @@
+import { behaviorGallery } from './gallery.js?v=b1k1';
+
 // One row per task. The publication check validates the CSV format and equal episode counts.
 const $ = id => document.getElementById(id);
 
@@ -13,7 +15,7 @@ export async function initBehavior() {
   const tasks = (await response.text()).trim().split(/\r?\n/).slice(1).map(line => {
     const [slug, episodes, rate, q] = line.split(',');
     const task = slug.replaceAll('_', ' ');
-    return { name: task[0].toUpperCase() + task.slice(1), episodes: Number(episodes), rate: Number(rate), q: Number(q) };
+    return { slug, name: task[0].toUpperCase() + task.slice(1), episodes: Number(episodes), rate: Number(rate), q: Number(q) };
   });
   const sum = key => tasks.reduce((total, task) => total + task[key], 0);
   const metrics = [
@@ -41,7 +43,12 @@ export async function initBehavior() {
       ? 'Showing ' + visible.length + ' of ' + matches.length + (matches.length === 1 ? ' task' : ' tasks')
       : 'No matching tasks';
     $('b1k-grid').replaceChildren(...visible.map(task => {
-      const card = document.createElement('div');
+      const card = document.createElement(task.open ? 'button' : 'div');
+      if (task.open) {
+        card.type = 'button';
+        card.setAttribute('aria-label', 'Watch ' + task.name + ' · ' + task.rate + '% success · Mean Q ' + task.q.toFixed(4));
+        card.onclick = task.open;
+      }
       card.dataset.rate = task.rate;
       card.append(element('b', task.name), element('span', task.rate + '% success · Mean Q ' + task.q.toFixed(4)));
       return card;
@@ -58,4 +65,7 @@ export async function initBehavior() {
   };
   $('b1k-search').oninput = $('b1k-filter').onchange = () => { expanded = false; draw(); };
   draw();
+  const gallery = await behaviorGallery(tasks);
+  draw();
+  return gallery;
 }

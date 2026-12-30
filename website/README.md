@@ -1,6 +1,6 @@
 # PRIORA project page
 
-The [public site](https://echo-nn.github.io/PRIORA/) serves the static files in this directory from the main branch. GitHub Releases hosts the [RoboDojo media and pipeline figure](https://github.com/EchO-NN/PRIORA/releases/tag/replays-20261223) and [500 RoboColiseum II recordings](https://github.com/EchO-NN/PRIORA/releases/tag/robocoliseum-ii-500-20261223). Run these commands from the repository root with Python 3.10 or later. The full check downloads and verifies both media sets. For a lighter preview, pass `--pages-only` to the restore command and skip the full check. The player streams RoboColiseum II clips directly from the release.
+The [public site](https://echo-nn.github.io/PRIORA/) serves the static files in this directory from the main branch. GitHub Releases hosts the [RoboDojo media and pipeline figure](https://github.com/EchO-NN/PRIORA/releases/tag/replays-20261223), [500 RoboColiseum II recordings](https://github.com/EchO-NN/PRIORA/releases/tag/robocoliseum-ii-500-20261223) and [200 BEHAVIOR recordings](https://github.com/EchO-NN/PRIORA/releases/tag/behavior-1k-assisted-20261230). Run these commands from the repository root with Python 3.10 or later. The full check downloads and verifies all three media sets. For a lighter preview, pass `--pages-only` to the restore command and skip the full check. The player streams RoboColiseum II and BEHAVIOR clips directly from the release.
 
 ```sh
 python3 scripts/restore_media.py
@@ -10,7 +10,7 @@ python3 -m http.server 8000 --directory website
 
 GitHub Pages uses the [publication workflow](../.github/workflows/pages.yml). Each task variant includes every video from the December selection. [Scoring and layout provenance](../docs/evaluation.md)
 
-The [project page](index.html) reports three benchmarks. RoboDojo and the local RoboColiseum II run share one [episode library](https://echo-nn.github.io/PRIORA/#gallery). [Shared navigation and search](project.js) mix the 210 RoboDojo and 500 RoboColiseum II development replays. Selecting a benchmark reveals its task filters and success rates, and selects the corresponding evaluation. The paper results and development scores use different protocols.
+The [shared episode library](https://echo-nn.github.io/PRIORA/#gallery) includes 210 RoboDojo development recordings, 500 local RoboColiseum II episodes and 200 BEHAVIOR episodes. Selecting a benchmark reveals its task filters and success rates, and selects the corresponding evaluation. The paper results and development scores use different protocols.
 
 The [featured replays](https://echo-nn.github.io/PRIORA/#benchmarks) alternate between benchmarks at 2× speed. They pause when they leave the viewport or the player opens. Visitors can stop the previews, and reduced-motion or data-saving preferences disable automatic playback.
 
@@ -19,6 +19,10 @@ The previous `robocoliseum/` URL redirects into the shared page. Links to indivi
 ## BEHAVIOR-1K 2026
 
 The [BEHAVIOR explorer](https://echo-nn.github.io/PRIORA/#behavior) uses the [task averages CSV](behavior/assisted-task-means.csv) for the dashboard and download. Each row averages two episodes and records how many Q scores came from each source. The dashboard gives all 100 tasks equal weight. Search and success-rate filters affect only the task cards. See [scoring details](../docs/results.md#behavior-1k-2026).
+
+[Watch all 200 recordings](https://echo-nn.github.io/PRIORA/#gallery-behavior) or open a task directly from its average score. Each task includes two replays, ordered by success first and then by duration. The video selector changes the crop of the same 30 fps stream without changing the playhead. The 672 × 448 recording contains a 448 × 448 head view on the right and two 224 × 224 wrist views on the left, with the left wrist above the right.
+
+The [replay manifest](behavior/replays.json) stores motion starts as zero-based frame indices, command groups, control modes and waypoint counts. Base commands have only a start frame and group. The timeline shows commands issued, including coordinated base and upper-body movements. It stops at the final recorded frame. The second *Make pizza* recording ends 18 frames (0.6 seconds) before the final logged step.
 
 ## RoboDojo
 

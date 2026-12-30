@@ -65,7 +65,7 @@ For a live GPT run, install the relevant simulator and assets, then sign in with
 
 **BEHAVIOR-1K.** We averaged R1Pro’s success rate and final Q across two assisted-grasping episodes per task, then weighted all 100 tasks equally. All 30 interrupted episodes count as failures. The Q average includes two local estimates from the original recordings.
 
-[Scoring details](docs/results.md#behavior-1k-2026) · [Task averages (CSV)](website/behavior/assisted-task-means.csv)
+[Watch all 200 BEHAVIOR episodes](https://echo-nn.github.io/PRIORA/#gallery-behavior) · [Scoring details](docs/results.md#behavior-1k-2026) · [Task averages (CSV)](website/behavior/assisted-task-means.csv)
 
 Local RoboColiseum II and RoboDojo results weight dimensions equally. Each benchmark has its own scoring rules.
 
