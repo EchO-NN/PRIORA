@@ -2,6 +2,7 @@
 // Each archive provides its own task groups, player and evaluation protocol.
 import { initDojo } from './app.js?v=shared2';
 import { initColiseum } from './robocoliseum/gallery.js?v=assisted301';
+import { initTaskScores } from './robocoliseum/tasks.js?v=official50';
 import { initBehavior } from './behavior/results.js?v=assisted301';
 
 const $ = id => document.getElementById(id);
@@ -319,6 +320,11 @@ function followHash() {
 }
 
 async function init() {
+  initTaskScores().catch(error => {
+    console.error(error);
+    $('official-count').textContent = 'Could not load the table. Download the CSV above. ';
+    $('official-table').hidden = true;
+  });
   initBehavior().catch(error => {
     console.error(error);
     $('b1k-error').hidden = false;

@@ -34,7 +34,7 @@ Triangles mark the first control step of each new recorded subtask within the ep
 
 ## RoboColiseum II
 
-The [official assessment](robocoliseum/official.json) contains the platform scores for the December 29 submission result, pending leaderboard review. The project page multiplies those scores by 100 for comparison. The heatmap, videos and episode counts below describe the independent local evaluation.
+The [submission summary](robocoliseum/official.json) preserves the four-decimal values from the December 29 evaluation, pending leaderboard review. The [official task report](robocoliseum/official-report.json) supplies all 50 task totals and 148 stage scores. Run `python3 scripts/build_official_tasks.py` to regenerate the [task CSV](robocoliseum/official-tasks.csv). The explorer displays scores on a 100-point scale. The CSV retains the original 0–1 values and adds a 100-point total. The heatmap, videos and episode counts below describe the independent local evaluation.
 
 [Results](https://echo-nn.github.io/PRIORA/#summary) · [Agent comparison](https://echo-nn.github.io/PRIORA/#rc-agents) · [Heatmap](https://echo-nn.github.io/PRIORA/#rc-heatmap) · [Replays](https://echo-nn.github.io/PRIORA/#gallery-coliseum) · [Manifest](robocoliseum/episodes.json) · [Episode CSV](robocoliseum/results.csv) · [Task CSV](robocoliseum/tasks.csv)
 

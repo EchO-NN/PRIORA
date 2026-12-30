@@ -59,7 +59,9 @@ For a live GPT run, install the relevant simulator and assets, then sign in with
 | RoboDojo, excluding Open | Full with WALL | 34 tasks, 510 episodes | 89.31% | — |
 | RoboDojo, excluding Open | RGB with WALL | 34 tasks, 510 episodes | 85.42% | — |
 
-**RoboColiseum II.** The platform completed all 50 tasks on December 29, 2026. The [official report](website/robocoliseum/official.json) gives an overall score of **0.5961** (59.61/100). Leaderboard review is pending. The local results and replays cover a separate run on public episodes.
+**RoboColiseum II.** The platform completed all 50 tasks on December 29, 2026. The [official report](website/robocoliseum/official-report.json) gives an overall score of **0.5961** (59.61/100). Leaderboard review is pending. The local results and replays cover a separate run on public episodes.
+
+[Explore all 50 official task scores](https://echo-nn.github.io/PRIORA/#official-tasks) · [Task and stage scores CSV](website/robocoliseum/official-tasks.csv) · [Four-dimension summary](docs/results.md#official-evaluation)
 
 **BEHAVIOR-1K.** PRIORA completed 80 of 100 tasks with R1Pro in assisted grasping mode. The success rate counts 14 locally adjudicated failures. Mean final Q was **0.9351** across the 86 episodes with native scores. [Task results CSV](website/behavior/assisted-301.csv)
 

@@ -8,6 +8,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from statistics import mean
 
+from build_official_tasks import build as official_csv
 from build_paper import build
 from build_rc_heatmap import render
 
@@ -57,7 +58,27 @@ def verify_official_report(root, groups):
     assert scores["overall"] == 0.5961
     assert all(0 <= scores[key] <= 1 for key in groups)
     assert abs(mean(scores[key] for key in groups) - scores["overall"]) <= 0.0001
-    print("Verified the separate RoboColiseum II platform scores.")
+    raw = read(root / "official-report.json")
+    assert set(raw) == {"tasks", "total"} and len(raw["tasks"]) == report["tasks_completed"]
+    by_group = defaultdict(list)
+    for task_id, task in raw["tasks"].items():
+        assert set(task) == {"total", "score"}
+        assert 0 <= task["total"] <= 1 and 1 <= len(task["score"]) <= 7
+        assert all(0 <= value <= 1 for value in task["score"])
+        by_group[task_id.split("_", 2)[1]].append(task["total"])
+    assert {k: len(v) for k, v in by_group.items()} == {
+        "crsemb": 24, "dexmanip": 10, "finemanip": 8, "wbc": 8,
+    }
+    assert sum(len(t["score"]) for t in raw["tasks"].values()) == 148
+    # The submission UI displays four decimal places, including rounded half cases.
+    for key, totals in by_group.items():
+        assert abs(mean(totals) - scores[key]) <= 0.000050001
+    assert abs(mean(mean(v) for v in by_group.values()) - raw["total"]) < 1e-12
+    assert round(raw["total"], 4) == scores["overall"]
+    export = (root / "official-tasks.csv").read_text(encoding="utf-8")
+    assert export == official_csv(), "Run python3 scripts/build_official_tasks.py"
+    assert '"' not in export, "The browser requires plain comma-delimited fields"
+    print("Verified all 50 official task scores, 148 stage values and four dimension means.")
 
 
 def verify_public_agents(root, groups):

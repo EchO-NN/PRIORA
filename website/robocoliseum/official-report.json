@@ -1,0 +1,403 @@
+{
+  "tasks": {
+    "agilex_crsemb_hang_cups_on_cup_tree": {
+      "score": [
+        1,
+        0.45
+      ],
+      "total": 0.538
+    },
+    "agilex_crsemb_keyboard_keycap_swap": {
+      "score": [
+        1,
+        0.5,
+        0.5
+      ],
+      "total": 0.54
+    },
+    "agilex_crsemb_open_short_trash_can_and_throw_garbage": {
+      "score": [
+        1,
+        1,
+        1
+      ],
+      "total": 1
+    },
+    "agilex_crsemb_pour_50ml_into_graduated_cylinder": {
+      "score": [
+        0.95,
+        0
+      ],
+      "total": 0.152
+    },
+    "agilex_crsemb_scrape_chicken_bone_into_bin": {
+      "score": [
+        1,
+        0.5
+      ],
+      "total": 0.61
+    },
+    "agilex_crsemb_write_uppercase_letter_with_pen": {
+      "score": [
+        1,
+        0.3
+      ],
+      "total": 0.412
+    },
+    "arxone_crsemb_hang_cups_on_cup_tree": {
+      "score": [
+        0.95,
+        0.4
+      ],
+      "total": 0.488
+    },
+    "arxone_crsemb_keyboard_keycap_swap": {
+      "score": [
+        1,
+        0.5,
+        0.5
+      ],
+      "total": 0.54
+    },
+    "arxone_crsemb_open_short_trash_can_and_throw_garbage": {
+      "score": [
+        1,
+        1,
+        1
+      ],
+      "total": 1
+    },
+    "arxone_crsemb_pour_50ml_into_graduated_cylinder": {
+      "score": [
+        0.8,
+        0
+      ],
+      "total": 0.128
+    },
+    "arxone_crsemb_scrape_chicken_bone_into_bin": {
+      "score": [
+        1,
+        0.85
+      ],
+      "total": 0.886
+    },
+    "arxone_crsemb_write_uppercase_letter_with_pen": {
+      "score": [
+        1,
+        0.25
+      ],
+      "total": 0.37
+    },
+    "g1_crsemb_hang_cups_on_cup_tree": {
+      "score": [
+        0.9,
+        0.2
+      ],
+      "total": 0.312
+    },
+    "g1_crsemb_keyboard_keycap_swap": {
+      "score": [
+        1,
+        0.65,
+        0.6
+      ],
+      "total": 0.6427
+    },
+    "g1_crsemb_open_short_trash_can_and_throw_garbage": {
+      "score": [
+        0.95,
+        0.95,
+        0.85
+      ],
+      "total": 0.882
+    },
+    "g1_crsemb_pour_50ml_into_graduated_cylinder": {
+      "score": [
+        1,
+        0
+      ],
+      "total": 0.16
+    },
+    "g1_crsemb_scrape_chicken_bone_into_bin": {
+      "score": [
+        0.95,
+        0.75
+      ],
+      "total": 0.788
+    },
+    "g1_crsemb_write_uppercase_letter_with_pen": {
+      "score": [
+        1,
+        0.05
+      ],
+      "total": 0.202
+    },
+    "g2crsb90d_finemanip_insert_building_block": {
+      "score": [
+        1,
+        1
+      ],
+      "total": 0.9847
+    },
+    "g2crsb90d_finemanip_insert_coin_into_money_box": {
+      "score": [
+        0.9,
+        0.75
+      ],
+      "total": 0.798
+    },
+    "g2crsb90d_finemanip_insert_ethernet_cable": {
+      "score": [
+        1,
+        0
+      ],
+      "total": 0.16
+    },
+    "g2crsb90d_finemanip_insert_straw_into_milk_tea_cup": {
+      "score": [
+        1,
+        0.5
+      ],
+      "total": 0.66
+    },
+    "g2crsb90d_finemanip_install_bearing_shaft_seat5mm": {
+      "score": [
+        0.9,
+        0.65,
+        0.25
+      ],
+      "total": 0.45
+    },
+    "g2crsb90d_finemanip_phone_packaging": {
+      "score": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "total": 1
+    },
+    "g2crsb90d_finemanip_plug_charging_cable_into_phone": {
+      "score": [
+        1,
+        0.9,
+        0.65
+      ],
+      "total": 0.746
+    },
+    "g2crsb90d_finemanip_put_the_cap_on_the_pen_new": {
+      "score": [
+        1,
+        0.95,
+        0.7,
+        0.7
+      ],
+      "total": 0.744
+    },
+    "g2crsb90d_wbc_clean_the_blackboard": {
+      "score": [
+        1,
+        0.95,
+        0.9215
+      ],
+      "total": 0.8258
+    },
+    "g2crsb90d_wbc_match_and_pick_from_conveyor": {
+      "score": [
+        1,
+        0.95,
+        0.95
+      ],
+      "total": 0.958
+    },
+    "g2crsb90d_wbc_open_the_door": {
+      "score": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "total": 1
+    },
+    "g2crsb90d_wbc_open_the_roller_shutter": {
+      "score": [
+        1,
+        1,
+        0.8,
+        0.8,
+        0.8
+      ],
+      "total": 0.8187
+    },
+    "g2crsb90d_wbc_pick_up_trash": {
+      "score": [
+        1,
+        1,
+        1,
+        1,
+        0.9,
+        0.6,
+        0.55
+      ],
+      "total": 0.73
+    },
+    "g2crsb90d_wbc_put_the_plates_on_the_shelf": {
+      "score": [
+        1,
+        0.95,
+        0.95,
+        0.95,
+        0.95
+      ],
+      "total": 0.954
+    },
+    "g2crsb90d_wbc_sending_food": {
+      "score": [
+        0.9,
+        0.65,
+        0,
+        0
+      ],
+      "total": 0.248
+    },
+    "g2crsb90d_wbc_transport_cartons_to_table": {
+      "score": [
+        0.65,
+        0.25,
+        0.1,
+        0.1,
+        0.1,
+        0.1,
+        0.1
+      ],
+      "total": 0.156
+    },
+    "g2crsbwuji_dexmanip_cloth_hanger": {
+      "score": [
+        1,
+        0.7,
+        0.4,
+        0,
+        0
+      ],
+      "total": 0.1433
+    },
+    "g2crsbwuji_dexmanip_cover_cup_lid": {
+      "score": [
+        1,
+        1,
+        0.8
+      ],
+      "total": 0.864
+    },
+    "g2crsbwuji_dexmanip_drawstring_bag": {
+      "score": [
+        1,
+        1,
+        1,
+        0.3,
+        0.1
+      ],
+      "total": 0.265
+    },
+    "g2crsbwuji_dexmanip_fold_cloth": {
+      "score": [
+        1,
+        1,
+        0.7
+      ],
+      "total": 0.82
+    },
+    "g2crsbwuji_dexmanip_pick_up_a_package": {
+      "score": [
+        0.85,
+        0.5129
+      ],
+      "total": 0.5612
+    },
+    "g2crsbwuji_dexmanip_rubik_cube_solve": {
+      "score": [
+        1,
+        0.5,
+        0.2
+      ],
+      "total": 0.4
+    },
+    "g2crsbwuji_dexmanip_stack_bowls": {
+      "score": [
+        0.95,
+        0.9
+      ],
+      "total": 0.908
+    },
+    "g2crsbwuji_dexmanip_take_the_book": {
+      "score": [
+        0.2,
+        0.15
+      ],
+      "total": 0.166
+    },
+    "g2crsbwuji_dexmanip_take_the_scissors": {
+      "score": [
+        1,
+        0,
+        0
+      ],
+      "total": 0.08
+    },
+    "g2crsbwuji_dexmanip_wok_flip": {
+      "score": [
+        1,
+        0
+      ],
+      "total": 0.24
+    },
+    "g2op_crsemb_hang_cups_on_cup_tree": {
+      "score": [
+        1,
+        0.4
+      ],
+      "total": 0.496
+    },
+    "g2op_crsemb_keyboard_keycap_swap": {
+      "score": [
+        1,
+        0.45,
+        0.35
+      ],
+      "total": 0.434
+    },
+    "g2op_crsemb_open_short_trash_can_and_throw_garbage": {
+      "score": [
+        1,
+        1,
+        1
+      ],
+      "total": 1
+    },
+    "g2op_crsemb_pour_50ml_into_graduated_cylinder": {
+      "score": [
+        0.95,
+        0
+      ],
+      "total": 0.152
+    },
+    "g2op_crsemb_scrape_chicken_bone_into_bin": {
+      "score": [
+        1,
+        0.85
+      ],
+      "total": 0.876
+    },
+    "g2op_crsemb_write_uppercase_letter_with_pen": {
+      "score": [
+        1,
+        0.1
+      ],
+      "total": 0.244
+    }
+  },
+  "total": 0.5961072916666666
+}

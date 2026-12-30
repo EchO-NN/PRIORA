@@ -16,8 +16,8 @@
     <link rel="stylesheet" href="styles.css?v=shared2" />
     <link rel="preload" href="assets/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="robocoliseum/gallery.css?v=rcAgents1" />
-    <link rel="stylesheet" href="project.css?v=assisted301" />
-    <script type="module" src="project.js?v=assisted301"></script>
+    <link rel="stylesheet" href="project.css?v=official50" />
+    <script type="module" src="project.js?v=official50"></script>
   </head>
   <body>
     <a class="skip" href="#gallery">Skip to episode gallery</a>
@@ -59,7 +59,6 @@
           <h1><span class="wordmark">PRIORA<span class="sr-only">:</span></span>
             Multimodal <em>Chain-of-Thought</em> <em>Prior to Action</em>
             <span class="pr-subtitle">for Generalist Robot Manipulation</span></h1>
-          <p class="affiliation">Shanghai Jiao Tong University</p>
           <div class="pr-actions">
             <a href="https://arxiv.org/abs/2612.22936"><svg class="icon" aria-hidden="true"><use href="#paper"/></svg>Paper</a>
             <a href="https://github.com/EchO-NN/PRIORA"><svg class="icon" aria-hidden="true"><use href="#github"/></svg>Code</a>
@@ -323,16 +322,46 @@
                 <h3 id="official-title">RoboColiseum II · Official evaluation</h3>
                 <p class="lead">50/50 tasks evaluated on 29 Dec 2026 · Leaderboard review pending</p>
               </div>
-              <a href="robocoliseum/official.json" download>Official scores JSON ↓</a>
+              <div class="rc-downloads">
+                <a href="robocoliseum/official-report.json" download>Original report JSON ↓</a>
+                <a href="robocoliseum/official-tasks.csv" download>Task scores CSV ↓</a>
+              </div>
             </div>
             <div id="official-scores" class="score-grid" aria-label="Official scores out of 100"></div>
-            <p class="footnote">The platform reported 0.5961 overall. We show all five scores on a 100-point scale. The replay library and heatmap cover the separate local evaluation below.</p>
+            <p class="footnote">The platform reported 0.5961 overall, weighting all four dimensions equally. Scores below use a 100-point scale. <a href="robocoliseum/official.json" download>Summary JSON ↓</a></p>
+            <section id="official-tasks" aria-labelledby="official-tasks-title">
+              <div class="section-heading">
+                <h4 id="official-tasks-title">Official task scores</h4>
+                <div class="rc-controls">
+                  <input id="official-search" type="search" aria-label="Search official tasks or robots" placeholder="Task or robot">
+                  <select id="official-dimension" aria-label="Filter official tasks by dimension">
+                    <option value="">All dimensions</option>
+                  </select>
+                  <select id="official-sort" aria-label="Sort official tasks">
+                    <option value="group">By dimension</option>
+                    <option value="high">Highest score</option>
+                    <option value="low">Lowest score</option>
+                    <option value="az">Task A–Z</option>
+                  </select>
+                </div>
+              </div>
+              <p class="footnote"><span id="official-count" role="status"></span>Task totals and stage scores are out of 100. Stages follow the order in the official report.</p>
+              <table id="official-table">
+                <caption class="sr-only">Official task totals and stage scores out of 100</caption>
+                <thead><tr><th scope="col">Task / dimension</th><th scope="col">Robot</th><th scope="col">Score</th>
+                  <th scope="col">Stage 1</th><th scope="col">Stage 2</th><th scope="col">Stage 3</th><th scope="col">Stage 4</th><th scope="col">Stage 5</th><th scope="col">Stage 6</th><th scope="col">Stage 7</th>
+                </tr></thead>
+                <tbody></tbody>
+              </table>
+              <button id="official-more" aria-controls="official-table" hidden></button>
+            </section>
           </section>
           <section class="wrap" id="summary" aria-labelledby="result-heading">
             <div class="section-head section-heading">
               <div>
                 <h3 id="result-heading">Local evaluation · 500 public episodes</h3>
                 <a class="stamp" href="#notes">Recorded <span id="stamp"></span></a>
+                <p class="footnote">These replays and the episode heatmap come from a separate local run.</p>
               </div>
             </div>
             <div id="metrics" aria-live="polite"></div>

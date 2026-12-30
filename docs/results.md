@@ -8,7 +8,7 @@ These tables describe the controllers used in each experiment. The generic agent
 
 ### Official evaluation
 
-The platform completed **50 of 50 tasks** on December 29, 2026. The submission is awaiting leaderboard review. The task count measures evaluation progress. The platform reports a score, with no success rate in the supplied summary.
+The platform completed **50 of 50 tasks** on December 29, 2026. The submission is awaiting leaderboard review. The task count measures evaluation progress. The platform reports scores. It does not give an episode success rate.
 
 | Dimension | Reported score | Score / 100 |
 | --- | ---: | ---: |
@@ -18,7 +18,11 @@ The platform completed **50 of 50 tasks** on December 29, 2026. The submission i
 | Whole-body coordination | 0.7113 | 71.13 |
 | Cross-embodiment transfer | 0.5355 | 53.55 |
 
-[Submission scores](../website/robocoliseum/official.json) · [Project page](https://echo-nn.github.io/PRIORA/#summary)
+[Interactive task scores](https://echo-nn.github.io/PRIORA/#official-tasks) · [All 50 tasks and 148 stage values (CSV)](../website/robocoliseum/official-tasks.csv) · [Original report (JSON)](../website/robocoliseum/official-report.json) · [Submission summary](../website/robocoliseum/official.json)
+
+The platform averages task totals within each dimension, then weights the four dimension means equally. The resulting score is **0.5961072916666666**. The summary above preserves the four decimal places shown by the platform.
+
+The CSV keeps each task’s official ID, raw `total`, score out of 100 and ordered `score` entries. Stage fields use a 0–1 scale. A blank means the report supplied no value at that position. The official whole-body task `g2crsb90d_wbc_sending_food` retains its original ID even though the local catalog uses `g2crsb90d_wbc_deliver_tissues`. The official report supplies no stage names, so the table numbers stages in report order.
 
 ### Local evaluation
 
