@@ -3,6 +3,7 @@ import argparse
 import csv
 import hashlib
 import json
+import re
 from collections import Counter, defaultdict
 from pathlib import Path
 from statistics import mean
@@ -17,6 +18,46 @@ DATA = WEB / "data"
 
 def read(path):
     return json.loads(path.read_text(encoding="utf-8"))
+
+
+def verify_assisted_301():
+    data = (WEB / "behavior" / "assisted-301.csv").read_text(encoding="utf-8")
+    # The browser reads a simple comma-delimited table without quoted fields.
+    assert '"' not in data
+    rows = list(csv.DictReader(data.splitlines()))
+    assert len(rows) == len({row["task"] for row in rows}) == 100
+    assert Counter(row["outcome_source"] for row in rows) == {
+        "native": 86,
+        "policy_no_motion_after_retry": 10,
+        "unrecovered_robot_fall": 3,
+        "simulator_particle_sampling_failure": 1,
+    }
+    scores = []
+    for row in rows:
+        assert list(row) == ["task", "instance", "grasping_mode", "success", "final_q", "outcome_source"]
+        assert re.fullmatch(r"[A-Za-z0-9_]+", row["task"])
+        assert row["instance"] == "301" and row["grasping_mode"] == "assisted"
+        assert row["success"] in {"0", "1"}
+        if row["outcome_source"] == "native":
+            scores.append(float(row["final_q"]))
+            assert 0 <= scores[-1] <= 1
+        else:
+            assert row["success"] == "0" and row["final_q"] == ""
+    assert sum(int(row["success"]) for row in rows) == 80
+    assert round(mean(scores), 4) == 0.9351
+    print("Verified 100 BEHAVIOR Assisted 301 tasks and 86 native Q scores.")
+
+
+def verify_official_report(root, groups):
+    report = read(root / "official.json")
+    assert report["status"] == "Completed" and report["tasks_completed"] == report["tasks_total"] == 50
+    assert report["scale"] == 1
+    scores = report["scores"]
+    assert set(scores) == {"overall", *groups}
+    assert scores["overall"] == 0.5961
+    assert all(0 <= scores[key] <= 1 for key in groups)
+    assert abs(mean(scores[key] for key in groups) - scores["overall"]) <= 0.0001
+    print("Verified the separate RoboColiseum II platform scores.")
 
 
 def verify_public_agents(root, groups):
@@ -42,6 +83,7 @@ def verify_robocoliseum(release_assets=None):
     root = WEB / "robocoliseum"
     manifest = read(root / "episodes.json")
     assert set(manifest["groups"]) == {"crsemb", "finemanip", "dexmanip", "wbc"}
+    verify_official_report(root, manifest["groups"])
     verify_public_agents(root, manifest["groups"])
     with (root / "results.csv").open(newline="") as stream:
         rows = list(csv.DictReader(stream))
@@ -142,6 +184,7 @@ def verify_robocoliseum(release_assets=None):
 
 
 def verify(release_assets=None):
+    verify_assisted_301()
     verify_robocoliseum(release_assets)
     assert read(DATA / "paper.json") == build(), "Run python3 scripts/build_paper.py"
     print("Verified paper data and success rates from all 42 tasks.")

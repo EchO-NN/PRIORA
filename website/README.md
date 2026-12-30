@@ -10,15 +10,19 @@ python3 -m http.server 8000 --directory website
 
 GitHub Pages uses the [publication workflow](../.github/workflows/pages.yml). Each task variant includes every video from the December selection. [Scoring and layout provenance](../docs/evaluation.md)
 
-The [project page](index.html) brings both benchmarks into one [episode library](https://echo-nn.github.io/PRIORA/#gallery). [Shared navigation and search](project.js) mix the 210 RoboDojo and 500 RoboColiseum II development replays. Selecting a benchmark reveals its task filters and success rates, and selects the corresponding evaluation. The paper results and development scores use different protocols.
+The [project page](index.html) reports three benchmarks. RoboDojo and the local RoboColiseum II run share one [episode library](https://echo-nn.github.io/PRIORA/#gallery). [Shared navigation and search](project.js) mix the 210 RoboDojo and 500 RoboColiseum II development replays. Selecting a benchmark reveals its task filters and success rates, and selects the corresponding evaluation. The paper results and development scores use different protocols.
 
 The [featured replays](https://echo-nn.github.io/PRIORA/#benchmarks) alternate between benchmarks at 2× speed. They pause when they leave the viewport or the player opens. Visitors can stop the previews, and reduced-motion or data-saving preferences disable automatic playback.
 
 The previous `robocoliseum/` URL redirects into the shared page. Links to individual episodes, task comparisons and evaluation notes still work.
 
+## BEHAVIOR-1K 2026
+
+The [Assisted 301 results](https://echo-nn.github.io/PRIORA/#behavior) use [one CSV](behavior/assisted-301.csv) for the task explorer and download. Each row is a single task at public instance 301. A blank final Q records a locally adjudicated failure. The explorer counts those rows in the success denominator and excludes them from the Q mean.
+
 ## RoboDojo
 
-The [paper tables](../docs/evaluation.md#paper-data) supply the results, comparison, usage and task heatmap. Run `python3 scripts/build_paper.py` after editing the source CSVs. Commit the generated `data/paper.json` with those inputs. The publication check recomputes the averages and confirms that the site data match. [BibTeX](assets/priora.bib)
+The [paper tables](../docs/evaluation.md#paper-data) supply the results, comparison, usage and task heatmap. Run `python3 scripts/build_paper.py` after editing the source CSVs. Commit the generated `data/paper.json` with those inputs. The publication check recomputes the averages and confirms that the site data match. [Citation on arXiv](https://arxiv.org/abs/2612.22936)
 
 The development archive lives in `data/catalog.json`, `data/summary.json`, `data/tasks.csv`, `data/episodes.csv` and `data/variants.csv`. The previous five-layout version of `data/priora-runs.csv` is available as `data/development-runs.csv`. The variant heatmap uses this historical evaluation because Table 5 reports task totals. The [RoboDojo filter](https://echo-nn.github.io/PRIORA/#gallery-dojo) shows 210 Full development recordings. Their outcome labels include seven revised judgments.
 
@@ -30,9 +34,11 @@ Triangles mark the first control step of each new recorded subtask within the ep
 
 ## RoboColiseum II
 
+The [official assessment](robocoliseum/official.json) contains the platform scores for the December 29 submission result, pending leaderboard review. The project page multiplies those scores by 100 for comparison. The heatmap, videos and episode counts below describe the independent local evaluation.
+
 [Results](https://echo-nn.github.io/PRIORA/#summary) · [Agent comparison](https://echo-nn.github.io/PRIORA/#rc-agents) · [Heatmap](https://echo-nn.github.io/PRIORA/#rc-heatmap) · [Replays](https://echo-nn.github.io/PRIORA/#gallery-coliseum) · [Manifest](robocoliseum/episodes.json) · [Episode CSV](robocoliseum/results.csv) · [Task CSV](robocoliseum/tasks.csv)
 
-[The comparison](https://echo-nn.github.io/PRIORA/#rc-agents) reads the [public Agent snapshot](robocoliseum/agents.json) from December 23, 2026. It keeps the [Season II board](https://robocoliseum.ai/robocoliseum/leaderboard?season=season2&model_type=agent) values at their published precision. A null value indicates missing data. Public maxima exclude the local reference, which the page computes from the episode manifest. The site labels human-reviewed, agent-assisted revision of skills as RSI† and marks task-specific skills separately. [HexaShell’s learning procedure](https://github.com/HexaFuture/HexaShell/blob/main/docs/adding_benchmarks_and_robots.md#83-learning-in-rounds) and [Season II skill selection](https://github.com/HexaFuture/HexaShell/blob/main/skills/README.md) document this case. Badges reflect our review of public materials, and an absent badge carries no claim about a system’s development.
+[The comparison](https://echo-nn.github.io/PRIORA/#rc-agents) reads the [public Agent snapshot](robocoliseum/agents.json) from December 23, 2026. It keeps the [Season II board](https://robocoliseum.ai/robocoliseum/leaderboard?season=season2&model_type=agent) values at their published precision. A null value indicates missing data. Public maxima exclude both PRIORA rows. The local row uses the public episode manifest. The site labels human-reviewed, agent-assisted revision of skills as RSI† and marks task-specific skills separately. [HexaShell’s learning procedure](https://github.com/HexaFuture/HexaShell/blob/main/docs/adding_benchmarks_and_robots.md#83-learning-in-rounds) and [Season II skill selection](https://github.com/HexaFuture/HexaShell/blob/main/skills/README.md) document this case. Badges reflect our review of public materials, and an absent badge carries no claim about a system’s development.
 
 The local evaluation covers 500 public episodes across 50 task and robot pairs, with ten episodes per pair. Each position contributes its final scored attempt. The CSV reports attempts and earlier outcomes. Of the 22 positions that had more than one attempt, 17 had only unscored earlier attempts. Five writing episodes had a prior failure, and one of the five changed to success. Layout numbers in the player are one-based. The CSV retains the zero-based instance and the seed where recorded.
 

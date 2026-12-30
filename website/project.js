@@ -1,7 +1,8 @@
 // One page owns navigation, featured replays and the searchable library.
 // Each archive provides its own task groups, player and evaluation protocol.
 import { initDojo } from './app.js?v=shared2';
-import { initColiseum } from './robocoliseum/gallery.js?v=rcAgents1';
+import { initColiseum } from './robocoliseum/gallery.js?v=assisted301';
+import { initBehavior } from './behavior/results.js?v=assisted301';
 
 const $ = id => document.getElementById(id);
 const names = { dojo: 'RoboDojo', coliseum: 'RoboColiseum II' };
@@ -50,11 +51,12 @@ function setScope(group, scope) {
 }
 
 function showResults(scope) {
-  if (!archives[scope]) return;
+  if (scope !== 'behavior' && !archives[scope]) return;
   setScope('result-filter', scope);
   $('dojo-results').hidden = scope !== 'dojo';
   $('coliseum-results').hidden = scope !== 'coliseum';
-  resultsLink.setAttribute('href', scope === 'coliseum' ? '#summary' : '#results');
+  $('behavior').hidden = scope !== 'behavior';
+  resultsLink.setAttribute('href', { dojo: '#results', coliseum: '#summary', behavior: '#behavior' }[scope]);
 }
 for (const b of $('result-filter').children) {
   b.onclick = () => {
@@ -296,7 +298,10 @@ function followHash() {
   const id = location.hash === '#tasks' ? 'rc-heatmap' : location.hash.slice(1);
   let target = $(id);
   if (id === 'pipeline') showPipeline(true);
-  if (id === 'summary' || target?.closest('#coliseum-results')) {
+  if (target?.closest('#behavior')) {
+    showResults('behavior');
+    if (id === 'behavior') target = $('results');
+  } else if (id === 'summary' || target?.closest('#coliseum-results')) {
     showResults('coliseum');
     if (id === 'summary') target = $('results');
   } else if (id === 'results' || target?.closest('#dojo-results')) {
@@ -314,6 +319,10 @@ function followHash() {
 }
 
 async function init() {
+  initBehavior().catch(error => {
+    console.error(error);
+    $('b1k-error').hidden = false;
+  });
   const refresh = () => renderGallery();
   await Promise.all(Object.entries({ dojo: initDojo, coliseum: initColiseum }).map(async ([key, load]) => {
     try {
@@ -326,7 +335,8 @@ async function init() {
     }
   }));
   if (!Object.keys(archives).length) {
-    for (const id of ['benchmarks', 'gallery', 'results']) $(id).hidden = true;
+    for (const id of ['benchmarks', 'gallery']) $(id).hidden = true;
+    showResults('behavior');
     return;
   }
   if (!archives.dojo) showResults('coliseum');

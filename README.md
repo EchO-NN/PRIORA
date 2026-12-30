@@ -2,7 +2,7 @@
 
 **Multimodal Chain-of-Thought Prior to Action for Generalist Robot Manipulation**
 
-[Project page](https://echo-nn.github.io/PRIORA/) · [Paper](https://arxiv.org/abs/2612.22936) · [Quick start](#quick-start) · [Architecture](docs/architecture.md) · [Results](#local-results) · [Replays](https://echo-nn.github.io/PRIORA/#gallery)
+[Project page](https://echo-nn.github.io/PRIORA/) · [Paper](https://arxiv.org/abs/2612.22936) · [Quick start](#quick-start) · [Architecture](docs/architecture.md) · [Results](#results) · [Replays](https://echo-nn.github.io/PRIORA/#gallery)
 
 PRIORA lets a multimodal model inspect and revise robot motion before execution. The model can match features across cameras, project proposed waypoints onto an image and adjust a path. Fresh observations tell it what actually moved.
 
@@ -48,18 +48,22 @@ For a live GPT run, install the relevant simulator and assets, then sign in with
 
 [Run a RoboDojo layout](priora/robodojo/README.md#run-one-layout) · [Run a RoboColiseum instance](priora/robocoliseum/README.md#select-a-run) · [Prepare a BEHAVIOR episode](priora/behavior/README.md#prepare-one-episode)
 
-## Local results
+## Results
 
-| Evaluation | Controller | Coverage | Success rate | Score out of 100 |
+| Benchmark | Evaluation | Coverage | Success rate | Score / 100 |
 | --- | --- | --- | ---: | ---: |
-| [RoboColiseum II](docs/results.md#robocoliseum-ii) | Direct | 50 task–robot pairs, 500 episodes | 46.35% | 57.12 |
+| [RoboColiseum II](https://echo-nn.github.io/PRIORA/#summary) | Official evaluation · review pending | 50/50 tasks | — | **59.61** |
+| [BEHAVIOR-1K 2026](https://echo-nn.github.io/PRIORA/#behavior) | Local · assisted grasping | 100 tasks, instance 301 | **80.00%** | — |
+| [RoboColiseum II](docs/results.md#local-evaluation) | Local · direct control | 50 task–robot pairs, 500 episodes | 46.35% | 57.12 |
 | [RoboDojo](docs/results.md#robodojo) | Full with WALL | 42 tasks, 630 episodes | 85.28% | — |
 | RoboDojo, excluding Open | Full with WALL | 34 tasks, 510 episodes | 89.31% | — |
 | RoboDojo, excluding Open | RGB with WALL | 34 tasks, 510 episodes | 85.42% | — |
 
-The table gives each evaluation dimension equal weight. Pooling all RoboColiseum II episodes gives **230/500 successes (46.00%)** and a mean score of **55.89**. The RoboDojo results come from the WALL-based experiments in the paper. A dash indicates that this table reports no comparable dimension-averaged score.
+**RoboColiseum II.** The platform completed all 50 tasks on December 29, 2026. The [official report](website/robocoliseum/official.json) gives an overall score of **0.5961** (59.61/100). Leaderboard review is pending. The local results and replays cover a separate run on public episodes.
 
-BEHAVIOR-1K reports native success and Q separately. Its [local dashboard](priora/behavior/README.md#run-and-watch) displays both metrics during evaluation.
+**BEHAVIOR-1K.** PRIORA completed 80 of 100 tasks with R1Pro in assisted grasping mode. The success rate counts 14 locally adjudicated failures. Mean final Q was **0.9351** across the 86 episodes with native scores. [Task results CSV](website/behavior/assisted-301.csv)
+
+Local RoboColiseum II and RoboDojo results weight dimensions equally. Each benchmark has its own scoring rules.
 
 [Detailed results and costs](docs/results.md) · [RoboDojo protocol](docs/evaluation.md) · [RoboColiseum II heatmap](https://echo-nn.github.io/PRIORA/#rc-heatmap) · [RoboDojo heatmap](https://echo-nn.github.io/PRIORA/#heatmap)
 

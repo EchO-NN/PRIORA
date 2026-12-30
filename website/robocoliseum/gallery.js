@@ -16,7 +16,7 @@ function el(tag, text, cls) {
 }
 // Local scores come from the same episode groups as the results table.
 // The public snapshot retains the board's published rounding and missing values.
-function compareAgents(snapshot, groups) {
+function compareAgents(snapshot, groups, report) {
   const table = $('rc-comparison');
   const columns = { name: 'Agent', overall: 'Overall', ...state.groups, setup: 'Model / harness' };
   const metrics = ['overall', ...Object.keys(state.groups)];
@@ -27,10 +27,16 @@ function compareAgents(snapshot, groups) {
     ...Object.fromEntries(groups.map(g => [g.key, 100 * g.weighted])),
   };
 
+  const official = report && {
+    name: 'PRIORA', setup: 'GPT-6.3 Astra',
+    ...Object.fromEntries(metrics.map(k => [k, report.scores[k] * 100])),
+  };
+
   function row(agent) {
     const tr = el('tr');
     const name = el('th', agent.name);
     name.scope = 'row';
+    if (agent === official) name.append(el('span', 'Official · pending', 'flag rc-local'));
     if (agent === local) name.append(el('span', 'Local', 'flag rc-local'));
     if (agent.ranked === false) name.append(el('span', 'Unranked', 'flag rc-unranked'));
     if (agent.rsi) name.append(el('span', agent.rsi === 'assisted' ? 'RSI†' : 'RSI', 'flag rsi'));
@@ -40,7 +46,7 @@ function compareAgents(snapshot, groups) {
       const value = agent[key];
       const td = el('td');
       const bar = el('span', value == null ? '—' : value.toFixed(2), 'rc-number');
-      if (agent !== local && value === best[key]) {
+      if (agent !== official && agent !== local && value === best[key]) {
         bar.classList.add('rc-best');
         bar.append(el('span', ' (highest public score)', 'sr-only'));
       }
@@ -52,7 +58,7 @@ function compareAgents(snapshot, groups) {
     return tr;
   }
 
-  table.tBodies[0].replaceChildren(row(local));
+  table.tBodies[0].replaceChildren(...[official, local].filter(Boolean).map(row));
   const head = table.tHead.insertRow();
   let sortBy, direction;
   function sort(key) {
@@ -90,7 +96,18 @@ function compareAgents(snapshot, groups) {
   sort('overall');
 }
 
-function summary(snapshot) {
+function summary(snapshot, report) {
+  if (report) {
+    const labels = { overall: 'Overall', dexmanip: 'Dexterous manipulation', finemanip: 'Precision manipulation',
+      wbc: 'Whole-body coordination', crsemb: 'Cross-embodiment transfer' };
+    $('official-scores').replaceChildren(...Object.entries(labels).map(([key, label]) => {
+      const cell = el('div');
+      cell.append(el('span', label), el('b', score(report.scores[key])));
+      return cell;
+    }));
+  } else {
+    $('official-scores').textContent = 'See the linked report for dimension scores.';
+  }
   const rows = state.all;
   const taskCount = new Set(rows.map(x => x.task)).size;
   const table = $('dimensions');
@@ -121,7 +138,7 @@ function summary(snapshot) {
     card.append(el('span',label),el('b',value),el('small',detail));
     return card;
   }));
-  if (snapshot) compareAgents(snapshot, groups);
+  if (snapshot) compareAgents(snapshot, groups, report);
   else {
     $('rc-comparison').parentElement.hidden = true;
     $('rc-agent-error').hidden = false;
@@ -554,9 +571,10 @@ export async function initColiseum(refresh) {
     if (!response.ok) throw Error(response.status);
     return response.json();
   }
-  const [catalog, snapshot] = await Promise.all([
+  const [catalog, snapshot, report] = await Promise.all([
     load('episodes.json?v=rc500all'),
     load('agents.json?v=20261223').catch(() => null),
+    load('official.json?v=20261229').catch(() => null),
   ]);
   state.all = catalog.episodes;
   state.groups = catalog.groups;
@@ -564,7 +582,7 @@ export async function initColiseum(refresh) {
   controls();
   filters(refresh);
   heatmapControls();
-  summary(snapshot);
+  summary(snapshot, report);
   return {
     dimensions: Object.values(state.groups),
     tasks: galleryTasks,

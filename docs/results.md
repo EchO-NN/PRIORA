@@ -1,10 +1,26 @@
 # PRIORA evaluation results
 
-[Project overview](../README.md) · [RoboColiseum II](#robocoliseum-ii) · [RoboDojo](#robodojo) · [BEHAVIOR-1K 2026 setup](../priora/behavior/README.md)
+[Project overview](../README.md) · [RoboColiseum II](#robocoliseum-ii) · [RoboDojo](#robodojo) · [BEHAVIOR-1K 2026](#behavior-1k-2026)
 
 These tables describe the controllers used in each experiment. The generic agent has an offline interface test and no benchmark scores in this report.
 
 ## RoboColiseum II
+
+### Official evaluation
+
+The platform completed **50 of 50 tasks** on December 29, 2026. The submission is awaiting leaderboard review. The task count measures evaluation progress. The platform reports a score, with no success rate in the supplied summary.
+
+| Dimension | Reported score | Score / 100 |
+| --- | ---: | ---: |
+| **Overall** | **0.5961** | **59.61** |
+| Dexterous manipulation | 0.4447 | 44.47 |
+| Precision manipulation | 0.6928 | 69.28 |
+| Whole-body coordination | 0.7113 | 71.13 |
+| Cross-embodiment transfer | 0.5355 | 53.55 |
+
+[Submission scores](../website/robocoliseum/official.json) · [Project page](https://echo-nn.github.io/PRIORA/#summary)
+
+### Local evaluation
 
 [Results](https://echo-nn.github.io/PRIORA/#summary) · [Agent comparison](https://echo-nn.github.io/PRIORA/#rc-agents) · [Interactive heatmap](https://echo-nn.github.io/PRIORA/#rc-heatmap) · [Replay gallery](https://echo-nn.github.io/PRIORA/#gallery-coliseum) · [500 episodes](../website/robocoliseum/results.csv) · [50 tasks](../website/robocoliseum/tasks.csv) · [Downloads](https://github.com/EchO-NN/PRIORA/releases/tag/robocoliseum-ii-500-20261223)
 
@@ -29,10 +45,11 @@ This local evaluation covers the public episodes as of December 23, 2026. The [p
 
 [All 18 public agents and sortable scores](https://echo-nn.github.io/PRIORA/#rc-agents) · [Season II Agent board](https://robocoliseum.ai/robocoliseum/leaderboard?season=season2&model_type=agent) · [Snapshot](../website/robocoliseum/agents.json)
 
-This comparison uses the December 23, 2026 snapshot. The PRIORA row comes from the local run. The public entries use different episode sets and evaluation protocols, so this table cannot establish a leaderboard rank.
+The two PRIORA rows show the official evaluation and the local public-layout run separately. Other agents come from the December 23, 2026 snapshot. The protocols and episode sets vary. The table makes no claim about leaderboard rank.
 
 | Agent | Overall | Cross-embodiment | Fine manipulation | Dexterous hands | Whole-body control |
 | --- | ---: | ---: | ---: | ---: | ---: |
+| **PRIORA · official, review pending** | **59.61** | **53.55** | **69.28** | **44.47** | **71.13** |
 | **PRIORA · local** | **57.12** | **55.79** | **76.98** | **37.13** | **58.57** |
 | [GPT-Ada](https://openai.com/index/voyager/) · unranked | 58.40 | — | — | — | — |
 | [HexaShell](https://github.com/HexaFuture/HexaShell#robocoliseum-eval) · RSI† · Skills | 54.08 | 55.38 | 68.11 | 45.84 | 47.00 |
@@ -43,6 +60,23 @@ This comparison uses the December 23, 2026 snapshot. The PRIORA row comes from t
 | PoliSys | 12.89 | 0.00 | 0.00 | 51.51 | 0.05 |
 
 † We include human-reviewed, agent-assisted skill improvement during development under RSI. HexaShell documents its [practice rounds](https://github.com/HexaFuture/HexaShell/blob/main/skills/README.md) and [skill revision process](https://github.com/HexaFuture/HexaShell/blob/main/docs/adding_benchmarks_and_robots.md#83-learning-in-rounds). Unmarked entries have no confirmed RSI label. A dash indicates an unpublished score.
+
+## BEHAVIOR-1K 2026
+
+[Task explorer](https://echo-nn.github.io/PRIORA/#behavior) · [100 task outcomes](../website/behavior/assisted-301.csv) · [Adapter setup](../priora/behavior/README.md)
+
+This local evaluation uses public instance **301** for each of 100 different household tasks. R1Pro uses assisted grasping. GPT-6.3 Astra controls the robot directly and queries depth estimates from RGB when needed.
+
+| Outcome | Tasks | Included in mean final Q |
+| --- | ---: | ---: |
+| Native success | 80 | 80 |
+| Native failure | 6 | 6 |
+| No motion after a retry | 10 | 0 |
+| Robot fell and did not recover | 3 | 0 |
+| Simulator particle sampling failed | 1 | 0 |
+| **Total** | **100** | **86** |
+
+**Success is 80/100 (80.00%).** The last three failure categories are local decisions. The evaluator returned a final Q for 86 episodes, with a mean of **0.9351** on a 0–1 scale. Blank Q fields indicate missing scores. Success and final Q use different denominators.
 
 ## RoboDojo
 

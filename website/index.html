@@ -6,18 +6,18 @@
     <meta name="theme-color" content="#ffffff" />
     <meta
       name="description"
-      content="Explore PRIORA's robot episodes, compare task success rates, and watch robot manipulation on RoboDojo and RoboColiseum II."
+      content="Explore PRIORA results on RoboDojo, RoboColiseum II and BEHAVIOR-1K 2026. Browse task outcomes and watch robot manipulation replays."
     />
     <link rel="icon" href="assets/mark.svg" type="image/svg+xml" />
     <title>PRIORA: Multimodal Chain-of-Thought Prior to Action for Generalist Robot Manipulation</title>
     <meta property="og:title" content="PRIORA: Multimodal Chain-of-Thought Prior to Action for Generalist Robot Manipulation" />
-    <meta property="og:description" content="PRIORA results and interactive episode replays on RoboDojo and RoboColiseum II." />
+    <meta property="og:description" content="PRIORA results on RoboDojo, RoboColiseum II and BEHAVIOR-1K 2026." />
     <meta property="og:image" content="https://echo-nn.github.io/PRIORA/media/posters/play_Xylophone--standard--1.jpg" />
     <link rel="stylesheet" href="styles.css?v=shared2" />
     <link rel="preload" href="assets/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="robocoliseum/gallery.css?v=rcAgents1" />
-    <link rel="stylesheet" href="project.css?v=rc500all" />
-    <script type="module" src="project.js?v=rcAgents1"></script>
+    <link rel="stylesheet" href="project.css?v=assisted301" />
+    <script type="module" src="project.js?v=assisted301"></script>
   </head>
   <body>
     <a class="skip" href="#gallery">Skip to episode gallery</a>
@@ -59,7 +59,6 @@
           <h1><span class="wordmark">PRIORA<span class="sr-only">:</span></span>
             Multimodal <em>Chain-of-Thought</em> <em>Prior to Action</em>
             <span class="pr-subtitle">for Generalist Robot Manipulation</span></h1>
-          <p class="authors">Yuanzhe Ni <span>·</span> Zhangzheng Tu <span>·</span> Yao Mu</p>
           <p class="affiliation">Shanghai Jiao Tong University</p>
           <div class="pr-actions">
             <a href="https://arxiv.org/abs/2612.22936"><svg class="icon" aria-hidden="true"><use href="#paper"/></svg>Paper</a>
@@ -68,6 +67,11 @@
             <a href="https://github.com/EchO-NN/PRIORA/blob/main/docs/architecture.md"><svg class="icon" aria-hidden="true"><use href="#book"/></svg>Architecture</a>
           </div>
         </div>
+        <nav class="wrap scoreline" aria-label="Benchmark highlights">
+          <a href="#results"><span>RoboDojo</span><strong>85.28%</strong><small>Full · Five-dimension success rate</small></a>
+          <a href="#summary"><span>RoboColiseum II</span><strong>59.61 <small>/ 100</small></strong><small>Official score · Review pending</small></a>
+          <a href="#behavior"><span>BEHAVIOR-1K 2026</span><strong>80.00%</strong><small>Assisted 301 · Local success rate</small></a>
+        </nav>
         <figure class="wrap" id="pipeline" hidden>
           <a href="assets/priora-pipeline.svg?v=2612.22936v1" aria-label="Open full pipeline figure">
             <img src="assets/priora-pipeline.png?v=2612.22936v1" width="973" height="508" loading="lazy"
@@ -140,6 +144,7 @@
             <div class="scope-select" id="result-filter" role="group" aria-label="Results benchmark">
               <button data-scope="dojo" aria-pressed="true" aria-controls="dojo-results">RoboDojo</button>
               <button data-scope="coliseum" aria-pressed="false" aria-controls="coliseum-results">RoboColiseum II</button>
+              <button data-scope="behavior" aria-pressed="false" aria-controls="behavior">BEHAVIOR-1K</button>
             </div>
           </div>
         </div>
@@ -312,11 +317,22 @@
           </section>
         </div>
         <div id="coliseum-results" hidden>
+          <section class="wrap run-report" id="official" aria-labelledby="official-title">
+            <div class="section-heading">
+              <div>
+                <h3 id="official-title">RoboColiseum II · Official evaluation</h3>
+                <p class="lead">50/50 tasks evaluated on 29 Dec 2026 · Leaderboard review pending</p>
+              </div>
+              <a href="robocoliseum/official.json" download>Official scores JSON ↓</a>
+            </div>
+            <div id="official-scores" class="score-grid" aria-label="Official scores out of 100"></div>
+            <p class="footnote">The platform reported 0.5961 overall. We show all five scores on a 100-point scale. The replay library and heatmap cover the separate local evaluation below.</p>
+          </section>
           <section class="wrap" id="summary" aria-labelledby="result-heading">
             <div class="section-head section-heading">
               <div>
-                <h3 id="result-heading">RoboColiseum II results</h3>
-                <a class="stamp" href="#notes">Local evaluation · <span id="stamp"></span></a>
+                <h3 id="result-heading">Local evaluation · 500 public episodes</h3>
+                <a class="stamp" href="#notes">Recorded <span id="stamp"></span></a>
               </div>
             </div>
             <div id="metrics" aria-live="polite"></div>
@@ -327,7 +343,7 @@
               </table>
             </div>
             <div class="caption"><span>Score includes the dispatch budget. The final row weights each dimension equally.</span>
-              <a href="#rc-agents">Agent comparison ↓</a><a href="#rc-heatmap">Heatmap ↓</a><a href="robocoliseum/results.csv" download>All results CSV ↓</a>
+              <a href="#rc-agents">Agent comparison ↓</a><a href="#rc-heatmap">Heatmap ↓</a><a href="robocoliseum/results.csv" download>Local results CSV ↓</a>
             </div>
           </section>
           <section class="wrap" id="rc-agents" aria-labelledby="rc-agent-title">
@@ -338,7 +354,7 @@
               </div>
               <a href="robocoliseum/agents.json" download>Public scores ↓</a>
             </div>
-            <p class="rc-context" id="rc-scope">Scores are out of 100. PRIORA uses 500 public episodes and stays separate from the official ranking. Evaluation sets vary across systems.</p>
+            <p class="rc-context" id="rc-scope">Scores are out of 100. The first two rows show PRIORA’s official evaluation and local run. Sorting and column highlights apply only to the public snapshot from 23 Dec 2026. Evaluation sets vary.</p>
             <div class="method-legend">
               <span><b class="flag rsi">RSI†</b> Human-reviewed self-improvement</span>
               <span><b class="flag notes">Skills</b> Task-specific guidance</span>
@@ -347,7 +363,7 @@
             <p class="rc-swipe">Scroll across for all four dimensions →</p>
             <div class="table-wrap" tabindex="0" role="region" aria-label="Agent scores by dimension">
               <table id="rc-comparison" aria-describedby="rc-scope rc-badges">
-                <caption class="sr-only">PRIORA local scores followed by public Agent results. Select a column heading to sort the public rows.</caption>
+                <caption class="sr-only">PRIORA official and local scores followed by public Agent results. Select a column heading to sort the public rows.</caption>
                 <thead></thead><tbody></tbody><tbody></tbody>
               </table>
             </div>
@@ -395,6 +411,37 @@
             </div>
           </section>
         </div>
+        <section class="wrap run-report" id="behavior" aria-labelledby="behavior-title" hidden>
+          <div class="section-heading">
+            <div>
+              <h3 id="behavior-title">BEHAVIOR-1K 2026 · Assisted 301</h3>
+              <p class="lead">Local evaluation · R1Pro with assisted grasping · Public instance 301 of each task</p>
+            </div>
+            <a href="behavior/assisted-301.csv" download>Task results CSV ↓</a>
+          </div>
+          <div class="score-grid" id="b1k-metrics"></div>
+          <p class="footnote">The success rate includes 14 local failure decisions. The simulator returned final Q scores for 86 episodes. The mean excludes missing scores.</p>
+          <div class="b1k-head">
+            <h4>Task outcomes</h4>
+            <div class="b1k-controls">
+              <input type="search" id="b1k-search" aria-label="Search BEHAVIOR tasks" placeholder="Search tasks">
+              <select id="b1k-filter" aria-label="Filter BEHAVIOR outcomes">
+                <option value="all">All outcomes</option>
+                <option value="success">Successes</option>
+                <option value="failed">All failures</option>
+                <option value="native">Native failures</option>
+                <option value="review">Local failures</option>
+              </select>
+            </div>
+          </div>
+          <div class="b1k-key">
+            <span id="b1k-count" role="status"></span>
+            <span class="b1k-success">Success</span><span class="b1k-native">Native failure</span><span class="b1k-review">Local failure</span>
+          </div>
+          <div id="b1k-grid" aria-label="Task results"></div>
+          <button id="b1k-more" aria-controls="b1k-grid" hidden></button>
+          <p id="b1k-error" role="status" hidden>Task results could not load. Download the CSV above to see all 100 tasks.</p>
+        </section>
       </section>
     </main>
     <footer>
@@ -402,7 +449,7 @@
         <a class="brand" href="#overview"><img src="assets/mark.svg" width="30" height="30" alt=""/>PRIORA</a>
         <div>
           <a href="https://arxiv.org/abs/2612.22936">arXiv</a>
-          <a href="assets/priora.bib" download>BibTeX</a>
+          <a href="https://arxiv.org/bibtex/2612.22936">BibTeX</a>
           <a href="https://github.com/EchO-NN/PRIORA">Repository</a>
           <a href="https://robodojo-benchmark.com/leaderboard?bench=sim">RoboDojo leaderboard</a>
           <a href="#notes">RoboColiseum II notes</a>

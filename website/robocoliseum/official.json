@@ -1,0 +1,17 @@
+{
+  "source": "RoboColiseum II submission report",
+  "submitted": "2026-12-27",
+  "completed": "2026-12-29",
+  "status": "Completed",
+  "leaderboard_review": "pending",
+  "tasks_completed": 50,
+  "tasks_total": 50,
+  "scale": 1,
+  "scores": {
+    "overall": 0.5961,
+    "dexmanip": 0.4447,
+    "finemanip": 0.6928,
+    "wbc": 0.7113,
+    "crsemb": 0.5355
+  }
+}
